@@ -1,103 +1,107 @@
-import Image from "next/image";
+import Link from "next/link";
+import { SiteHeader } from "@/components/SiteHeader";
+import { TIER_PLANS } from "@/lib/stripe";
 
-export default function Home() {
+export default function HomePage() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <>
+      <SiteHeader />
+      <main>
+        <section className="relative overflow-hidden">
+          <div
+            aria-hidden
+            className="drift pointer-events-none absolute -right-16 top-8 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(143,191,122,0.35),transparent_70%)] pulse-soft sm:h-80 sm:w-80"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(180deg,transparent,rgba(10,16,12,0.55))]"
+          />
+          <div className="relative mx-auto flex min-h-[78dvh] max-w-5xl flex-col justify-end px-4 pb-14 pt-16 sm:min-h-[72dvh] sm:justify-center sm:pb-20 sm:pt-20">
+            <p className="fade-up chip w-fit border-[rgba(217,164,65,0.35)] text-[var(--brand)]">
+              Reams / Morgan Method
+            </p>
+            <h1 className="display fade-up-delay mt-4 max-w-3xl text-5xl leading-[0.95] text-[var(--ink)] sm:text-7xl">
+              High Brix
+            </h1>
+            <p className="fade-up-delay-2 mt-4 max-w-xl text-base text-[var(--ink-muted)] sm:text-lg">
+              Biological &amp; High-Brix Soil Balancing Calculator — turn
+              Morgan or LaMotte results into amendment guidance, crop °Brix
+              targets, and foliar advice.
+            </p>
+            <div className="fade-up-delay-2 mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link href="/soil" className="btn btn-primary">
+                Balance soil
+              </Link>
+              <Link href="/brix" className="btn btn-ghost">
+                Crop Brix reference
+              </Link>
+            </div>
+          </div>
+        </section>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
+        <section className="mx-auto max-w-5xl px-4 pb-16">
+          <h2 className="display text-2xl sm:text-3xl">Three field tools</h2>
+          <p className="mt-2 max-w-2xl text-sm text-[var(--ink-muted)]">
+            One codebase, phone-first. All RBTI math lives in a single tested
+            engine — never duplicated for mobile later.
+          </p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            {[
+              {
+                href: "/soil",
+                title: "Soil balancing",
+                body: "Morgan/LaMotte inputs, extraction guardrails, ERGS, Ca:Mg, P:K, and amendment rates.",
+              },
+              {
+                href: "/brix",
+                title: "Crop Brix",
+                body: "Searchable Poor / Avg / Good / Excellent °Brix table with insect immunity at 12°.",
+              },
+              {
+                href: "/foliar",
+                title: "Foliar advisor",
+                body: "Growth stage + sap Brix + pH condition → “feed the leaf” recommendations and safety rules.",
+              },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="panel block p-4 transition-transform hover:-translate-y-0.5"
+              >
+                <h3 className="display text-xl text-[var(--brand)]">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm text-[var(--ink-muted)]">
+                  {item.body}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-5xl px-4 pb-20">
+          <h2 className="display text-2xl">Plans (coming online)</h2>
+          <p className="mt-2 text-sm text-[var(--ink-muted)]">
+            Stripe + Supabase stubs are in place. Calculator access is open while
+            billing wires up.
+          </p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            {TIER_PLANS.map((plan) => (
+              <div key={plan.id} className="panel p-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="display text-xl">{plan.name}</h3>
+                  <span className="text-[var(--brand)]">{plan.priceLabel}</span>
+                </div>
+                <ul className="mt-3 space-y-1 text-sm text-[var(--ink-muted)]">
+                  {plan.features.map((f) => (
+                    <li key={f}>· {f}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+    </>
   );
 }

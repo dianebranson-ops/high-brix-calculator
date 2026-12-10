@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# High Brix Calculator
 
-## Getting Started
+**Biological & High-Brix Soil Balancing Calculator (Reams / Morgan Method)**
 
-First, run the development server:
+Phone-first Next.js app for regenerative / living-soil growers:
+
+1. **Soil balancing** — Morgan & LaMotte inputs → deficits, ratios, ERGS, amendments
+2. **Crop Brix reference** — searchable Poor / Avg / Good / Excellent °Brix table (≥12 insect immunity)
+3. **Foliar & Brix advisor** — growth stage + sap Brix + pH → foliar guidance
+
+All RBTI math lives in [`src/lib/soilCalculator.ts`](src/lib/soilCalculator.ts) with zero UI coupling. Do **not** duplicate formulas in a separate mobile codebase (Capacitor can wrap this app later).
+
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm test          # Vitest — soil engine cases must stay green
+npm run dev       # http://localhost:3000
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Architecture
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Piece | Status |
+| --- | --- |
+| `src/lib/soilCalculator.ts` | Done — Morgan/LaMotte engine, Brix, foliar |
+| Unit tests (`vitest`) | ≥5 required samples + extras |
+| Next.js + Tailwind UI | Soil / Brix / Foliar surfaces |
+| Supabase | Stub in `src/lib/supabase.ts` |
+| Stripe (Free / Grower Pro / Consultant) | Stub in `src/lib/stripe.ts` |
+| Capacitor | Out of scope until web math is solid |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Hostinger deploy notes
 
-## Learn More
+Production target is **Hostinger Node.js hosting** (not static export).
 
-To learn more about Next.js, take a look at the following resources:
+1. This repo sets `output: "standalone"` in `next.config.ts`.
+2. Build on the server or in CI:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   npm ci
+   npm run build
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+3. After build, Hostinger (or your process manager) should run the standalone server:
 
-## Deploy on Vercel
+   ```bash
+   node .next/standalone/server.js
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   Copy `public/` and `.next/static` beside the standalone output as Next.js documents for `output: "standalone"`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. Set Node version ≥ 20 on the Hostinger plan.
+5. Point the domain / reverse proxy at the Node process port Hostinger assigns (`PORT` env).
+6. When billing/auth land, add env vars for Supabase + Stripe (never commit secrets).
+
+Static HTML export is **not** recommended here — App Router + future auth/webhooks need Node.
+
+## Scripts
+
+- `npm test` — run soil engine tests once
+- `npm run test:watch` — watch mode
+- `npm run lint` — ESLint
+- `npm run build` — production build (standalone)
+
+## Spec sources (project store)
+
+Executable rules: `docs/rbti-rules.md` in the High Brix project store. Supporting PDFs under `docs/sources/`.
