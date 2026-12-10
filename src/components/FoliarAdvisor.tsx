@@ -167,8 +167,7 @@ export function FoliarAdvisor() {
                 id="leaf-ph-hint"
                 className="mt-1.5 block text-xs text-[var(--ink-muted)]"
               >
-                Rough field choice — not a lab pH number. Advice updates when
-                this changes after you get results.
+                Rough field choice — not a lab pH number.
               </span>
             </label>
           </div>
