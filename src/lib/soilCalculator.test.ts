@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  CROP_BRIX_TABLE,
   calculateSoilBalance,
   classifyBrixReading,
   classifyErgs,
   convertAmendmentWeights,
   fromLbsPerAcre,
   potashTarget,
+  searchCropBrix,
   toLbsPerAcre,
   type SoilTestInput,
 } from "./soilCalculator";
@@ -218,6 +220,22 @@ describe("sample case: LaMotte / ppm units", () => {
 });
 
 describe("brix helpers", () => {
+  it("includes the full 58-crop Reams set across Fruits / Vegetables / Grasses", () => {
+    expect(CROP_BRIX_TABLE).toHaveLength(58);
+    expect(CROP_BRIX_TABLE.filter((c) => c.category === "fruits")).toHaveLength(
+      25,
+    );
+    expect(
+      CROP_BRIX_TABLE.filter((c) => c.category === "vegetables"),
+    ).toHaveLength(30);
+    expect(CROP_BRIX_TABLE.filter((c) => c.category === "grasses")).toHaveLength(
+      3,
+    );
+    expect(searchCropBrix("pepper").map((c) => c.name)).toEqual(
+      expect.arrayContaining(["Bell Peppers", "Hot Peppers"]),
+    );
+  });
+
   it("classifies insect immunity at ≥12 °Brix", () => {
     const apples = classifyBrixReading("Apples", 14);
     expect(apples?.tier).toBe("good");

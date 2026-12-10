@@ -17,8 +17,9 @@ export default function BrixPage() {
           Refractometer targets
         </h1>
         <p className="mt-3 max-w-2xl text-[var(--ink-muted)]">
-          Poor / Average / Good / Excellent sap readings by crop. Flag anything
-          at or above 12 °Brix as the insect immunity threshold.
+          Full Carey Reams 58-crop Poor / Average / Good / Excellent sap
+          readings. Flag anything at or above 12 °Brix as the insect immunity
+          threshold.
         </p>
         <div className="mt-6">
           <BrixReference />

@@ -188,31 +188,76 @@ export const UNSUPPORTED_EXTRACTIONS: ExtractionMethod[] = [
   "olsen",
 ];
 
-/** Representative Carey Reams °Brix benchmarks (extensible toward full 58-crop set). */
+/**
+ * Carey Reams °Brix benchmarks (Poor / Average / Good / Excellent) — full 58-crop set.
+ *
+ * Priority: `docs/rbti-rules.md` for crops listed there. Remaining tiers come from the
+ * classic Carey Reams Brix Index chart (widely circulated Reams-attributed table;
+ * Transpac “Brix Index Food Quality Chart” used as the matching 58-crop layout).
+ * The uploaded 1957 Reams booklet and Skow pH & Energy PDF do **not** contain this table.
+ */
 export const CROP_BRIX_TABLE: CropBrixEntry[] = [
+  // Fruits (25)
   { name: "Apples", category: "fruits", poor: 6, average: 10, good: 14, excellent: 18 },
+  { name: "Avocados", category: "fruits", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Bananas", category: "fruits", poor: 8, average: 10, good: 12, excellent: 14 },
   { name: "Blueberries", category: "fruits", poor: 10, average: 14, good: 16, excellent: 20 },
+  { name: "Cantaloupe", category: "fruits", poor: 8, average: 12, good: 14, excellent: 16 },
+  { name: "Casaba", category: "fruits", poor: 8, average: 10, good: 12, excellent: 14 },
+  { name: "Cherries", category: "fruits", poor: 6, average: 8, good: 14, excellent: 16 },
+  { name: "Coconut", category: "fruits", poor: 8, average: 10, good: 12, excellent: 14 },
+  { name: "Grapes", category: "fruits", poor: 8, average: 12, good: 16, excellent: 20 },
+  { name: "Grapefruit", category: "fruits", poor: 6, average: 10, good: 14, excellent: 18 },
+  { name: "Honeydew", category: "fruits", poor: 8, average: 10, good: 12, excellent: 14 },
+  { name: "Kumquat", category: "fruits", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Lemons", category: "fruits", poor: 4, average: 6, good: 8, excellent: 12 },
+  { name: "Limes", category: "fruits", poor: 4, average: 6, good: 10, excellent: 12 },
+  { name: "Mangos", category: "fruits", poor: 4, average: 6, good: 10, excellent: 14 },
+  { name: "Oranges", category: "fruits", poor: 6, average: 10, good: 16, excellent: 20 },
+  { name: "Papayas", category: "fruits", poor: 6, average: 10, good: 18, excellent: 22 },
+  { name: "Peaches", category: "fruits", poor: 6, average: 10, good: 14, excellent: 18 },
+  { name: "Pears", category: "fruits", poor: 6, average: 10, good: 12, excellent: 14 },
+  { name: "Pineapple", category: "fruits", poor: 12, average: 14, good: 20, excellent: 22 },
+  { name: "Raisins", category: "fruits", poor: 60, average: 70, good: 75, excellent: 80 },
+  { name: "Raspberries", category: "fruits", poor: 6, average: 8, good: 12, excellent: 14 },
   { name: "Strawberries", category: "fruits", poor: 6, average: 10, good: 14, excellent: 16 },
   { name: "Tomatoes", category: "fruits", poor: 4, average: 6, good: 8, excellent: 12 },
-  { name: "Grapes", category: "fruits", poor: 8, average: 12, good: 16, excellent: 20 },
-  { name: "Peaches", category: "fruits", poor: 6, average: 10, good: 14, excellent: 18 },
-  { name: "Oranges", category: "fruits", poor: 6, average: 10, good: 16, excellent: 20 },
-  { name: "Watermelon", category: "fruits", poor: 8, average: 12, good: 14, excellent: 16 },
-  { name: "Carrots", category: "vegetables", poor: 4, average: 6, good: 12, excellent: 18 },
-  { name: "Lettuce", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
-  { name: "Potatoes", category: "vegetables", poor: 3, average: 5, good: 7, excellent: 8 },
-  { name: "Sweet Corn", category: "vegetables", poor: 6, average: 10, good: 18, excellent: 24 },
-  { name: "Beets", category: "vegetables", poor: 6, average: 8, good: 10, excellent: 14 },
-  { name: "Cabbage", category: "vegetables", poor: 6, average: 8, good: 10, excellent: 12 },
-  { name: "Peppers", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 12 },
-  { name: "Onions", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
-  { name: "Cucumbers", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 12 },
-  { name: "Beans", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 12 },
+  { name: "Watermelons", category: "fruits", poor: 8, average: 12, good: 14, excellent: 16 },
+  // Grasses / grains (3)
   { name: "Alfalfa", category: "grasses", poor: 4, average: 8, good: 16, excellent: 22 },
   { name: "Pasture Grains", category: "grasses", poor: 6, average: 10, good: 14, excellent: 18 },
   { name: "Sorghum", category: "grasses", poor: 6, average: 10, good: 22, excellent: 30 },
-  { name: "Wheat", category: "grasses", poor: 4, average: 8, good: 12, excellent: 16 },
-  { name: "Timothy", category: "grasses", poor: 4, average: 8, good: 12, excellent: 16 },
+  // Vegetables (30)
+  { name: "Asparagus", category: "vegetables", poor: 2, average: 4, good: 6, excellent: 8 },
+  { name: "Beets", category: "vegetables", poor: 6, average: 8, good: 10, excellent: 12 },
+  { name: "Bell Peppers", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 12 },
+  { name: "Broccoli", category: "vegetables", poor: 6, average: 8, good: 10, excellent: 12 },
+  { name: "Cabbage", category: "vegetables", poor: 6, average: 8, good: 10, excellent: 12 },
+  { name: "Carrots", category: "vegetables", poor: 4, average: 6, good: 12, excellent: 18 },
+  { name: "Cauliflower", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Celery", category: "vegetables", poor: 4, average: 6, good: 10, excellent: 12 },
+  { name: "Corn Stalks", category: "vegetables", poor: 4, average: 8, good: 14, excellent: 20 },
+  { name: "Corn (Young)", category: "vegetables", poor: 6, average: 10, good: 18, excellent: 24 },
+  { name: "Cow Peas", category: "vegetables", poor: 4, average: 6, good: 10, excellent: 12 },
+  { name: "Cucumbers", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 12 },
+  { name: "Endives", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "English Peas", category: "vegetables", poor: 8, average: 10, good: 12, excellent: 14 },
+  { name: "Escarole", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Field Peas", category: "vegetables", poor: 4, average: 6, good: 10, excellent: 12 },
+  { name: "Green Beans", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Hot Peppers", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Kohlrabi", category: "vegetables", poor: 6, average: 8, good: 10, excellent: 12 },
+  { name: "Lettuce", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Onions", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Parsley", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Peanuts", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Potatoes", category: "vegetables", poor: 3, average: 5, good: 7, excellent: 8 },
+  { name: "Potatoes, Sweet", category: "vegetables", poor: 6, average: 8, good: 10, excellent: 14 },
+  { name: "Romaine", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Rutabagas", category: "vegetables", poor: 4, average: 6, good: 10, excellent: 12 },
+  { name: "Squash", category: "vegetables", poor: 6, average: 8, good: 12, excellent: 14 },
+  { name: "Sweet Corn", category: "vegetables", poor: 6, average: 10, good: 18, excellent: 24 },
+  { name: "Turnips", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
 ];
 
 // ---------------------------------------------------------------------------
