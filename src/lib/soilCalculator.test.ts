@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CROP_BRIX_TABLE,
+  adviseFoliar,
   calculateSoilBalance,
   classifyBrixReading,
   classifyErgs,
@@ -245,5 +246,38 @@ describe("brix helpers", () => {
     expect(lettuce?.tier).toBe("poor");
     expect(lettuce?.calciumPhosphateBottleneck).toBe(true);
     expect(lettuce?.insectImmunity).toBe(false);
+  });
+});
+
+describe("foliar pH condition", () => {
+  const base = {
+    growthStage: "vegetative" as const,
+    sapBrix: 12,
+    cropName: "Tomatoes",
+  };
+
+  it("makes acidic vs alkaline advice differ in tip, focus, and avoid", () => {
+    const acidic = adviseFoliar({ ...base, leafOrSoilPh: "acidic" });
+    const alkaline = adviseFoliar({ ...base, leafOrSoilPh: "alkaline" });
+    const balanced = adviseFoliar({ ...base, leafOrSoilPh: "balanced" });
+
+    expect(acidic.phTip).not.toEqual(alkaline.phTip);
+    expect(acidic.phTip).toMatch(/calcium-forward/i);
+    expect(alkaline.phTip).toMatch(/liming|phosphate|humic/i);
+    expect(balanced.phTip).toMatch(/balanced/i);
+
+    expect(acidic.focusInputs.join(" ")).toMatch(/calcium/i);
+    expect(alkaline.focusInputs.join(" ")).toMatch(/phosphate|humic/i);
+    expect(acidic.focusInputs).not.toEqual(alkaline.focusInputs);
+
+    expect(acidic.avoid.join(" ")).toMatch(/calcium/i);
+    expect(alkaline.avoid.join(" ")).toMatch(/liming/i);
+    expect(acidic.avoid).not.toEqual(alkaline.avoid);
+  });
+
+  it("supports Not sure without inventing liming or acidifying bias", () => {
+    const unsure = adviseFoliar({ ...base, leafOrSoilPh: "not_sure" });
+    expect(unsure.phTip).toMatch(/not sure|morgan\/lamotte/i);
+    expect(unsure.focusInputs.join(" ")).not.toMatch(/liming foliar/i);
   });
 });

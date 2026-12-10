@@ -41,19 +41,19 @@ function FoliarHowTo() {
             </li>
             <li>
               <strong className="text-[var(--ink)]">
-                Leaf / soil pH feel
+                Soil more acidic, balanced, or alkaline?
               </strong>{" "}
-              — pick a rough Acidic / Balanced / Alkaline condition (not a lab
-              pH number like 6.4).
+              — rough field choice (or Not sure). This is not a lab pH number
+              like 6.4; it changes the pH tip and Focus / Avoid lists.
             </li>
           </ul>
         </div>
         <div>
           <h3 className="font-semibold text-[var(--ink)]">What you get</h3>
           <p className="mt-2 text-[var(--ink-muted)]">
-            Stage-matched foliar focus inputs, what to avoid, a Brix tier (and
-            insect-immunity note at ≥12 °Brix), plus water quality, timing, and
-            salt-safety reminders.
+            Stage-matched foliar focus inputs, what to avoid, a pH tip, a Brix
+            tier (and insect-immunity note at ≥12 °Brix), plus water quality,
+            timing, and salt-safety reminders.
           </p>
         </div>
         <div>
@@ -87,6 +87,7 @@ export function FoliarAdvisor() {
     useState<LeafPhCondition>("balanced");
   const [ready, setReady] = useState(false);
 
+  // Recomputes whenever inputs change after the first "Get foliar advice"
   const advice = useMemo(() => {
     if (!ready) return null;
     return adviseFoliar({
@@ -146,7 +147,9 @@ export function FoliarAdvisor() {
               />
             </label>
             <label className="block">
-              <span className="label">Leaf / soil pH feel</span>
+              <span className="label">
+                Soil more acidic, balanced, or alkaline?
+              </span>
               <select
                 className="field"
                 value={leafOrSoilPh}
@@ -155,15 +158,17 @@ export function FoliarAdvisor() {
                 }
                 aria-describedby="leaf-ph-hint"
               >
-                <option value="acidic">Acidic</option>
+                <option value="acidic">More acidic</option>
                 <option value="balanced">Balanced</option>
-                <option value="alkaline">Alkaline</option>
+                <option value="alkaline">More alkaline</option>
+                <option value="not_sure">Not sure</option>
               </select>
               <span
                 id="leaf-ph-hint"
                 className="mt-1.5 block text-xs text-[var(--ink-muted)]"
               >
-                Rough Acidic / Balanced / Alkaline choice — not a lab pH number.
+                Rough field choice — not a lab pH number. Advice updates when
+                this changes after you get results.
               </span>
             </label>
           </div>
@@ -174,7 +179,7 @@ export function FoliarAdvisor() {
       </div>
 
       {advice && (
-        <div className="space-y-4 fade-up">
+        <div className="space-y-4 fade-up" key={leafOrSoilPh + growthStage + sapBrix + cropName}>
           <div className="panel p-4 sm:p-5">
             <h2 className="display text-xl">Goal</h2>
             <p className="mt-2 text-[var(--ink-muted)]">{advice.goal}</p>
@@ -189,6 +194,11 @@ export function FoliarAdvisor() {
                 )}
               </div>
             )}
+          </div>
+
+          <div className="panel border-[var(--brand)]/30 p-4 sm:p-5">
+            <h2 className="display mb-2 text-xl text-[var(--brand)]">pH tip</h2>
+            <p className="text-sm text-[var(--ink-muted)]">{advice.phTip}</p>
           </div>
 
           <div className="panel p-4 sm:p-5">

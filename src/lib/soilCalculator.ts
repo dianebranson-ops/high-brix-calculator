@@ -29,7 +29,11 @@ export type BrixTier = "poor" | "average" | "good" | "excellent";
 
 export type GrowthStage = "vegetative" | "transition" | "fruiting";
 
-export type LeafPhCondition = "acidic" | "balanced" | "alkaline";
+export type LeafPhCondition =
+  | "acidic"
+  | "balanced"
+  | "alkaline"
+  | "not_sure";
 
 export interface AmendmentPurities {
   /** Elemental Ca fraction in calcitic lime (default 0.36) */
@@ -146,6 +150,8 @@ export interface FoliarAdviceResult {
   goal: string;
   focusInputs: string[];
   avoid: string[];
+  /** Dedicated tip driven by acidic / balanced / alkaline / not sure */
+  phTip: string;
   brix?: BrixClassification;
   safety: string[];
   notes: string[];
@@ -705,14 +711,40 @@ export function adviseFoliar(input: FoliarAdviceInput): FoliarAdviceResult {
       break;
   }
 
-  if (input.leafOrSoilPh === "acidic") {
-    notes.push(
-      "Leaf/soil pH reads acidic — favor calcium-forward foliar nutrition and re-check Morgan/LaMotte soil calcium.",
-    );
-  } else if (input.leafOrSoilPh === "alkaline") {
-    notes.push(
-      "Leaf/soil pH reads alkaline — avoid further liming foliar strategies; emphasize phosphate availability and humic carriers.",
-    );
+  let phTip: string;
+  switch (input.leafOrSoilPh) {
+    case "acidic":
+      phTip =
+        "Soil/leaf reads more acidic — favor calcium-forward foliar nutrition and re-check Morgan/LaMotte soil calcium.";
+      focusInputs = [
+        "Calcium-forward foliar (liquid calcium or calcium nitrate as stage allows)",
+        ...focusInputs.filter((f) => !/calcium-forward/i.test(f)),
+      ];
+      avoid = [
+        "Skipping calcium while chasing N or K only",
+        ...avoid.filter((a) => !/skipping calcium/i.test(a)),
+      ];
+      break;
+    case "alkaline":
+      phTip =
+        "Soil/leaf reads more alkaline — avoid further liming foliar strategies; emphasize phosphate availability and humic/fulvic carriers.";
+      focusInputs = [
+        "Phosphate availability with humic/fulvic carriers (keep sprays low-salt)",
+        ...focusInputs.filter((f) => !/phosphate availability with humic/i.test(f)),
+      ];
+      avoid = [
+        "Liming foliar sprays or more calcitic lime on foliage",
+        ...avoid.filter((a) => !/liming foliar/i.test(a)),
+      ];
+      break;
+    case "balanced":
+      phTip =
+        "Condition looks balanced — follow the growth-stage focus without a liming or acidifying bias; confirm with Morgan/LaMotte when amending soil.";
+      break;
+    case "not_sure":
+      phTip =
+        "Not sure on acidity — use stage + sap Brix guidance first, then confirm with a Morgan/LaMotte soil test before liming or acidifying sprays.";
+      break;
   }
 
   let brix: BrixClassification | undefined;
@@ -743,5 +775,5 @@ export function adviseFoliar(input: FoliarAdviceInput): FoliarAdviceResult {
     );
   }
 
-  return { goal, focusInputs, avoid, brix, safety, notes };
+  return { goal, focusInputs, avoid, phTip, brix, safety, notes };
 }
