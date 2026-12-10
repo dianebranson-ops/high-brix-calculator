@@ -11,7 +11,7 @@ import {
 function FoliarHowTo() {
   return (
     <details className="group mb-4">
-      <summary className="btn btn-ghost mx-auto flex w-fit max-w-full cursor-pointer list-none items-center justify-center gap-2 text-base font-semibold text-[var(--brand)] underline decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden">
+      <summary className="btn btn-ghost mx-auto flex w-fit max-w-full cursor-pointer list-none items-center justify-center gap-2 text-base font-bold text-[var(--brand)] no-underline [&::-webkit-details-marker]:hidden">
         <span>How to use Feed the Leaf</span>
         <span aria-hidden className="text-[var(--ink)] no-underline group-open:hidden">
           +
