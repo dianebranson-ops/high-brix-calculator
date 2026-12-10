@@ -43,8 +43,8 @@ function FoliarHowTo() {
               <strong className="text-[var(--ink)]">
                 Soil more acidic, balanced, or alkaline?
               </strong>{" "}
-              — rough field choice (or Not sure). This is not a lab pH number
-              like 6.4; it changes the pH tip and Focus / Avoid lists.
+              — field choice (or Not sure). This is not a lab pH number like
+              6.4; it changes the pH tip and Focus / Avoid lists.
             </li>
           </ul>
         </div>
@@ -167,7 +167,7 @@ export function FoliarAdvisor() {
                 id="leaf-ph-hint"
                 className="mt-1.5 block text-xs text-[var(--ink-muted)]"
               >
-                Rough field choice — not a lab pH number.
+                Field choice — not a lab pH number.
               </span>
             </label>
           </div>
