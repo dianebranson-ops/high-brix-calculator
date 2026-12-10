@@ -1,24 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  --bg-deep: #132019;
-  --bg-mid: #1c3024;
-  --bg-panel: rgba(244, 240, 230, 0.08);
-  --bg-panel-solid: #24382c;
-  --ink: #f4f0e6;
-  --ink-muted: #b7c4b4;
-  --brand: #d9a441;
-  --brand-deep: #b8862d;
-  --leaf: #6f9f6a;
-  --leaf-bright: #8fbf7a;
-  --alert: #e07a5f;
-  --warn: #e9c46a;
-  --ok: #7eb77e;
-  --line: rgba(244, 240, 230, 0.14);
-  --shadow: 0 18px 50px rgba(8, 16, 10, 0.45);
+  /* Light meadow / living-soil palette — airy greens, not cream+terracotta */
+  --bg-deep: #e7f1ea;
+  --bg-mid: #f3f8f4;
+  --bg-panel: rgba(255, 255, 255, 0.72);
+  --bg-panel-solid: #ffffff;
+  --ink: #163024;
+  --ink-muted: #4a6356;
+  --brand: #1f6b45;
+  --brand-deep: #145536;
+  --leaf: #3f8f5a;
+  --leaf-bright: #2f7a48;
+  --alert: #c45c45;
+  --warn: #c49a2a;
+  --ok: #3d9a62;
+  --line: rgba(22, 48, 36, 0.12);
+  --shadow: 0 16px 40px rgba(22, 48, 36, 0.08);
   --radius: 1rem;
   --font-display: var(--font-fraunces), Georgia, serif;
   --font-body: var(--font-manrope), "Segoe UI", sans-serif;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -42,10 +44,10 @@ body {
   color: var(--ink);
   font-family: var(--font-body);
   background:
-    radial-gradient(1200px 700px at 10% -10%, rgba(111, 159, 106, 0.28), transparent 55%),
-    radial-gradient(900px 600px at 100% 0%, rgba(217, 164, 65, 0.18), transparent 50%),
-    radial-gradient(800px 500px at 50% 110%, rgba(36, 72, 48, 0.9), transparent 60%),
-    linear-gradient(165deg, #101a14 0%, #1a2b20 42%, #243528 100%);
+    radial-gradient(1100px 640px at 8% -8%, rgba(90, 168, 118, 0.28), transparent 58%),
+    radial-gradient(900px 520px at 100% 0%, rgba(120, 170, 140, 0.18), transparent 52%),
+    radial-gradient(760px 480px at 50% 110%, rgba(180, 210, 190, 0.55), transparent 62%),
+    linear-gradient(165deg, #f7fbf8 0%, #eaf4ed 45%, #dfece4 100%);
   background-attachment: fixed;
 }
 
@@ -54,16 +56,16 @@ body::before {
   pointer-events: none;
   position: fixed;
   inset: 0;
-  opacity: 0.07;
+  opacity: 0.045;
   background-image:
     repeating-linear-gradient(
       -18deg,
       transparent,
-      transparent 11px,
-      rgba(244, 240, 230, 0.35) 11px,
-      rgba(244, 240, 230, 0.35) 12px
+      transparent 12px,
+      rgba(22, 48, 36, 0.55) 12px,
+      rgba(22, 48, 36, 0.55) 13px
     );
-  mix-blend-mode: soft-light;
+  mix-blend-mode: multiply;
   z-index: 0;
 }
 
@@ -129,10 +131,10 @@ textarea {
 @keyframes pulse-soft {
   0%,
   100% {
-    opacity: 0.55;
+    opacity: 0.45;
   }
   50% {
-    opacity: 0.9;
+    opacity: 0.85;
   }
 }
 
@@ -143,11 +145,12 @@ textarea {
 .panel {
   background: linear-gradient(
     160deg,
-    rgba(244, 240, 230, 0.1),
-    rgba(244, 240, 230, 0.04)
+    rgba(255, 255, 255, 0.9),
+    rgba(255, 255, 255, 0.68)
   );
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
   backdrop-filter: blur(10px);
 }
 
@@ -155,13 +158,13 @@ textarea {
   width: 100%;
   border-radius: 0.75rem;
   border: 1px solid var(--line);
-  background: rgba(10, 18, 12, 0.35);
+  background: rgba(255, 255, 255, 0.92);
   color: var(--ink);
   padding: 0.7rem 0.85rem;
 }
 
 .field:focus {
-  outline: 2px solid rgba(217, 164, 65, 0.55);
+  outline: 2px solid rgba(31, 107, 69, 0.45);
   outline-offset: 1px;
 }
 
@@ -193,11 +196,11 @@ textarea {
 
 .btn-primary {
   background: linear-gradient(135deg, var(--brand), var(--brand-deep));
-  color: #1a1408;
+  color: #f4faf6;
 }
 
 .btn-ghost {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.55);
   color: var(--ink);
   border: 1px solid var(--line);
 }
@@ -211,23 +214,24 @@ textarea {
   border-radius: 999px;
   border: 1px solid var(--line);
   color: var(--ink-muted);
+  background: rgba(255, 255, 255, 0.55);
 }
 
 .chip-alert {
-  color: #2b120c;
-  background: var(--alert);
+  color: #3a120c;
+  background: #f3d0c8;
   border-color: transparent;
 }
 
 .chip-ok {
-  color: #102010;
-  background: var(--ok);
+  color: #0f2a18;
+  background: #c8e6d2;
   border-color: transparent;
 }
 
 .chip-warn {
-  color: #2a2208;
-  background: var(--warn);
+  color: #3a2c08;
+  background: #f0e2b0;
   border-color: transparent;
 }
 

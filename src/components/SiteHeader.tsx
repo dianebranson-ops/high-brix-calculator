@@ -14,7 +14,7 @@ export function SiteHeader() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(16,26,20,0.72)] backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(247,251,248,0.82)] backdrop-blur-md">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="display text-lg leading-none text-[var(--brand)] sm:text-xl">
           High Brix
@@ -31,7 +31,7 @@ export function SiteHeader() {
                 href={item.href}
                 className={`rounded-full px-3 py-1.5 transition-colors ${
                   active
-                    ? "bg-[rgba(217,164,65,0.2)] text-[var(--brand)]"
+                    ? "bg-[rgba(31,107,69,0.12)] text-[var(--brand)]"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 }`}
               >

@@ -10,14 +10,14 @@ export default function HomePage() {
         <section className="relative overflow-hidden">
           <div
             aria-hidden
-            className="drift pointer-events-none absolute -right-16 top-8 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(143,191,122,0.35),transparent_70%)] pulse-soft sm:h-80 sm:w-80"
+            className="drift pointer-events-none absolute -right-16 top-8 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(90,168,118,0.38),transparent_70%)] pulse-soft sm:h-80 sm:w-80"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(180deg,transparent,rgba(10,16,12,0.55))]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(180deg,transparent,rgba(231,241,234,0.85))]"
           />
           <div className="relative mx-auto flex min-h-[78dvh] max-w-5xl flex-col justify-end px-4 pb-14 pt-16 sm:min-h-[72dvh] sm:justify-center sm:pb-20 sm:pt-20">
-            <p className="fade-up chip w-fit border-[rgba(217,164,65,0.35)] text-[var(--brand)]">
+            <p className="fade-up chip w-fit border-[rgba(31,107,69,0.28)] text-[var(--brand)]">
               Reams / Morgan Method
             </p>
             <h1 className="display fade-up-delay mt-4 max-w-3xl text-5xl leading-[0.95] text-[var(--ink)] sm:text-7xl">
