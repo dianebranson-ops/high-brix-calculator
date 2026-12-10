@@ -42,25 +42,25 @@ export default function HomePage() {
         <section className="mx-auto max-w-5xl px-4 pb-16">
           <h2 className="display text-2xl sm:text-3xl">Three field tools</h2>
           <p className="mt-2 max-w-2xl text-sm text-[var(--ink-muted)]">
-            One codebase, phone-first. All RBTI math lives in a single tested
-            engine — never duplicated for mobile later.
+            Works on your phone and computer. One calculator for soil balancing,
+            crop °Brix targets, and foliar advice.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             {[
               {
                 href: "/soil",
                 title: "Soil balancing",
-                body: "Morgan/LaMotte inputs, extraction guardrails, ERGS, Ca:Mg, P:K, and amendment rates.",
+                body: "Enter Morgan or LaMotte results for ratios, ERGS, and amendment rates.",
               },
               {
                 href: "/brix",
                 title: "Crop Brix",
-                body: "Searchable Poor / Avg / Good / Excellent °Brix table with insect immunity at 12°.",
+                body: "Search Poor / Avg / Good / Excellent °Brix targets, with insect immunity at 12°.",
               },
               {
                 href: "/foliar",
                 title: "Foliar advisor",
-                body: "Growth stage + sap Brix + pH condition → “feed the leaf” recommendations and safety rules.",
+                body: "Match growth stage, sap Brix, and soil condition for leaf-feeding guidance and safety tips.",
               },
             ].map((item) => (
               <Link
@@ -80,10 +80,10 @@ export default function HomePage() {
         </section>
 
         <section className="mx-auto max-w-5xl px-4 pb-20">
-          <h2 className="display text-2xl">Plans (coming online)</h2>
+          <h2 className="display text-2xl">Plans (coming soon)</h2>
           <p className="mt-2 text-sm text-[var(--ink-muted)]">
-            Stripe + Supabase stubs are in place. Calculator access is open while
-            billing wires up.
+            Saved fields and consultant tools are on the way. The calculator is
+            open to use now.
           </p>
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             {TIER_PLANS.map((plan) => (
