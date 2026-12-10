@@ -22,10 +22,6 @@ export default function FoliarPage() {
           guardrails.
         </p>
 
-        <div className="mt-6">
-          <FoliarAdvisor />
-        </div>
-
         <details className="mt-6 group">
           <summary className="cursor-pointer list-none text-sm font-medium text-[var(--brand)] underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">
             How to use Feed the Leaf
@@ -93,6 +89,10 @@ export default function FoliarPage() {
             </div>
           </div>
         </details>
+
+        <div className="mt-6">
+          <FoliarAdvisor />
+        </div>
       </main>
     </>
   );
