@@ -17,9 +17,70 @@ export default function FoliarPage() {
           Feed the leaf
         </h1>
         <p className="mt-3 max-w-2xl text-[var(--ink-muted)]">
-          Match growth stage energy, classify sap Brix against the crop table,
-          and keep foliar sprays inside RBTI safety guardrails.
+          High Brix Calc helps you match growth-stage energy, classify sap °Brix
+          against the Reams crop table, and stay inside RBTI foliar safety
+          guardrails.
         </p>
+
+        <aside className="panel mt-6 space-y-4 p-4 text-sm sm:p-5">
+          <h2 className="display text-2xl text-[var(--brand)]">
+            How to use Feed the Leaf
+          </h2>
+          <div>
+            <h3 className="font-semibold text-[var(--ink)]">What you need</h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-[var(--ink-muted)]">
+              <li>
+                <strong className="text-[var(--ink)]">Crop</strong> — pick the
+                plant you are reading so °Brix can be scored against Reams
+                Poor / Average / Good / Excellent.
+              </li>
+              <li>
+                <strong className="text-[var(--ink)]">Sap °Brix</strong> — juice
+                a fresh leaf (or fruit when that is the crop) and read a
+                refractometer; enter that number.
+              </li>
+              <li>
+                <strong className="text-[var(--ink)]">Growth stage</strong> —
+                vegetative, transition / pre-bloom, or fruiting / grain-fill /
+                ripening.
+              </li>
+              <li>
+                <strong className="text-[var(--ink)]">Leaf or soil pH
+                condition</strong>{" "}
+                — acidic, balanced, or alkaline, as a quick field check.
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h3 className="font-semibold text-[var(--ink)]">What you get</h3>
+            <p className="mt-2 text-[var(--ink-muted)]">
+              Stage-matched foliar focus inputs, what to avoid, a Brix tier
+              (and insect-immunity note at ≥12 °Brix), plus water quality,
+              timing, and salt-safety reminders.
+            </p>
+          </div>
+          <div>
+            <h3 className="font-semibold text-[var(--ink)]">
+              Not a soil-test substitute
+            </h3>
+            <p className="mt-2 text-[var(--ink-muted)]">
+              This advisor guides leaf feeding from sap readings. For lime,
+              gypsum, soft rock phosphate, and potash rates, use the Soil
+              Balancing tool with Morgan or LaMotte results.
+            </p>
+          </div>
+          <div>
+            <h3 className="font-semibold text-[var(--ink)]">
+              Timing &amp; safety
+            </h3>
+            <p className="mt-2 text-[var(--ink-muted)]">
+              Spray when stomata are open (early morning or late afternoon),
+              never in midday heat above 85°F / 29°C, with soft or rain water —
+              and never muriate of potash on foliage.
+            </p>
+          </div>
+        </aside>
+
         <div className="mt-6">
           <FoliarAdvisor />
         </div>
