@@ -2,7 +2,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { FoliarAdvisor } from "@/components/FoliarAdvisor";
 
 export const metadata = {
-  title: "Foliar & Brix Advisor | High Brix",
+  title: "Foliar & Brix Advisor | High Brix Calc",
   description:
     "RBTI foliar spray guidance from growth stage, sap Brix, and leaf/soil pH.",
 };

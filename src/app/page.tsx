@@ -21,12 +21,12 @@ export default function HomePage() {
               Reams / Morgan Method
             </p>
             <h1 className="display fade-up-delay mt-4 max-w-3xl text-5xl leading-[0.95] text-[var(--ink)] sm:text-7xl">
-              High Brix
+              High Brix Calc
             </h1>
             <p className="fade-up-delay-2 mt-4 max-w-xl text-base text-[var(--ink-muted)] sm:text-lg">
-              Biological &amp; High-Brix Soil Balancing Calculator — turn
-              Morgan or LaMotte results into amendment guidance, crop °Brix
-              targets, and foliar advice.
+              Biological &amp; High-Brix Soil Balancing Calculator (Reams /
+              Morgan Method) — turn Morgan or LaMotte results into amendment
+              guidance, crop °Brix targets, and foliar advice.
             </p>
             <div className="fade-up-delay-2 mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/soil" className="btn btn-primary">

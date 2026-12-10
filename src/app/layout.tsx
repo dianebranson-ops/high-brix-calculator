@@ -15,10 +15,10 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "High Brix | Biological & High-Brix Soil Balancing",
+  title: "High Brix Calc | Biological & High-Brix Soil Balancing",
   description:
-    "Biological & High-Brix Soil Balancing Calculator (Reams / Morgan Method). Morgan & LaMotte soil balancing, crop °Brix targets, and foliar advice.",
-  applicationName: "High Brix Calculator",
+    "High Brix Calc — Biological & High-Brix Soil Balancing Calculator (Reams / Morgan Method). Morgan & LaMotte soil balancing, crop °Brix targets, and foliar advice.",
+  applicationName: "High Brix Calc",
 };
 
 export const viewport: Viewport = {

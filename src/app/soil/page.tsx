@@ -2,7 +2,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SoilBalancer } from "@/components/SoilBalancer";
 
 export const metadata = {
-  title: "Soil Balancing | High Brix",
+  title: "Soil Balancing | High Brix Calc",
   description:
     "Morgan / LaMotte soil balancing with Reams targets, ERGS, ratios, and amendments.",
 };

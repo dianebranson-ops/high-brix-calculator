@@ -2,7 +2,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { BrixReference } from "@/components/BrixReference";
 
 export const metadata = {
-  title: "Crop Brix Reference | High Brix",
+  title: "Crop Brix Reference | High Brix Calc",
   description:
     "Searchable Carey Reams °Brix benchmarks with insect immunity at 12° Brix.",
 };

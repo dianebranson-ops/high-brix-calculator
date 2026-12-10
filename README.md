@@ -1,4 +1,4 @@
-# High Brix Calculator
+# High Brix Calc
 
 **Biological & High-Brix Soil Balancing Calculator (Reams / Morgan Method)**
 
@@ -65,4 +65,4 @@ Static HTML export is **not** recommended here — App Router + future auth/webh
 
 ## Spec sources (project store)
 
-Executable rules: `docs/rbti-rules.md` in the High Brix project store. Supporting PDFs under `docs/sources/`.
+Executable rules: `docs/rbti-rules.md` in the High Brix Calc project store. Supporting PDFs under `docs/sources/`.
