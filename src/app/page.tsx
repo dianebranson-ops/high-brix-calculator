@@ -28,12 +28,15 @@ export default function HomePage() {
               Morgan Method) — turn Morgan or LaMotte results into amendment
               guidance, crop °Brix targets, and foliar advice.
             </p>
-            <div className="fade-up-delay-2 mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="fade-up-delay-2 mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link href="/soil" className="btn btn-primary">
                 Balance soil
               </Link>
               <Link href="/brix" className="btn btn-ghost">
                 Crop Brix reference
+              </Link>
+              <Link href="/foliar" className="btn btn-ghost">
+                Feed the leaf
               </Link>
             </div>
           </div>
