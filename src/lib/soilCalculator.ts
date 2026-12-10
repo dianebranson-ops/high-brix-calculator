@@ -1,0 +1,702 @@
+/**
+ * RBTI / Reams (Morgan Method) soil balancing engine.
+ * Pure calculation module — no UI coupling.
+ * Spec source: docs/rbti-rules.md
+ */
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+export type ExtractionMethod =
+  | "morgan"
+  | "lamotte"
+  | "mehlich3"
+  | "bray"
+  | "olsen";
+
+export type InputUnit = "lbs_per_acre" | "ppm";
+export type OutputUnit = "lbs_per_acre" | "lbs_per_1000_sqft";
+export type CropType = "row_crop" | "forage";
+
+export type ErgsZone =
+  | "low_energy"
+  | "optimal"
+  | "elevated"
+  | "salt_toxicity";
+
+export type BrixTier = "poor" | "average" | "good" | "excellent";
+
+export type GrowthStage = "vegetative" | "transition" | "fruiting";
+
+export type LeafPhCondition = "acidic" | "balanced" | "alkaline";
+
+export interface AmendmentPurities {
+  /** Elemental Ca fraction in calcitic lime (default 0.36) */
+  calciticLimeCa: number;
+  /** Elemental Ca fraction in gypsum (default 0.22) */
+  gypsumCa: number;
+  /** Total P2O5 fraction in soft rock phosphate (default 0.20) */
+  softRockPhosphateP2o5: number;
+  /** Secondary elemental Ca fraction contributed by SRP (default 0.20) */
+  softRockPhosphateCa: number;
+  /** K2O fraction in potassium sulfate 0-0-50 (default 0.50) */
+  potassiumSulfateK2o: number;
+}
+
+export interface SoilTestInput {
+  extraction: ExtractionMethod;
+  unit: InputUnit;
+  cropType: CropType;
+  pH: number;
+  calcium: number;
+  magnesium: number;
+  phosphateP2o5: number;
+  potashK2o: number;
+  nitrateNo3: number;
+  ammoniumNh4: number;
+  /** Electrical conductivity in micromhos (ERGS) */
+  ergs: number;
+  purities?: Partial<AmendmentPurities>;
+  /** Ideal Ca target override; default 4000 lbs/acre */
+  calciumTarget?: number;
+}
+
+export interface WarningFlag {
+  code: string;
+  severity: "info" | "warning" | "critical";
+  message: string;
+}
+
+export interface AmendmentRecommendation {
+  product: string;
+  /** Product weight in lbs/acre before output-unit conversion */
+  lbsPerAcre: number;
+  /** Portion applied this season (capped products) */
+  thisSeasonLbsPerAcre: number;
+  /** Remainder to split into follow-up seasons */
+  followUpLbsPerAcre: number;
+  reason: string;
+}
+
+export interface SoilBalanceResult {
+  extractionSupported: boolean;
+  valuesLbsPerAcre: {
+    calcium: number;
+    magnesium: number;
+    phosphateP2o5: number;
+    potashK2o: number;
+    nitrateNo3: number;
+    ammoniumNh4: number;
+  };
+  targetsLbsPerAcre: {
+    calcium: number;
+    magnesiumMin: number;
+    magnesiumMax: number;
+    phosphateP2o5: number;
+    potashK2o: number;
+    nitrateNo3: number;
+    ammoniumNh4: number;
+    pH: number;
+  };
+  ratios: {
+    caToMg: number | null;
+    pToK: number | null;
+    targetPToK: number;
+  };
+  deficitsLbsPerAcre: {
+    calcium: number;
+    phosphateP2o5: number;
+    potashK2o: number;
+    nitrateNo3: number;
+    ammoniumNh4: number;
+  };
+  ergsZone: ErgsZone;
+  ergsMessage: string;
+  dolomiticLimeAllowed: boolean;
+  amendments: AmendmentRecommendation[];
+  warnings: WarningFlag[];
+}
+
+export interface CropBrixEntry {
+  name: string;
+  category: "fruits" | "vegetables" | "grasses";
+  poor: number;
+  average: number;
+  good: number;
+  excellent: number;
+}
+
+export interface BrixClassification {
+  crop: CropBrixEntry;
+  reading: number;
+  tier: BrixTier;
+  insectImmunity: boolean;
+  calciumPhosphateBottleneck: boolean;
+}
+
+export interface FoliarAdviceInput {
+  growthStage: GrowthStage;
+  sapBrix: number;
+  cropName?: string;
+  leafOrSoilPh: LeafPhCondition;
+}
+
+export interface FoliarAdviceResult {
+  goal: string;
+  focusInputs: string[];
+  avoid: string[];
+  brix?: BrixClassification;
+  safety: string[];
+  notes: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+export const DEFAULT_PURITIES: AmendmentPurities = {
+  calciticLimeCa: 0.36,
+  gypsumCa: 0.22,
+  softRockPhosphateP2o5: 0.2,
+  softRockPhosphateCa: 0.2,
+  potassiumSulfateK2o: 0.5,
+};
+
+export const IDEAL_PH = 6.4;
+export const PH_RANGE = { min: 6.2, max: 6.8 } as const;
+export const CA_MIN = 2000;
+export const CA_IDEAL = 4000;
+export const MG_MIN = 285;
+export const MG_MAX = 570;
+export const CA_MG_RATIO_IDEAL = 7;
+export const CA_MG_RATIO_WARN = 6.5;
+export const P2O5_IDEAL = 400;
+export const P2O5_MIN = 200;
+export const K2O_ROW_CROP = 200;
+export const K2O_FORAGE = 100;
+export const NO3_IDEAL = 40;
+export const NH4_IDEAL = 40;
+export const LIME_GYPSUM_SEASON_CAP = 2000;
+export const PPM_TO_LBS_PER_ACRE = 2;
+export const LBS_ACRE_TO_1000_SQFT = 43.56;
+export const INSECT_IMMUNITY_BRIX = 12;
+
+export const UNSUPPORTED_EXTRACTIONS: ExtractionMethod[] = [
+  "mehlich3",
+  "bray",
+  "olsen",
+];
+
+/** Representative Carey Reams °Brix benchmarks (extensible toward full 58-crop set). */
+export const CROP_BRIX_TABLE: CropBrixEntry[] = [
+  { name: "Apples", category: "fruits", poor: 6, average: 10, good: 14, excellent: 18 },
+  { name: "Blueberries", category: "fruits", poor: 10, average: 14, good: 16, excellent: 20 },
+  { name: "Strawberries", category: "fruits", poor: 6, average: 10, good: 14, excellent: 16 },
+  { name: "Tomatoes", category: "fruits", poor: 4, average: 6, good: 8, excellent: 12 },
+  { name: "Grapes", category: "fruits", poor: 8, average: 12, good: 16, excellent: 20 },
+  { name: "Peaches", category: "fruits", poor: 6, average: 10, good: 14, excellent: 18 },
+  { name: "Oranges", category: "fruits", poor: 6, average: 10, good: 16, excellent: 20 },
+  { name: "Watermelon", category: "fruits", poor: 8, average: 12, good: 14, excellent: 16 },
+  { name: "Carrots", category: "vegetables", poor: 4, average: 6, good: 12, excellent: 18 },
+  { name: "Lettuce", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Potatoes", category: "vegetables", poor: 3, average: 5, good: 7, excellent: 8 },
+  { name: "Sweet Corn", category: "vegetables", poor: 6, average: 10, good: 18, excellent: 24 },
+  { name: "Beets", category: "vegetables", poor: 6, average: 8, good: 10, excellent: 14 },
+  { name: "Cabbage", category: "vegetables", poor: 6, average: 8, good: 10, excellent: 12 },
+  { name: "Peppers", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 12 },
+  { name: "Onions", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 10 },
+  { name: "Cucumbers", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 12 },
+  { name: "Beans", category: "vegetables", poor: 4, average: 6, good: 8, excellent: 12 },
+  { name: "Alfalfa", category: "grasses", poor: 4, average: 8, good: 16, excellent: 22 },
+  { name: "Pasture Grains", category: "grasses", poor: 6, average: 10, good: 14, excellent: 18 },
+  { name: "Sorghum", category: "grasses", poor: 6, average: 10, good: 22, excellent: 30 },
+  { name: "Wheat", category: "grasses", poor: 4, average: 8, good: 12, excellent: 16 },
+  { name: "Timothy", category: "grasses", poor: 4, average: 8, good: 12, excellent: 16 },
+];
+
+// ---------------------------------------------------------------------------
+// Unit helpers
+// ---------------------------------------------------------------------------
+
+export function toLbsPerAcre(value: number, unit: InputUnit): number {
+  if (unit === "ppm") return value * PPM_TO_LBS_PER_ACRE;
+  return value;
+}
+
+export function fromLbsPerAcre(lbsPerAcre: number, unit: OutputUnit): number {
+  if (unit === "lbs_per_1000_sqft") return lbsPerAcre / LBS_ACRE_TO_1000_SQFT;
+  return lbsPerAcre;
+}
+
+export function convertAmendmentWeights(
+  amendments: AmendmentRecommendation[],
+  unit: OutputUnit,
+): Array<
+  AmendmentRecommendation & {
+    displayAmount: number;
+    displayThisSeason: number;
+    displayFollowUp: number;
+    displayUnit: OutputUnit;
+  }
+> {
+  return amendments.map((a) => ({
+    ...a,
+    displayAmount: fromLbsPerAcre(a.lbsPerAcre, unit),
+    displayThisSeason: fromLbsPerAcre(a.thisSeasonLbsPerAcre, unit),
+    displayFollowUp: fromLbsPerAcre(a.followUpLbsPerAcre, unit),
+    displayUnit: unit,
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// ERGS / targets / ratios
+// ---------------------------------------------------------------------------
+
+export function classifyErgs(ergs: number): { zone: ErgsZone; message: string } {
+  if (ergs < 200) {
+    return {
+      zone: "low_energy",
+      message:
+        "Low Energy / Mineral Starvation — prioritize mineral inputs plus carbon/humates.",
+    };
+  }
+  if (ergs <= 600) {
+    return {
+      zone: "optimal",
+      message: "Optimal RBTI Zone — ideal electromagnetic energy release.",
+    };
+  }
+  if (ergs < 1000) {
+    return {
+      zone: "elevated",
+      message:
+        "Elevated Conductivity — reduce soluble salt fertilizers; favor slow-release minerals.",
+    };
+  }
+  return {
+    zone: "salt_toxicity",
+    message:
+      "Salt / Fertilizer Toxicity Alert — stop all soluble mineral/fertilizer applications immediately; flush with irrigation, humates, and microbial/carbon cover.",
+  };
+}
+
+export function potashTarget(cropType: CropType): number {
+  return cropType === "forage" ? K2O_FORAGE : K2O_ROW_CROP;
+}
+
+export function targetPToKRatio(cropType: CropType): number {
+  return cropType === "forage" ? 4 : 2;
+}
+
+function mergePurities(partial?: Partial<AmendmentPurities>): AmendmentPurities {
+  return { ...DEFAULT_PURITIES, ...partial };
+}
+
+function round1(n: number): number {
+  return Math.round(n * 10) / 10;
+}
+
+function flooredDeficit(target: number, current: number): number {
+  return Math.max(0, target - current);
+}
+
+function splitSeasonCap(totalLbs: number, cap: number): {
+  thisSeason: number;
+  followUp: number;
+} {
+  if (totalLbs <= cap) return { thisSeason: totalLbs, followUp: 0 };
+  return { thisSeason: cap, followUp: totalLbs - cap };
+}
+
+// ---------------------------------------------------------------------------
+// Core soil balance
+// ---------------------------------------------------------------------------
+
+export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
+  const warnings: WarningFlag[] = [];
+  const purities = mergePurities(input.purities);
+  const extractionSupported = !UNSUPPORTED_EXTRACTIONS.includes(input.extraction);
+
+  if (!extractionSupported) {
+    warnings.push({
+      code: "extraction_unsupported",
+      severity: "critical",
+      message:
+        "Mehlich-3, Bray, and Olsen results are not calibrated to Reams/Morgan targets. Use Morgan (lab) or LaMotte (DIY) extraction only.",
+    });
+  }
+
+  if (input.extraction === "lamotte") {
+    warnings.push({
+      code: "lamotte_note",
+      severity: "info",
+      message:
+        "LaMotte kit values accepted. Enter as printed; use ppm if your kit reports ppm (converted at ×2 to lbs/acre).",
+    });
+  }
+
+  const calcium = toLbsPerAcre(input.calcium, input.unit);
+  const magnesium = toLbsPerAcre(input.magnesium, input.unit);
+  const phosphateP2o5 = toLbsPerAcre(input.phosphateP2o5, input.unit);
+  const potashK2o = toLbsPerAcre(input.potashK2o, input.unit);
+  const nitrateNo3 = toLbsPerAcre(input.nitrateNo3, input.unit);
+  const ammoniumNh4 = toLbsPerAcre(input.ammoniumNh4, input.unit);
+
+  const calciumTarget = input.calciumTarget ?? CA_IDEAL;
+  const kTarget = potashTarget(input.cropType);
+  const pToKTarget = targetPToKRatio(input.cropType);
+
+  const caToMg =
+    magnesium > 0 ? calcium / magnesium : calcium > 0 ? Infinity : null;
+  const pToK =
+    potashK2o > 0
+      ? phosphateP2o5 / potashK2o
+      : phosphateP2o5 > 0
+        ? Infinity
+        : null;
+
+  if (input.pH < PH_RANGE.min || input.pH > PH_RANGE.max) {
+    warnings.push({
+      code: "ph_out_of_range",
+      severity: "warning",
+      message: `Soil pH ${input.pH} is outside the acceptable RBTI window (${PH_RANGE.min}–${PH_RANGE.max}; ideal ${IDEAL_PH}).`,
+    });
+  }
+
+  const dolomiticLimeAllowed = !(
+    magnesium >= MG_MIN ||
+    (caToMg !== null && caToMg !== Infinity && caToMg < CA_MG_RATIO_WARN)
+  );
+
+  if (!dolomiticLimeAllowed) {
+    warnings.push({
+      code: "dolomitic_lime_forbidden",
+      severity: "warning",
+      message:
+        "Do not use Dolomitic Lime. Magnesium is already adequate or Ca:Mg is tight (< 6.5). Excess magnesium tightens soil and blocks calcium uptake. Prefer high-calcium limestone or gypsum as appropriate for pH.",
+    });
+  }
+
+  if (caToMg !== null && caToMg !== Infinity && Math.abs(caToMg - CA_MG_RATIO_IDEAL) > 1.5) {
+    warnings.push({
+      code: "ca_mg_ratio",
+      severity: "info",
+      message: `Ca:Mg ratio is ${round1(caToMg)}:1 (ideal ≈ ${CA_MG_RATIO_IDEAL}:1).`,
+    });
+  }
+
+  const ergs = classifyErgs(input.ergs);
+  if (ergs.zone === "salt_toxicity") {
+    warnings.push({
+      code: "ergs_salt_toxicity",
+      severity: "critical",
+      message: ergs.message,
+    });
+  } else if (ergs.zone === "elevated") {
+    warnings.push({
+      code: "ergs_elevated",
+      severity: "warning",
+      message: ergs.message,
+    });
+  } else if (ergs.zone === "low_energy") {
+    warnings.push({
+      code: "ergs_low",
+      severity: "warning",
+      message: ergs.message,
+    });
+  }
+
+  warnings.push({
+    code: "no_muriate",
+    severity: "info",
+    message:
+      "Never apply Potassium Chloride (muriate of potash, 0-0-60). Use Potassium Sulfate (0-0-50), composted manure, or kelp when potash is needed.",
+  });
+
+  // Deficits (floored at 0)
+  let calciumDeficit = flooredDeficit(calciumTarget, calcium);
+  const phosphateDeficit = flooredDeficit(P2O5_IDEAL, phosphateP2o5);
+  const potashDeficitRaw = flooredDeficit(kTarget, potashK2o);
+  const nitrateDeficit = flooredDeficit(NO3_IDEAL, nitrateNo3);
+  const ammoniumDeficit = flooredDeficit(NH4_IDEAL, ammoniumNh4);
+
+  // Soft rock phosphate first so Ca credit reduces lime/gypsum
+  const amendments: AmendmentRecommendation[] = [];
+  const haltSoluble = ergs.zone === "salt_toxicity";
+
+  let softRockLbs = 0;
+  if (phosphateDeficit > 0 && !haltSoluble) {
+    softRockLbs = phosphateDeficit / purities.softRockPhosphateP2o5;
+    const caCredit = softRockLbs * purities.softRockPhosphateCa;
+    calciumDeficit = Math.max(0, calciumDeficit - caCredit);
+    amendments.push({
+      product: "Soft Rock Phosphate (Colloidal Phosphate)",
+      lbsPerAcre: round1(softRockLbs),
+      thisSeasonLbsPerAcre: round1(softRockLbs),
+      followUpLbsPerAcre: 0,
+      reason: `Supply ${round1(phosphateDeficit)} lbs/acre P₂O₅ deficit (≈${Math.round(purities.softRockPhosphateP2o5 * 100)}% total P₂O₅). Secondary Ca credit applied to lime/gypsum.`,
+    });
+  } else if (phosphateDeficit > 0 && haltSoluble) {
+    warnings.push({
+      code: "halt_phosphate",
+      severity: "critical",
+      message:
+        "Phosphate deficit detected but soluble/mineral applications are halted due to ERGS salt toxicity. Flush and restore energy before applying soft rock phosphate.",
+    });
+  }
+
+  if (calciumDeficit > 0 && !haltSoluble) {
+    const useLime = input.pH < IDEAL_PH;
+    if (useLime) {
+      const limeLbs = calciumDeficit / purities.calciticLimeCa;
+      const split = splitSeasonCap(limeLbs, LIME_GYPSUM_SEASON_CAP);
+      amendments.push({
+        product: "High-Calcium Limestone (Calcitic Lime)",
+        lbsPerAcre: round1(limeLbs),
+        thisSeasonLbsPerAcre: round1(split.thisSeason),
+        followUpLbsPerAcre: round1(split.followUp),
+        reason: `pH ${input.pH} < ${IDEAL_PH}: raise calcium with calcitic lime (≈${Math.round(purities.calciticLimeCa * 100)}% Ca). Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`,
+      });
+    } else {
+      const gypsumLbs = calciumDeficit / purities.gypsumCa;
+      const split = splitSeasonCap(gypsumLbs, LIME_GYPSUM_SEASON_CAP);
+      amendments.push({
+        product: "Gypsum (Calcium Sulfate)",
+        lbsPerAcre: round1(gypsumLbs),
+        thisSeasonLbsPerAcre: round1(split.thisSeason),
+        followUpLbsPerAcre: round1(split.followUp),
+        reason: `pH ${input.pH} ≥ ${IDEAL_PH}: add calcium without raising pH further (≈${Math.round(purities.gypsumCa * 100)}% Ca). Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`,
+      });
+    }
+  } else if (calciumDeficit > 0 && haltSoluble) {
+    warnings.push({
+      code: "halt_calcium",
+      severity: "critical",
+      message:
+        "Calcium deficit detected but mineral applications are halted due to ERGS salt toxicity.",
+    });
+  }
+
+  // Potash only if below target AND P:K ratio allows (would not exceed crop-type max vs phosphate position)
+  const projectedP = phosphateP2o5 + phosphateDeficit;
+  const maxKFromRatio = projectedP / pToKTarget;
+  const allowedKTarget = Math.min(kTarget, maxKFromRatio);
+  const potashDeficit =
+    potashK2o < allowedKTarget
+      ? flooredDeficit(allowedKTarget, potashK2o)
+      : 0;
+
+  if (potashDeficitRaw > 0 && potashDeficit === 0 && potashDeficitRaw !== potashDeficit) {
+    warnings.push({
+      code: "pk_ratio_blocks_k",
+      severity: "warning",
+      message: `Potash is below the ${input.cropType === "forage" ? "forage 4:1" : "row crop 2:1"} P:K framework, but current phosphate cannot support more K₂O without breaking the ratio.`,
+    });
+  }
+
+  if (potashDeficit > 0 && !haltSoluble) {
+    const kSulfateLbs = potashDeficit / purities.potassiumSulfateK2o;
+    amendments.push({
+      product: "Potassium Sulfate (0-0-50)",
+      lbsPerAcre: round1(kSulfateLbs),
+      thisSeasonLbsPerAcre: round1(kSulfateLbs),
+      followUpLbsPerAcre: 0,
+      reason: `Supply ${round1(potashDeficit)} lbs/acre K₂O toward ${input.cropType === "forage" ? "4:1 forage" : "2:1 row crop"} P:K target. Never use muriate of potash.`,
+    });
+  } else if (potashDeficit > 0 && haltSoluble) {
+    warnings.push({
+      code: "halt_potash",
+      severity: "critical",
+      message:
+        "Potash deficit detected but soluble fertilizers are halted due to ERGS salt toxicity.",
+    });
+  }
+
+  if (pToK !== null && pToK !== Infinity && pToK < pToKTarget * 0.75) {
+    warnings.push({
+      code: "pk_ratio_low",
+      severity: "warning",
+      message: `P₂O₅:K₂O ratio is ${round1(pToK)}:1 — below the ${pToKTarget}:1 ${input.cropType === "forage" ? "forage" : "row crop"} target. Favor phosphate before potash.`,
+    });
+  }
+
+  return {
+    extractionSupported,
+    valuesLbsPerAcre: {
+      calcium: round1(calcium),
+      magnesium: round1(magnesium),
+      phosphateP2o5: round1(phosphateP2o5),
+      potashK2o: round1(potashK2o),
+      nitrateNo3: round1(nitrateNo3),
+      ammoniumNh4: round1(ammoniumNh4),
+    },
+    targetsLbsPerAcre: {
+      calcium: calciumTarget,
+      magnesiumMin: MG_MIN,
+      magnesiumMax: MG_MAX,
+      phosphateP2o5: P2O5_IDEAL,
+      potashK2o: kTarget,
+      nitrateNo3: NO3_IDEAL,
+      ammoniumNh4: NH4_IDEAL,
+      pH: IDEAL_PH,
+    },
+    ratios: {
+      caToMg: caToMg === Infinity ? null : caToMg === null ? null : round1(caToMg),
+      pToK: pToK === Infinity ? null : pToK === null ? null : round1(pToK),
+      targetPToK: pToKTarget,
+    },
+    deficitsLbsPerAcre: {
+      calcium: round1(
+        Math.max(
+          0,
+          flooredDeficit(calciumTarget, calcium) -
+            (haltSoluble
+              ? 0
+              : (phosphateDeficit / purities.softRockPhosphateP2o5) *
+                purities.softRockPhosphateCa),
+        ),
+      ),
+      phosphateP2o5: round1(phosphateDeficit),
+      potashK2o: round1(potashDeficit),
+      nitrateNo3: round1(nitrateDeficit),
+      ammoniumNh4: round1(ammoniumDeficit),
+    },
+    ergsZone: ergs.zone,
+    ergsMessage: ergs.message,
+    dolomiticLimeAllowed,
+    amendments,
+    warnings,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Crop Brix reference
+// ---------------------------------------------------------------------------
+
+export function searchCropBrix(query: string): CropBrixEntry[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...CROP_BRIX_TABLE];
+  return CROP_BRIX_TABLE.filter(
+    (c) =>
+      c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q),
+  );
+}
+
+export function classifyBrixReading(
+  cropName: string,
+  reading: number,
+): BrixClassification | null {
+  const crop = CROP_BRIX_TABLE.find(
+    (c) => c.name.toLowerCase() === cropName.trim().toLowerCase(),
+  );
+  if (!crop) return null;
+
+  let tier: BrixTier;
+  if (reading >= crop.excellent) tier = "excellent";
+  else if (reading >= crop.good) tier = "good";
+  else if (reading >= crop.average) tier = "average";
+  else tier = "poor";
+
+  return {
+    crop,
+    reading,
+    tier,
+    insectImmunity: reading >= INSECT_IMMUNITY_BRIX,
+    calciumPhosphateBottleneck: tier === "poor" || tier === "average",
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Foliar & Brix advisor
+// ---------------------------------------------------------------------------
+
+export function adviseFoliar(input: FoliarAdviceInput): FoliarAdviceResult {
+  const safety = [
+    "Use rainwater, reverse-osmosis, or low-TDS soft water — high-bicarbonate hard water ties up foliar minerals.",
+    "Never spray potassium chloride (muriate) or harsh synthetic salt sprays on foliage (leaf burn / ERGS disruption).",
+    "Spray only when stomata are open (early morning or late afternoon) and foliage can dry before nightfall. Avoid midday heat above 85°F / 29°C.",
+  ];
+
+  const notes = [
+    "Refractometer line: a fuzzy/blurry line indicates higher calcium and mineral density; a razor-sharp line indicates excess water/nitrate and low mineral density.",
+  ];
+
+  let goal: string;
+  let focusInputs: string[];
+  let avoid: string[];
+
+  switch (input.growthStage) {
+    case "vegetative":
+      goal = "Drive anionic/growth energy — build leaves, roots, and frame.";
+      focusInputs = [
+        "Mild nitrogen (ammonium/nitrate balanced)",
+        "Calcium nitrate or fish hydrolysate",
+        "Kelp / seaweed extract",
+        "Humic / fulvic acid",
+      ];
+      avoid = [
+        "Heavy potassium sprays",
+        "High-phosphate sprays too early (premature flowering / stunting)",
+      ];
+      break;
+    case "transition":
+      goal = "Slow vegetative sprawl and trigger strong bud/flower set.";
+      focusInputs = [
+        "Calcium + phosphate foliar (liquid calcium + soft rock phosphate extract or fish-bone phosphorus)",
+        "Trace minerals: boron, manganese, zinc",
+      ];
+      avoid = ["Excessive vegetative nitrogen that prolongs sprawl"];
+      break;
+    case "fruiting":
+      goal =
+        "Maximize sugar transport, fruit density, flavor, and shelf life.";
+      focusInputs = [
+        "Calcium + potassium sulfate (K drives sugar translocation)",
+        "Trace minerals",
+        "Blackstrap molasses (microbial leaf food)",
+      ];
+      avoid = ["Muriate of potash on foliage"];
+      break;
+  }
+
+  if (input.leafOrSoilPh === "acidic") {
+    notes.push(
+      "Leaf/soil pH reads acidic — favor calcium-forward foliar nutrition and re-check Morgan/LaMotte soil calcium.",
+    );
+  } else if (input.leafOrSoilPh === "alkaline") {
+    notes.push(
+      "Leaf/soil pH reads alkaline — avoid further liming foliar strategies; emphasize phosphate availability and humic carriers.",
+    );
+  }
+
+  let brix: BrixClassification | undefined;
+  if (input.cropName) {
+    const classified = classifyBrixReading(input.cropName, input.sapBrix);
+    if (classified) {
+      brix = classified;
+      if (classified.calciumPhosphateBottleneck) {
+        notes.push(
+          "Sap Brix is Poor or Average (< Good): flag calcium and phosphate deficiency as the primary bottleneck. Test foliar compatibility, then apply a low-salt Calcium + Phosphate + Molasses spray in early morning or late evening.",
+        );
+        if (!focusInputs.some((f) => /calcium/i.test(f) && /phosphate/i.test(f))) {
+          focusInputs = [
+            "Low-salt Calcium + Phosphate + Molasses foliar",
+            ...focusInputs,
+          ];
+        }
+      }
+      if (classified.insectImmunity) {
+        notes.push(
+          `Reading ≥ ${INSECT_IMMUNITY_BRIX} °Brix — insect immunity threshold where plant sap resists chewing and sucking pests.`,
+        );
+      }
+    }
+  } else if (input.sapBrix < 8) {
+    notes.push(
+      "Low sap Brix without a crop reference — prioritize calcium + phosphate energy before potassium-heavy sprays.",
+    );
+  }
+
+  return { goal, focusInputs, avoid, brix, safety, notes };
+}
