@@ -41,9 +41,10 @@ function FoliarHowTo() {
             </li>
             <li>
               <strong className="text-[var(--ink)]">
-                Leaf or soil pH condition
+                Leaf / soil pH feel
               </strong>{" "}
-              — acidic, balanced, or alkaline, as a quick field check.
+              — pick a rough Acidic / Balanced / Alkaline condition (not a lab
+              pH number like 6.4).
             </li>
           </ul>
         </div>
@@ -144,19 +145,26 @@ export function FoliarAdvisor() {
                 required
               />
             </label>
-            <label>
-              <span className="label">Leaf / soil pH condition</span>
+            <label className="block">
+              <span className="label">Leaf / soil pH feel</span>
               <select
                 className="field"
                 value={leafOrSoilPh}
                 onChange={(e) =>
                   setLeafOrSoilPh(e.target.value as LeafPhCondition)
                 }
+                aria-describedby="leaf-ph-hint"
               >
                 <option value="acidic">Acidic</option>
                 <option value="balanced">Balanced</option>
                 <option value="alkaline">Alkaline</option>
               </select>
+              <span
+                id="leaf-ph-hint"
+                className="mt-1.5 block text-xs text-[var(--ink-muted)]"
+              >
+                Rough Acidic / Balanced / Alkaline choice — not a lab pH number.
+              </span>
             </label>
           </div>
           <button type="submit" className="btn btn-primary w-full sm:w-auto">
