@@ -8,6 +8,76 @@ import {
   type LeafPhCondition,
 } from "@/lib/soilCalculator";
 
+function FoliarHowTo() {
+  return (
+    <details className="group mb-4">
+      <summary className="btn btn-ghost flex w-full cursor-pointer list-none items-center justify-between gap-2 text-base font-semibold text-[var(--brand)] underline decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden">
+        <span>How to use Feed the Leaf</span>
+        <span aria-hidden className="text-[var(--ink)] no-underline group-open:hidden">
+          +
+        </span>
+        <span aria-hidden className="hidden text-[var(--ink)] no-underline group-open:inline">
+          −
+        </span>
+      </summary>
+      <div className="mt-3 space-y-4 border-t border-[var(--line)] pt-3 text-sm">
+        <div>
+          <h3 className="font-semibold text-[var(--ink)]">What you need</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-[var(--ink-muted)]">
+            <li>
+              <strong className="text-[var(--ink)]">Crop</strong> — pick the
+              plant you are reading so °Brix can be scored against Reams Poor /
+              Average / Good / Excellent.
+            </li>
+            <li>
+              <strong className="text-[var(--ink)]">Sap °Brix</strong> — juice a
+              fresh leaf (or fruit when that is the crop) and read a
+              refractometer; enter that number.
+            </li>
+            <li>
+              <strong className="text-[var(--ink)]">Growth stage</strong> —
+              vegetative, transition / pre-bloom, or fruiting / grain-fill /
+              ripening.
+            </li>
+            <li>
+              <strong className="text-[var(--ink)]">
+                Leaf or soil pH condition
+              </strong>{" "}
+              — acidic, balanced, or alkaline, as a quick field check.
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h3 className="font-semibold text-[var(--ink)]">What you get</h3>
+          <p className="mt-2 text-[var(--ink-muted)]">
+            Stage-matched foliar focus inputs, what to avoid, a Brix tier (and
+            insect-immunity note at ≥12 °Brix), plus water quality, timing, and
+            salt-safety reminders.
+          </p>
+        </div>
+        <div>
+          <h3 className="font-semibold text-[var(--ink)]">
+            Not a soil-test substitute
+          </h3>
+          <p className="mt-2 text-[var(--ink-muted)]">
+            This advisor guides leaf feeding from sap readings. For lime,
+            gypsum, soft rock phosphate, and potash rates, use the Soil
+            Balancing tool with Morgan or LaMotte results.
+          </p>
+        </div>
+        <div>
+          <h3 className="font-semibold text-[var(--ink)]">Timing &amp; safety</h3>
+          <p className="mt-2 text-[var(--ink-muted)]">
+            Spray when stomata are open (early morning or late afternoon), never
+            in midday heat above 85°F / 29°C, with soft or rain water — and never
+            muriate of potash on foliage.
+          </p>
+        </div>
+      </div>
+    </details>
+  );
+}
+
 export function FoliarAdvisor() {
   const [growthStage, setGrowthStage] = useState<GrowthStage>("vegetative");
   const [sapBrix, setSapBrix] = useState("8");
@@ -28,69 +98,72 @@ export function FoliarAdvisor() {
 
   return (
     <div className="space-y-4">
-      <form
-        className="panel space-y-4 p-4 sm:p-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setReady(true);
-        }}
-      >
-        <label>
-          <span className="label">Growth stage</span>
-          <select
-            className="field"
-            value={growthStage}
-            onChange={(e) => setGrowthStage(e.target.value as GrowthStage)}
-          >
-            <option value="vegetative">Vegetative</option>
-            <option value="transition">Transition / pre-bloom</option>
-            <option value="fruiting">Fruiting / grain-fill / ripening</option>
-          </select>
-        </label>
-        <label>
-          <span className="label">Crop (for Brix table)</span>
-          <select
-            className="field"
-            value={cropName}
-            onChange={(e) => setCropName(e.target.value)}
-          >
-            {CROP_BRIX_TABLE.map((c) => (
-              <option key={c.name} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <div className="panel space-y-0 p-4 sm:p-5">
+        <FoliarHowTo />
+        <form
+          className="space-y-4 border-t border-[var(--line)] pt-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setReady(true);
+          }}
+        >
           <label>
-            <span className="label">Sap Brix reading</span>
-            <input
-              className="field"
-              inputMode="decimal"
-              value={sapBrix}
-              onChange={(e) => setSapBrix(e.target.value)}
-              required
-            />
-          </label>
-          <label>
-            <span className="label">Leaf / soil pH condition</span>
+            <span className="label">Growth stage</span>
             <select
               className="field"
-              value={leafOrSoilPh}
-              onChange={(e) =>
-                setLeafOrSoilPh(e.target.value as LeafPhCondition)
-              }
+              value={growthStage}
+              onChange={(e) => setGrowthStage(e.target.value as GrowthStage)}
             >
-              <option value="acidic">Acidic</option>
-              <option value="balanced">Balanced</option>
-              <option value="alkaline">Alkaline</option>
+              <option value="vegetative">Vegetative</option>
+              <option value="transition">Transition / pre-bloom</option>
+              <option value="fruiting">Fruiting / grain-fill / ripening</option>
             </select>
           </label>
-        </div>
-        <button type="submit" className="btn btn-primary w-full sm:w-auto">
-          Get foliar advice
-        </button>
-      </form>
+          <label>
+            <span className="label">Crop (for Brix table)</span>
+            <select
+              className="field"
+              value={cropName}
+              onChange={(e) => setCropName(e.target.value)}
+            >
+              {CROP_BRIX_TABLE.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>
+              <span className="label">Sap Brix reading</span>
+              <input
+                className="field"
+                inputMode="decimal"
+                value={sapBrix}
+                onChange={(e) => setSapBrix(e.target.value)}
+                required
+              />
+            </label>
+            <label>
+              <span className="label">Leaf / soil pH condition</span>
+              <select
+                className="field"
+                value={leafOrSoilPh}
+                onChange={(e) =>
+                  setLeafOrSoilPh(e.target.value as LeafPhCondition)
+                }
+              >
+                <option value="acidic">Acidic</option>
+                <option value="balanced">Balanced</option>
+                <option value="alkaline">Alkaline</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" className="btn btn-primary w-full sm:w-auto">
+            Get foliar advice
+          </button>
+        </form>
+      </div>
 
       {advice && (
         <div className="space-y-4 fade-up">
