@@ -28,24 +28,16 @@ export default function HomePage() {
               Morgan Method) — turn Morgan or LaMotte results into amendment
               guidance, crop °Brix targets, and foliar advice.
             </p>
-            <div className="fade-up-delay-2 mt-8 flex max-w-md flex-col gap-3">
-              <Link href="/soil" className="btn btn-primary w-full sm:w-auto">
+            <div className="fade-up-delay-2 mt-8 flex max-w-lg flex-col gap-3 sm:max-w-none sm:flex-row sm:gap-4">
+              <Link href="/soil" className="btn btn-primary w-full sm:w-auto sm:min-w-[10.5rem]">
                 Balance soil
               </Link>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
-                <Link
-                  href="/brix"
-                  className="text-center text-sm font-medium text-[var(--ink-muted)] underline-offset-4 transition-colors hover:text-[var(--brand)] hover:underline sm:text-left"
-                >
-                  Crop Brix
-                </Link>
-                <Link
-                  href="/foliar"
-                  className="text-center text-sm font-medium text-[var(--ink-muted)] underline-offset-4 transition-colors hover:text-[var(--brand)] hover:underline sm:text-left"
-                >
-                  Feed the leaf
-                </Link>
-              </div>
+              <Link href="/brix" className="btn btn-primary w-full sm:w-auto sm:min-w-[10.5rem]">
+                Crop Brix
+              </Link>
+              <Link href="/foliar" className="btn btn-primary w-full sm:w-auto sm:min-w-[10.5rem]">
+                Feed the leaf
+              </Link>
             </div>
           </div>
         </section>
