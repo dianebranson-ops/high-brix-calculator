@@ -360,7 +360,7 @@ export function SoilBalancer() {
                   ["diyPhosphate", "Phosphate P₂O₅ (lbs/acre)", true],
                   ["diyPotash", "Potash K₂O (lbs/acre)", false],
                   ["diyNitrate", "Nitrate NO₃ (lbs/acre)", false],
-                  ["diyAmmonia", "Ammonia NH₄ (lbs/acre)", false],
+                  ["diyAmmonia", "Ammonium NH₄ (lbs/acre)", false],
                 ] as const
               ).map(([key, label, required]) => (
                 <label key={key}>
