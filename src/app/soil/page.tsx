@@ -17,9 +17,10 @@ export default function SoilPage() {
           Balance the furrow
         </h1>
         <p className="mt-3 max-w-2xl text-[var(--ink-muted)]">
-          Enter Morgan or LaMotte results. The engine converts units, checks
-          extraction, ERGS, Ca:Mg and P:K, then recommends calcitic lime or
-          gypsum, soft rock phosphate, and potassium sulfate — never muriate.
+          Enter a lab report (Morgan or LaMotte) or a LaMotte DIY kit reading.
+          The engine converts units, checks extraction, ERGS, Ca:Mg and P:K,
+          then recommends calcitic lime or gypsum, soft rock phosphate, and
+          potassium sulfate — never muriate.
         </p>
         <div className="mt-6">
           <SoilBalancer />
