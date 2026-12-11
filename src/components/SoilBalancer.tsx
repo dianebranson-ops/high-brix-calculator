@@ -295,9 +295,16 @@ export function SoilBalancer() {
                 />
               </label>
 
-              <label className="col-span-2 sm:col-span-2">
-                <span className="label">EC (conductivity)</span>
-                <div className="flex gap-2">
+              <div className="col-span-2 sm:col-span-2">
+                <span className="label" id="diy-ec-label">
+                  EC (conductivity)
+                </span>
+                {/*
+                  Wrap the unit select: unlayered .field { width:100% } beats
+                  Tailwind w-* utilities, which previously made the select fill
+                  the row and squeezed the EC value input to ~30px.
+                */}
+                <div className="flex min-w-0 items-stretch gap-2">
                   <input
                     className="field min-w-0 flex-1"
                     inputMode="decimal"
@@ -310,23 +317,27 @@ export function SoilBalancer() {
                     }
                     required
                     placeholder="400"
-                    aria-label="EC value"
+                    aria-labelledby="diy-ec-label"
                   />
-                  <select
-                    className="field w-[7.5rem] shrink-0"
-                    value={diyEcUnit}
-                    onChange={(e) => setDiyEcUnit(e.target.value as DiyEcUnit)}
-                    aria-label="EC unit"
-                  >
-                    <option value="uS/cm">µS/cm</option>
-                    <option value="mS/cm">mS/cm</option>
-                  </select>
+                  <div className="w-[7.5rem] shrink-0">
+                    <select
+                      className="field"
+                      value={diyEcUnit}
+                      onChange={(e) =>
+                        setDiyEcUnit(e.target.value as DiyEcUnit)
+                      }
+                      aria-label="EC unit"
+                    >
+                      <option value="uS/cm">µS/cm</option>
+                      <option value="mS/cm">mS/cm</option>
+                    </select>
+                  </div>
                 </div>
                 <span className="mt-1 block text-xs text-[var(--ink-muted)]">
                   Default µS/cm. Converted to ERGS micromhos for the engine (1
                   µmho/cm = 1 µS/cm).
                 </span>
-              </label>
+              </div>
 
               {(
                 [
