@@ -37,6 +37,11 @@ export function normalizeEcToRbtiConductivity(
 /** Map DIY LaMotte form values into a complete SoilTestInput. */
 export function fromDiy(form: DiyFormValues): SoilTestInput {
   return {
+    // DIY mode is LaMotte-only in v1. This is a deliberate decision, not an
+    // oversight: LaMotte uses the Morgan extract, which matches the RBTI
+    // reference method. Generic-kit support is a deferred follow-up.
+    // Do not add or map other ExtractionMethod values here without revisiting
+    // that decision.
     extraction: "lamotte",
     unit: "lbs_per_acre",
     cropType: form.cropType,
