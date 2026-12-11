@@ -275,10 +275,25 @@ export function SoilBalancer() {
               Values below are entered as lbs/acre for a 6-inch sample.
             </div>
 
-            <p className="text-sm text-[var(--ink-muted)]">
-              LaMotte kits report lbs/acre directly for a 6-inch sample. If your
-              kit reports ppm, multiply by 2.
-            </p>
+            <div className="space-y-2 text-sm text-[var(--ink-muted)]">
+              <p>
+                LaMotte kits report lbs/acre directly for a 6-inch sample. If
+                your kit reports ppm, multiply by 2.
+              </p>
+              <p>
+                <strong className="text-[var(--ink)]">pH:</strong> Measure a
+                1:5 soil-to-distilled-water slurry with a pH meter or strips.
+              </p>
+              <p>
+                <strong className="text-[var(--ink)]">EC:</strong> Read the
+                same slurry with an EC meter.
+              </p>
+              <p>
+                <strong className="text-[var(--ink)]">Nutrients:</strong> Use
+                your kit&apos;s color chart; enter the midpoint if the color
+                falls between two standards.
+              </p>
+            </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <label>
@@ -385,9 +400,10 @@ export function SoilBalancer() {
         <div className="space-y-4 fade-up">
           {submittedMode === "diy" && (
             <div className="rounded-xl border border-[var(--brand)] bg-[rgba(61,90,64,0.12)] p-4 text-sm">
-              <strong>DIY LaMotte reading.</strong> Results use the same Reams
-              balancer with extraction fixed to LaMotte and nutrients as
-              lbs/acre.{" "}
+              DIY LaMotte reading. Results use the same Reams balancer with
+              extraction fixed to LaMotte and nutrients as lbs/acre. DIY results
+              are directional — best for tracking trends and what-if planning;
+              use a lab RBTI report for a definitive baseline.{" "}
               <Link
                 href="/brix"
                 className="font-medium text-[var(--brand)] underline-offset-2 hover:underline"
