@@ -213,7 +213,6 @@ export function SoilBalancer() {
                   }
                 >
                   <option value="morgan">Morgan (Lab)</option>
-                  <option value="lamotte">LaMotte (DIY)</option>
                   <option value="mehlich3">Mehlich-3 (not supported)</option>
                   <option value="bray">Bray (not supported)</option>
                   <option value="olsen">Olsen (not supported)</option>
