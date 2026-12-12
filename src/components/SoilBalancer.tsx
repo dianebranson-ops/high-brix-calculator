@@ -11,6 +11,7 @@ import {
 import {
   calculateSoilBalance,
   convertAmendmentWeights,
+  fromLbsPerAcre,
   type CropType,
   type ExtractionMethod,
   type InputUnit,
@@ -78,7 +79,7 @@ export function SoilBalancer() {
   const [diyEcUnit, setDiyEcUnit] = useState<DiyEcUnit>("uS/cm");
 
   const [cropType, setCropType] = useState<CropType>("row_crop");
-  const [outputUnit, setOutputUnit] = useState<OutputUnit>("lbs_per_acre");
+  const [outputUnit, setOutputUnit] = useState<OutputUnit>("lbs_per_1000_sqft");
 
   const [submittedMode, setSubmittedMode] = useState<InputMode | null>(null);
   const [engineInput, setEngineInput] = useState<SoilTestInput | null>(null);
@@ -239,8 +240,8 @@ export function SoilBalancer() {
               value={outputUnit}
               onChange={(e) => setOutputUnit(e.target.value as OutputUnit)}
             >
-              <option value="lbs_per_acre">lbs/acre</option>
               <option value="lbs_per_1000_sqft">lbs/1,000 sq ft</option>
+              <option value="lbs_per_acre">lbs/acre</option>
             </select>
           </label>
         </div>
@@ -571,14 +572,31 @@ export function SoilBalancer() {
                     key={a.product}
                     className="border-t border-[var(--line)] pt-3 first:border-t-0 first:pt-0"
                   >
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                       <strong>{a.product}</strong>
-                      <span className="text-[var(--brand)]">
-                        {a.displayThisSeason.toFixed(1)} {unitLabel}
-                        {a.displayFollowUp > 0
-                          ? ` (+${a.displayFollowUp.toFixed(1)} follow-up)`
-                          : ""}
-                      </span>
+                      <div className="text-right">
+                        <div className="text-lg font-semibold text-[var(--brand)]">
+                          {outputUnit === "lbs_per_1000_sqft"
+                            ? `Apply ${a.displayThisSeason.toFixed(1)} lbs / 1,000 sq ft`
+                            : `Apply ${a.displayThisSeason.toFixed(1)} lbs/acre`}
+                          {a.displayFollowUp > 0
+                            ? ` (+${a.displayFollowUp.toFixed(1)} follow-up)`
+                            : ""}
+                        </div>
+                        <div className="mt-0.5 text-sm font-normal text-[var(--ink-muted)]">
+                          {outputUnit === "lbs_per_1000_sqft"
+                            ? `(${fromLbsPerAcre(a.thisSeasonLbsPerAcre, "lbs_per_acre").toFixed(1)} lbs/acre${
+                                a.followUpLbsPerAcre > 0
+                                  ? `, +${fromLbsPerAcre(a.followUpLbsPerAcre, "lbs_per_acre").toFixed(1)} follow-up`
+                                  : ""
+                              })`
+                            : `(${fromLbsPerAcre(a.thisSeasonLbsPerAcre, "lbs_per_1000_sqft").toFixed(1)} lbs / 1,000 sq ft${
+                                a.followUpLbsPerAcre > 0
+                                  ? `, +${fromLbsPerAcre(a.followUpLbsPerAcre, "lbs_per_1000_sqft").toFixed(1)} follow-up`
+                                  : ""
+                              })`}
+                        </div>
+                      </div>
                     </div>
                     <p className="mt-1 text-sm text-[var(--ink-muted)]">
                       {a.reason}
