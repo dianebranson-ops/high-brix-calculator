@@ -446,6 +446,9 @@ export function SoilBalancer() {
             >
               Print report / Save as PDF
             </button>
+            <p className="mt-2 text-xs text-[var(--ink-muted)]">
+              Tip: Uncheck &quot;Headers and footers&quot; in your print dialog for a clean PDF.
+            </p>
           </div>
           <SoilPrintReport
             generatedAt={reportGeneratedAt}
