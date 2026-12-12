@@ -269,6 +269,23 @@ export function SoilPrintReport({
         )}
       </section>
 
+      {result.traceDeferredMessage ? (
+        <section className="print-block">
+          <h2>Trace Amendments</h2>
+          <p>{result.traceDeferredMessage}</p>
+        </section>
+      ) : result.traceAmendments && result.traceAmendments.length > 0 ? (
+        <section className="print-block">
+          <h2>Trace Amendments</h2>
+          {result.traceAmendments.map((amendment) => (
+            <article key={amendment.mineral} className="print-amendment">
+              <h3>{amendment.product}</h3>
+              <p>{amendment.instruction}</p>
+            </article>
+          ))}
+        </section>
+      ) : null}
+
       <section className="print-block">
         <h2>Alerts</h2>
         <ol className="print-alerts">

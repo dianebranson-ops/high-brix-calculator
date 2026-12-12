@@ -370,6 +370,67 @@ describe("brix helpers", () => {
   });
 });
 
+describe("optional trace minerals", () => {
+  const DEFER =
+    "Trace minerals deferred. Stabilize primary macros (Ca, P) and ERGS first.";
+
+  it("suppresses trace recommendations on a severe Ca deficit and returns the defer message", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 834,
+        zinc: 0.5,
+      }),
+    );
+
+    expect(4000 - 834).toBeGreaterThan(500);
+    expect(result.deficitsLbsPerAcre.calcium).toBeGreaterThan(500);
+    expect(result.traceAmendments ?? []).toHaveLength(0);
+    expect(result.traceDeferredMessage).toBe(DEFER);
+  });
+
+  it("recommends Zinc when Ca is balanced and Zinc is 0.5 ppm", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 4000,
+        zinc: 0.5,
+      }),
+    );
+
+    expect(result.traceDeferredMessage).toBeUndefined();
+    const zinc = result.traceAmendments?.find((a) => a.mineral === "zinc");
+    expect(zinc).toBeDefined();
+    expect(zinc!.instruction).toMatch(/Zinc Sulfate/);
+  });
+
+  it("recommends 8.3 lbs/acre of Zinc Sulfate for Zinc 0.5 ppm against a 2 ppm target", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 4000,
+        zinc: 0.5,
+      }),
+    );
+
+    const zinc = result.traceAmendments?.find((a) => a.mineral === "zinc");
+    expect(zinc).toBeDefined();
+    expect(zinc!.instruction).toContain("8.3 lbs/acre of Zinc Sulfate");
+    expect(zinc!.instruction).toBe(
+      "Apply 8.3 lbs/acre of Zinc Sulfate (Monohydrate) to supply 3 lbs/acre of Zinc.",
+    );
+    expect(zinc!.productLbsPerAcre).toBe(8.3);
+    expect(zinc!.deficitLbsPerAcre).toBe(3);
+  });
+
+  it("skips traces entirely when every trace field is omitted", () => {
+    const result = calculateSoilBalance(baseInput());
+
+    expect(result.traceAmendments).toBeUndefined();
+    expect(result.traceDeferredMessage).toBeUndefined();
+    expect(result.amendments.every((a) => !/Zinc|Boron|Copper/i.test(a.product))).toBe(
+      true,
+    );
+  });
+});
+
 describe("foliar pH condition", () => {
   const base = {
     growthStage: "vegetative" as const,
