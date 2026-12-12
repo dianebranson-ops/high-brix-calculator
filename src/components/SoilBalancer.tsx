@@ -178,6 +178,15 @@ export function SoilBalancer() {
     window.print();
   }
 
+  function switchMode(next: InputMode) {
+    if (next === mode) return;
+    setMode(next);
+    // Result is derived from engineInput; clearing the snapshot hides the report.
+    setEngineInput(null);
+    setSubmittedMode(null);
+    setReportGeneratedAt("");
+  }
+
   return (
     <div className="space-y-5">
       <form
@@ -197,7 +206,7 @@ export function SoilBalancer() {
             type="button"
             className={`btn ${mode === "lab" ? "btn-primary" : ""}`}
             aria-pressed={mode === "lab"}
-            onClick={() => setMode("lab")}
+            onClick={() => switchMode("lab")}
           >
             Lab report
           </button>
@@ -205,7 +214,7 @@ export function SoilBalancer() {
             type="button"
             className={`btn ${mode === "diy" ? "btn-primary" : ""}`}
             aria-pressed={mode === "diy"}
-            onClick={() => setMode("diy")}
+            onClick={() => switchMode("diy")}
           >
             DIY kit (LaMotte)
           </button>
