@@ -112,6 +112,9 @@ function inRange(n: number, min: number, max: number): boolean {
 
 type WhatIfAmendmentKey = keyof AppliedAmendmentsLbsPerAcre;
 
+const WHAT_IF_PLANNING_NOTE =
+  "This is your planning sandbox. The sliders start at the recommended amounts. Drag them to see how applying more or less of each amendment will change your soil's Ca:Mg and P:K ratios before you buy or spread a single pound.";
+
 interface WhatIfSlider {
   key: WhatIfAmendmentKey;
   product: string;
@@ -143,6 +146,17 @@ function whatIfSlidersFromAmendments(
   return sliders;
 }
 
+function recommendedAppliedLbs(
+  sliders: WhatIfSlider[],
+): AppliedAmendmentsLbsPerAcre {
+  const applied: AppliedAmendmentsLbsPerAcre = {};
+  for (const slider of sliders) {
+    applied[slider.key] =
+      slider.recommendedLbsPerAcre > 0 ? slider.recommendedLbsPerAcre : 0;
+  }
+  return applied;
+}
+
 function formatWhatIfAmount(lbsPerAcre: number, unit: OutputUnit): string {
   const displayValue = fromLbsPerAcre(lbsPerAcre, unit);
   const formattedDisplay = displayValue.toLocaleString("en-US", {
@@ -167,7 +181,9 @@ function WhatIfSimulator({
   outputUnit: OutputUnit;
 }) {
   const sliders = whatIfSlidersFromAmendments(amendments);
-  const [appliedLbs, setAppliedLbs] = useState<AppliedAmendmentsLbsPerAcre>({});
+  const [appliedLbs, setAppliedLbs] = useState<AppliedAmendmentsLbsPerAcre>(
+    () => recommendedAppliedLbs(sliders),
+  );
 
   const projected = simulateAmendments(baseInputs, appliedLbs);
 
@@ -176,6 +192,9 @@ function WhatIfSimulator({
       <summary className="cursor-pointer list-none display text-xl [&::-webkit-details-marker]:hidden">
         What-If Simulator
       </summary>
+      <p className="mt-4 text-sm text-[var(--ink-muted)]">
+        {WHAT_IF_PLANNING_NOTE}
+      </p>
       <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="space-y-4">
           {sliders.length === 0 ? (
@@ -186,7 +205,11 @@ function WhatIfSimulator({
           ) : (
             sliders.map((slider) => {
               const maxLbs = slider.recommendedLbsPerAcre * 1.5;
-              const currentLbs = appliedLbs[slider.key] ?? 0;
+              const currentLbs =
+                appliedLbs[slider.key] ??
+                (slider.recommendedLbsPerAcre > 0
+                  ? slider.recommendedLbsPerAcre
+                  : 0);
               const step = maxLbs >= 10 ? 1 : 0.1;
               return (
                 <label key={slider.key} className="block">
@@ -258,6 +281,7 @@ export function SoilBalancer() {
   const [engineInput, setEngineInput] = useState<SoilTestInput | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [reportGeneratedAt, setReportGeneratedAt] = useState("");
+  const [reportNonce, setReportNonce] = useState(0);
 
   const result: SoilBalanceResult | null = useMemo(() => {
     if (!engineInput) return null;
@@ -279,6 +303,7 @@ export function SoilBalancer() {
     }
 
     setFormError(null);
+    setReportNonce((n) => n + 1);
     setEngineInput({
       extraction,
       unit,
@@ -337,6 +362,7 @@ export function SoilBalancer() {
     }
 
     setFormError(null);
+    setReportNonce((n) => n + 1);
     setEngineInput(
       fromDiy({
         diyPh,
@@ -964,7 +990,7 @@ export function SoilBalancer() {
           </div>
 
           <WhatIfSimulator
-            key={`${submittedMode}-${engineInput.extraction}-${engineInput.unit}-${engineInput.pH}-${engineInput.calcium}-${engineInput.magnesium}-${engineInput.phosphateP2o5}-${engineInput.potashK2o}-${engineInput.ergs}-${result.amendments.map((a) => `${a.product}:${a.thisSeasonLbsPerAcre}`).join("|")}`}
+            key={`${reportNonce}-${submittedMode}-${engineInput.extraction}-${engineInput.unit}-${engineInput.pH}-${engineInput.calcium}-${engineInput.magnesium}-${engineInput.phosphateP2o5}-${engineInput.potashK2o}-${engineInput.ergs}-${result.amendments.map((a) => `${a.product}:${a.thisSeasonLbsPerAcre}`).join("|")}`}
             baseInputs={engineInput}
             amendments={result.amendments}
             outputUnit={outputUnit}
