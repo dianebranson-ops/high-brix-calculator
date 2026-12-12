@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   DIY_EC_MIX_NOTE,
+  DIY_SOIL_TYPE_NOTE,
+  convertDiyNutrientToLbsPerAcre,
   fromDiy,
   normalizeEcToRbtiConductivity,
   resolveDiyErgs,
 } from "./diyAdapter";
+import { calculateSoilBalance } from "./soilCalculator";
 
 describe("normalizeEcToRbtiConductivity", () => {
   it("passes µS/cm through unchanged (1 µmho/cm = 1 µS/cm)", () => {
@@ -147,6 +150,89 @@ describe("DIY_EC_MIX_NOTE", () => {
   it("matches the required pocket-pen mix instruction", () => {
     expect(DIY_EC_MIX_NOTE).toBe(
       "Mix 1 part dry soil + 2 parts distilled water, settle 15 min, and test the clear liquid.",
+    );
+  });
+});
+
+describe("DIY soil type bulk-density conversion", () => {
+  const ppmForm = {
+    diyPh: 6.4,
+    diyErgsSource: "ec_pen" as const,
+    diyEc: 250,
+    diyEcUnit: "tds_ppm" as const,
+    diyMagnesium: 50,
+    diyCalcium: 100,
+    diyPhosphate: 80,
+    diyPotash: 40,
+    diyNitrate: 20,
+    diyAmmonia: 20,
+    cropType: "row_crop" as const,
+    diyNutrientUnit: "ppm" as const,
+    copper: 1.5,
+    iron: 8,
+    manganese: 4,
+  };
+
+  it("keeps the standard ppm × 2 conversion: 100 ppm calcium → 200 lbs/acre", () => {
+    expect(convertDiyNutrientToLbsPerAcre(100, "ppm", "standard")).toBe(200);
+    const input = fromDiy({ ...ppmForm, soilType: "standard" });
+    expect(input.calcium).toBe(200);
+    expect(input.unit).toBe("lbs_per_acre");
+    expect(calculateSoilBalance(input).valuesLbsPerAcre.calcium).toBe(200);
+  });
+
+  it("multiplies volcanic ppm calcium by 1.2: 100 ppm → 240 lbs/acre", () => {
+    expect(convertDiyNutrientToLbsPerAcre(100, "ppm", "volcanic")).toBe(240);
+    const input = fromDiy({ ...ppmForm, soilType: "volcanic" });
+    expect(input.calcium).toBe(240);
+    expect(input.magnesium).toBe(120);
+    expect(input.phosphateP2o5).toBe(192);
+    expect(calculateSoilBalance(input).valuesLbsPerAcre.calcium).toBe(240);
+  });
+
+  it("does not apply the volcanic factor to DIY lbs/acre readings", () => {
+    const input = fromDiy({
+      ...ppmForm,
+      diyNutrientUnit: "lbs_per_acre",
+      soilType: "volcanic",
+      diyCalcium: 100,
+    });
+    expect(input.calcium).toBe(100);
+    expect(convertDiyNutrientToLbsPerAcre(100, "lbs_per_acre", "volcanic")).toBe(
+      100,
+    );
+  });
+
+  it("leaves ERGS TDS conversion and trace ppm readings unchanged", () => {
+    const input = fromDiy({ ...ppmForm, soilType: "volcanic" });
+    expect(input.ergs).toBe(500);
+    expect(input.copper).toBe(1.5);
+    expect(input.iron).toBe(8);
+    expect(input.manganese).toBe(4);
+    expect(normalizeEcToRbtiConductivity(250, "tds_ppm")).toBe(500);
+    expect(resolveDiyErgs("ec_pen", 250, "tds_ppm")).toBe(500);
+  });
+
+  it("does not change lab ppm × 2 conversion", () => {
+    const lab = calculateSoilBalance({
+      extraction: "morgan",
+      unit: "ppm",
+      cropType: "row_crop",
+      pH: 6.4,
+      calcium: 100,
+      magnesium: 50,
+      phosphateP2o5: 80,
+      potashK2o: 40,
+      nitrateNo3: 20,
+      ammoniumNh4: 20,
+      ergs: 400,
+    });
+    expect(lab.valuesLbsPerAcre.calcium).toBe(200);
+  });
+
+  it("matches the required volcanic soil helper note", () => {
+    expect(DIY_SOIL_TYPE_NOTE).toBe(
+      "Volcanic soils are lighter, so LaMotte ppm readings represent more lbs/acre than standard charts show.",
     );
   });
 });

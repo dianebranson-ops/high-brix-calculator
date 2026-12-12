@@ -3,11 +3,29 @@
  * Does not alter the RBTI engine; maps kit readings into SoilTestInput only.
  */
 
-import type { CropType, SoilTestInput } from "@/lib/soilCalculator";
+import {
+  toLbsPerAcre,
+  type CropType,
+  type InputUnit,
+  type SoilTestInput,
+} from "@/lib/soilCalculator";
 
 export type DiyEcUnit = "uS/cm" | "mS/cm" | "tds_ppm";
 
 export type DiyErgsSource = "not_measured" | "ec_pen" | "direct_ergs";
+
+/** DIY bulk-density class used only on the ppm → lbs/acre nutrient path. */
+export type DiySoilType = "standard" | "volcanic";
+
+/**
+ * Volcanic / light soils (Trumao) are lighter than standard mineral soil,
+ * so the same LaMotte ppm reading represents more lbs/acre.
+ */
+export const VOLCANIC_SOIL_LBS_FACTOR = 1.2;
+
+/** Exact grower note shown under the DIY Soil Type select. */
+export const DIY_SOIL_TYPE_NOTE =
+  "Volcanic soils are lighter, so LaMotte ppm readings represent more lbs/acre than standard charts show.";
 
 /** Exact grower note shown when a pocket EC/TDS pen is used. */
 export const DIY_EC_MIX_NOTE =
@@ -33,6 +51,13 @@ export interface DiyFormValues {
   diyNitrate: number;
   diyAmmonia: number;
   cropType: CropType;
+  /**
+   * DIY nutrient entry unit. Defaults to lbs/acre to keep existing kit
+   * readings unchanged. ppm uses the existing ×2 conversion.
+   */
+  diyNutrientUnit?: InputUnit;
+  /** Bulk-density class. Defaults to standard mineral soil. */
+  soilType?: DiySoilType;
   /** Optional DIY trace readings in ppm. Blank stays omitted. */
   copper?: number | null;
   iron?: number | null;
@@ -70,8 +95,31 @@ export function resolveDiyErgs(
   return normalizeEcToRbtiConductivity(reading, unit);
 }
 
+/**
+ * Convert a DIY macro-nutrient reading into engine lbs/acre.
+ * lbs/acre values pass through unchanged. ppm uses the existing ×2 factor,
+ * then volcanic soil scales that converted lbs/acre by 1.2.
+ * ERGS and trace ppm readings are not converted here.
+ */
+export function convertDiyNutrientToLbsPerAcre(
+  value: number,
+  unit: InputUnit,
+  soilType: DiySoilType,
+): number {
+  const lbsPerAcre = toLbsPerAcre(value, unit);
+  if (unit === "ppm" && soilType === "volcanic") {
+    return lbsPerAcre * VOLCANIC_SOIL_LBS_FACTOR;
+  }
+  return lbsPerAcre;
+}
+
 /** Map DIY LaMotte form values into a complete SoilTestInput. */
 export function fromDiy(form: DiyFormValues): SoilTestInput {
+  const nutrientUnit = form.diyNutrientUnit ?? "lbs_per_acre";
+  const soilType = form.soilType ?? "standard";
+  const toEngineLbs = (value: number): number =>
+    convertDiyNutrientToLbsPerAcre(value, nutrientUnit, soilType);
+
   return {
     // DIY mode is LaMotte-only in v1. This is a deliberate decision, not an
     // oversight: LaMotte uses the Morgan extract, which matches the RBTI
@@ -82,12 +130,12 @@ export function fromDiy(form: DiyFormValues): SoilTestInput {
     unit: "lbs_per_acre",
     cropType: form.cropType,
     pH: form.diyPh,
-    calcium: form.diyCalcium,
-    magnesium: form.diyMagnesium,
-    phosphateP2o5: form.diyPhosphate,
-    potashK2o: form.diyPotash,
-    nitrateNo3: form.diyNitrate,
-    ammoniumNh4: form.diyAmmonia,
+    calcium: toEngineLbs(form.diyCalcium),
+    magnesium: toEngineLbs(form.diyMagnesium),
+    phosphateP2o5: toEngineLbs(form.diyPhosphate),
+    potashK2o: toEngineLbs(form.diyPotash),
+    nitrateNo3: toEngineLbs(form.diyNitrate),
+    ammoniumNh4: toEngineLbs(form.diyAmmonia),
     ergs: resolveDiyErgs(form.diyErgsSource, form.diyEc, form.diyEcUnit),
     copper: form.copper,
     iron: form.iron,
