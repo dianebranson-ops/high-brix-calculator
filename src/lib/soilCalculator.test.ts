@@ -1,0 +1,283 @@
+import { describe, expect, it } from "vitest";
+import {
+  CROP_BRIX_TABLE,
+  adviseFoliar,
+  calculateSoilBalance,
+  classifyBrixReading,
+  classifyErgs,
+  convertAmendmentWeights,
+  fromLbsPerAcre,
+  potashTarget,
+  searchCropBrix,
+  toLbsPerAcre,
+  type SoilTestInput,
+} from "./soilCalculator";
+
+function baseInput(overrides: Partial<SoilTestInput> = {}): SoilTestInput {
+  return {
+    extraction: "morgan",
+    unit: "lbs_per_acre",
+    cropType: "row_crop",
+    pH: 6.4,
+    calcium: 4000,
+    magnesium: 570,
+    phosphateP2o5: 400,
+    potashK2o: 200,
+    nitrateNo3: 40,
+    ammoniumNh4: 40,
+    ergs: 400,
+    ...overrides,
+  };
+}
+
+describe("unit conversions", () => {
+  it("converts ppm to lbs/acre at ×2", () => {
+    expect(toLbsPerAcre(1000, "ppm")).toBe(2000);
+    expect(toLbsPerAcre(2000, "lbs_per_acre")).toBe(2000);
+  });
+
+  it("converts lbs/acre to lbs/1,000 sq ft", () => {
+    expect(fromLbsPerAcre(4356, "lbs_per_1000_sqft")).toBeCloseTo(100, 5);
+  });
+});
+
+describe("sample case: low calcium", () => {
+  it("recommends calcitic lime when pH is below 6.4 and Ca is deficient", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        pH: 5.8,
+        calcium: 800,
+        // Keep Mg low and Ca:Mg ≥ 6.5 so dolomitic is still allowed by rule
+        magnesium: 100,
+        phosphateP2o5: 400,
+        potashK2o: 200,
+      }),
+    );
+
+    expect(result.deficitsLbsPerAcre.calcium).toBeGreaterThan(0);
+    const lime = result.amendments.find((a) =>
+      a.product.includes("Calcitic Lime"),
+    );
+    expect(lime).toBeDefined();
+    // (4000 - 800) / 0.36 ≈ 8888.9, season-capped at 2000
+    expect(lime!.lbsPerAcre).toBeCloseTo((4000 - 800) / 0.36, 0);
+    expect(lime!.thisSeasonLbsPerAcre).toBe(2000);
+    expect(lime!.followUpLbsPerAcre).toBeGreaterThan(0);
+    expect(result.dolomiticLimeAllowed).toBe(true);
+  });
+
+  it("uses gypsum instead of lime when pH >= 6.4", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        pH: 6.8,
+        calcium: 1500,
+        magnesium: 400,
+      }),
+    );
+    const gypsum = result.amendments.find((a) => a.product.includes("Gypsum"));
+    expect(gypsum).toBeDefined();
+    expect(result.amendments.some((a) => a.product.includes("Calcitic"))).toBe(
+      false,
+    );
+    expect(result.dolomiticLimeAllowed).toBe(false);
+    expect(
+      result.warnings.some((w) => w.code === "dolomitic_lime_forbidden"),
+    ).toBe(true);
+  });
+});
+
+describe("sample case: high ERGS salt", () => {
+  it("flags salt toxicity at ERGS >= 1000 and halts mineral amendments", () => {
+    expect(classifyErgs(1200).zone).toBe("salt_toxicity");
+
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 500,
+        phosphateP2o5: 100,
+        potashK2o: 50,
+        ergs: 1250,
+        pH: 5.9,
+      }),
+    );
+
+    expect(result.ergsZone).toBe("salt_toxicity");
+    expect(result.amendments).toHaveLength(0);
+    expect(
+      result.warnings.some((w) => w.code === "ergs_salt_toxicity"),
+    ).toBe(true);
+    expect(result.warnings.some((w) => w.code.startsWith("halt_"))).toBe(true);
+  });
+});
+
+describe("sample case: forage 4:1 P:K", () => {
+  it("targets 100 lbs/acre K2O for forages (4:1 vs 400 P2O5)", () => {
+    expect(potashTarget("forage")).toBe(100);
+
+    const result = calculateSoilBalance(
+      baseInput({
+        cropType: "forage",
+        phosphateP2o5: 200,
+        potashK2o: 40,
+      }),
+    );
+
+    expect(result.targetsLbsPerAcre.potashK2o).toBe(100);
+    expect(result.ratios.targetPToK).toBe(4);
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(200);
+    expect(result.deficitsLbsPerAcre.potashK2o).toBeGreaterThan(0);
+    expect(result.deficitsLbsPerAcre.potashK2o).toBeLessThanOrEqual(60);
+
+    const k = result.amendments.find((a) =>
+      a.product.includes("Potassium Sulfate"),
+    );
+    expect(k).toBeDefined();
+    expect(k!.reason).toMatch(/4:1 forage/i);
+  });
+});
+
+describe("sample case: row crop 2:1 P:K", () => {
+  it("targets 200 lbs/acre K2O for row crops (2:1 vs 400 P2O5)", () => {
+    expect(potashTarget("row_crop")).toBe(200);
+
+    const result = calculateSoilBalance(
+      baseInput({
+        cropType: "row_crop",
+        phosphateP2o5: 300,
+        potashK2o: 80,
+      }),
+    );
+
+    expect(result.targetsLbsPerAcre.potashK2o).toBe(200);
+    expect(result.ratios.targetPToK).toBe(2);
+    expect(result.deficitsLbsPerAcre.potashK2o).toBe(120);
+
+    const k = result.amendments.find((a) =>
+      a.product.includes("Potassium Sulfate"),
+    );
+    expect(k).toBeDefined();
+    // 120 / 0.50 = 240
+    expect(k!.lbsPerAcre).toBeCloseTo(240, 0);
+    expect(k!.reason).toMatch(/2:1 row crop/i);
+  });
+});
+
+describe("sample case: LaMotte / ppm units", () => {
+  it("accepts LaMotte extraction and converts ppm inputs to lbs/acre", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        extraction: "lamotte",
+        unit: "ppm",
+        // 900 ppm Ca → 1800 lbs/acre (below ideal 4000)
+        calcium: 900,
+        magnesium: 150,
+        phosphateP2o5: 150,
+        potashK2o: 50,
+        nitrateNo3: 20,
+        ammoniumNh4: 20,
+        pH: 6.0,
+      }),
+    );
+
+    expect(result.valuesLbsPerAcre.calcium).toBe(1800);
+    expect(result.valuesLbsPerAcre.phosphateP2o5).toBe(300);
+    expect(result.valuesLbsPerAcre.potashK2o).toBe(100);
+    expect(result.warnings.some((w) => w.code === "lamotte_note")).toBe(true);
+    expect(result.extractionSupported).toBe(true);
+
+    // Soft rock for 100 lbs P deficit → 500 lbs SRP → 100 lbs Ca credit
+    // Ca deficit after credit: 4000 - 1800 - 100 = 2100 → lime at pH 6.0
+    const srp = result.amendments.find((a) =>
+      a.product.includes("Soft Rock Phosphate"),
+    );
+    expect(srp).toBeDefined();
+    expect(srp!.lbsPerAcre).toBeCloseTo(500, 0);
+
+    const lime = result.amendments.find((a) =>
+      a.product.includes("Calcitic Lime"),
+    );
+    expect(lime).toBeDefined();
+    expect(lime!.lbsPerAcre).toBeCloseTo(2100 / 0.36, 0);
+
+    const display = convertAmendmentWeights(
+      result.amendments,
+      "lbs_per_1000_sqft",
+    );
+    expect(display[0].displayUnit).toBe("lbs_per_1000_sqft");
+    expect(display[0].displayAmount).toBeCloseTo(
+      result.amendments[0].lbsPerAcre / 43.56,
+      5,
+    );
+  });
+
+  it("warns critically on Mehlich-3 / Bray / Olsen", () => {
+    for (const extraction of ["mehlich3", "bray", "olsen"] as const) {
+      const result = calculateSoilBalance(baseInput({ extraction }));
+      expect(result.extractionSupported).toBe(false);
+      expect(
+        result.warnings.some((w) => w.code === "extraction_unsupported"),
+      ).toBe(true);
+    }
+  });
+});
+
+describe("brix helpers", () => {
+  it("includes the full 58-crop Reams set across Fruits / Vegetables / Grasses", () => {
+    expect(CROP_BRIX_TABLE).toHaveLength(58);
+    expect(CROP_BRIX_TABLE.filter((c) => c.category === "fruits")).toHaveLength(
+      25,
+    );
+    expect(
+      CROP_BRIX_TABLE.filter((c) => c.category === "vegetables"),
+    ).toHaveLength(30);
+    expect(CROP_BRIX_TABLE.filter((c) => c.category === "grasses")).toHaveLength(
+      3,
+    );
+    expect(searchCropBrix("pepper").map((c) => c.name)).toEqual(
+      expect.arrayContaining(["Bell Peppers", "Hot Peppers"]),
+    );
+  });
+
+  it("classifies insect immunity at ≥12 °Brix", () => {
+    const apples = classifyBrixReading("Apples", 14);
+    expect(apples?.tier).toBe("good");
+    expect(apples?.insectImmunity).toBe(true);
+
+    const lettuce = classifyBrixReading("Lettuce", 5);
+    expect(lettuce?.tier).toBe("poor");
+    expect(lettuce?.calciumPhosphateBottleneck).toBe(true);
+    expect(lettuce?.insectImmunity).toBe(false);
+  });
+});
+
+describe("foliar pH condition", () => {
+  const base = {
+    growthStage: "vegetative" as const,
+    sapBrix: 12,
+    cropName: "Tomatoes",
+  };
+
+  it("makes acidic vs alkaline advice differ in tip, focus, and avoid", () => {
+    const acidic = adviseFoliar({ ...base, leafOrSoilPh: "acidic" });
+    const alkaline = adviseFoliar({ ...base, leafOrSoilPh: "alkaline" });
+    const balanced = adviseFoliar({ ...base, leafOrSoilPh: "balanced" });
+
+    expect(acidic.phTip).not.toEqual(alkaline.phTip);
+    expect(acidic.phTip).toMatch(/calcium-forward/i);
+    expect(alkaline.phTip).toMatch(/liming|phosphate|humic/i);
+    expect(balanced.phTip).toMatch(/balanced/i);
+
+    expect(acidic.focusInputs.join(" ")).toMatch(/calcium/i);
+    expect(alkaline.focusInputs.join(" ")).toMatch(/phosphate|humic/i);
+    expect(acidic.focusInputs).not.toEqual(alkaline.focusInputs);
+
+    expect(acidic.avoid.join(" ")).toMatch(/calcium/i);
+    expect(alkaline.avoid.join(" ")).toMatch(/liming/i);
+    expect(acidic.avoid).not.toEqual(alkaline.avoid);
+  });
+
+  it("supports Not sure without inventing liming or acidifying bias", () => {
+    const unsure = adviseFoliar({ ...base, leafOrSoilPh: "not_sure" });
+    expect(unsure.phTip).toMatch(/not sure|morgan\/lamotte/i);
+    expect(unsure.focusInputs.join(" ")).not.toMatch(/liming foliar/i);
+  });
+});
