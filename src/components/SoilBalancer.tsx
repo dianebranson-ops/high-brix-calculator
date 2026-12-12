@@ -6,9 +6,11 @@ import { flushSync } from "react-dom";
 import { SoilPrintReport } from "@/components/SoilPrintReport";
 import {
   DIY_EC_MIX_NOTE,
+  DIY_SOIL_TYPE_NOTE,
   fromDiy,
   type DiyEcUnit,
   type DiyErgsSource,
+  type DiySoilType,
 } from "@/lib/diyAdapter";
 import {
   calculateSoilBalance,
@@ -116,6 +118,9 @@ export function SoilBalancer() {
   const [diyEcUnit, setDiyEcUnit] = useState<DiyEcUnit>("uS/cm");
   const [diyErgsSource, setDiyErgsSource] =
     useState<DiyErgsSource>("not_measured");
+  const [diyNutrientUnit, setDiyNutrientUnit] =
+    useState<InputUnit>("lbs_per_acre");
+  const [diySoilType, setDiySoilType] = useState<DiySoilType>("standard");
 
   const [cropType, setCropType] = useState<CropType>("row_crop");
   const [outputUnit, setOutputUnit] = useState<OutputUnit>("lbs_per_1000_sqft");
@@ -219,6 +224,8 @@ export function SoilBalancer() {
         copper: optionalTrace(diyFields.diyCopper),
         iron: optionalTrace(diyFields.diyIron),
         manganese: optionalTrace(diyFields.diyManganese),
+        diyNutrientUnit,
+        soilType: diySoilType,
       }),
     );
     setSubmittedMode("diy");
@@ -406,13 +413,14 @@ export function SoilBalancer() {
             <div className="rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.08)] p-3 text-sm text-[var(--ink-muted)]">
               <strong className="text-[var(--ink)]">LaMotte kits only (v1).</strong>{" "}
               Other DIY brands are not calibrated for these Reams targets yet.
-              Values below are entered as lbs/acre for a 6-inch sample.
+              Choose ppm or lbs/acre for the nutrient readings below.
             </div>
 
             <div className="space-y-2 text-sm text-[var(--ink-muted)]">
               <p>
-                LaMotte kits report lbs/acre directly for a 6-inch sample. If
-                your kit reports ppm, multiply by 2.
+                LaMotte kits usually report lbs/acre for a 6-inch sample. If
+                your kit reports ppm, select ppm; the calculator converts at
+                ×2 to lbs/acre.
               </p>
               <p>
                 <strong className="text-[var(--ink)]">pH:</strong> Measure a
@@ -428,6 +436,46 @@ export function SoilBalancer() {
                 your kit&apos;s color chart; enter the midpoint if the color
                 falls between two standards.
               </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label>
+                <span className="label">Input units</span>
+                <select
+                  className="field"
+                  value={diyNutrientUnit}
+                  onChange={(e) => {
+                    setDiyNutrientUnit(e.target.value as InputUnit);
+                    setEngineInput(null);
+                    setSubmittedMode(null);
+                    setReportGeneratedAt("");
+                  }}
+                >
+                  <option value="lbs_per_acre">lbs/acre</option>
+                  <option value="ppm">ppm (×2 → lbs/acre)</option>
+                </select>
+              </label>
+              <label>
+                <span className="label">Soil Type</span>
+                <select
+                  className="field"
+                  value={diySoilType}
+                  onChange={(e) => {
+                    setDiySoilType(e.target.value as DiySoilType);
+                    setEngineInput(null);
+                    setSubmittedMode(null);
+                    setReportGeneratedAt("");
+                  }}
+                >
+                  <option value="standard">Standard Mineral Soil</option>
+                  <option value="volcanic">
+                    Volcanic / Light Soil (Trumao)
+                  </option>
+                </select>
+                <span className="mt-1 block text-xs text-[var(--ink-muted)]">
+                  {DIY_SOIL_TYPE_NOTE}
+                </span>
+              </label>
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -550,31 +598,36 @@ export function SoilBalancer() {
 
               {(
                 [
-                  ["diyCalcium", "Calcium (lbs/acre)", true],
-                  ["diyMagnesium", "Magnesium (lbs/acre)", true],
-                  ["diyPhosphate", "Phosphate P₂O₅ (lbs/acre)", true],
-                  ["diyPotash", "Potash K₂O (lbs/acre)", false],
-                  ["diyNitrate", "Nitrate NO₃ (lbs/acre)", false],
-                  ["diyAmmonia", "Ammonium NH₄ (lbs/acre)", false],
+                  ["diyCalcium", "Calcium", true],
+                  ["diyMagnesium", "Magnesium", true],
+                  ["diyPhosphate", "Phosphate P₂O₅", true],
+                  ["diyPotash", "Potash K₂O", false],
+                  ["diyNitrate", "Nitrate NO₃", false],
+                  ["diyAmmonia", "Ammonium NH₄", false],
                 ] as const
-              ).map(([key, label, required]) => (
-                <label key={key}>
-                  <span className="label">{label}</span>
-                  <input
-                    className="field"
-                    inputMode="decimal"
-                    value={diyFields[key]}
-                    onChange={(e) =>
-                      setDiyFields((prev) => ({
-                        ...prev,
-                        [key]: e.target.value,
-                      }))
-                    }
-                    required={required}
-                    placeholder="0"
-                  />
-                </label>
-              ))}
+              ).map(([key, nutrient, required]) => {
+                const unitSuffix =
+                  diyNutrientUnit === "ppm" ? "ppm" : "lbs/acre";
+                const label = `${nutrient} (${unitSuffix})`;
+                return (
+                  <label key={key}>
+                    <span className="label">{label}</span>
+                    <input
+                      className="field"
+                      inputMode="decimal"
+                      value={diyFields[key]}
+                      onChange={(e) =>
+                        setDiyFields((prev) => ({
+                          ...prev,
+                          [key]: e.target.value,
+                        }))
+                      }
+                      required={required}
+                      placeholder="0"
+                    />
+                  </label>
+                );
+              })}
             </div>
 
             <TraceMineralsSection note="LaMotte STH-14 does not test for Boron or Zinc.">
