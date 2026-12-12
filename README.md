@@ -10,6 +10,13 @@ Phone-first Next.js app for regenerative / living-soil growers:
 
 All RBTI math lives in [`src/lib/soilCalculator.ts`](src/lib/soilCalculator.ts) with zero UI coupling. Do **not** duplicate formulas in a separate mobile codebase (Capacitor can wrap this app later).
 
+## DIY mode scope (v1)
+
+- DIY mode is LaMotte-only in v1.
+- This is a deliberate decision, not an oversight: LaMotte uses the Morgan extract, which matches the RBTI reference method.
+- Generic-kit support is a deferred follow-up.
+- Do not add or map other `ExtractionMethod` values in the DIY adapter without revisiting that decision.
+
 ## Quick start
 
 ```bash

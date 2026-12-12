@@ -1,6 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
+import {
+  fromDiy,
+  type DiyEcUnit,
+} from "@/lib/diyAdapter";
 import {
   calculateSoilBalance,
   convertAmendmentWeights,
@@ -8,9 +13,13 @@ import {
   type ExtractionMethod,
   type InputUnit,
   type OutputUnit,
+  type SoilBalanceResult,
+  type SoilTestInput,
 } from "@/lib/soilCalculator";
 
-const empty = {
+type InputMode = "lab" | "diy";
+
+const labEmpty = {
   pH: "6.2",
   calcium: "",
   magnesium: "",
@@ -21,35 +30,47 @@ const empty = {
   ergs: "400",
 };
 
+const diyEmpty = {
+  diyPh: "6.2",
+  diyEc: "400",
+  diyMagnesium: "",
+  diyCalcium: "",
+  diyPhosphate: "",
+  diyPotash: "",
+  diyNitrate: "40",
+  diyAmmonia: "40",
+};
+
 function num(v: string): number {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 }
 
+function inRange(n: number, min: number, max: number): boolean {
+  return Number.isFinite(n) && n >= min && n <= max;
+}
+
 export function SoilBalancer() {
+  const [mode, setMode] = useState<InputMode>("lab");
+
   const [extraction, setExtraction] = useState<ExtractionMethod>("morgan");
   const [unit, setUnit] = useState<InputUnit>("lbs_per_acre");
-  const [outputUnit, setOutputUnit] = useState<OutputUnit>("lbs_per_acre");
-  const [cropType, setCropType] = useState<CropType>("row_crop");
-  const [fields, setFields] = useState(empty);
-  const [submitted, setSubmitted] = useState(false);
+  const [labFields, setLabFields] = useState(labEmpty);
 
-  const result = useMemo(() => {
-    if (!submitted) return null;
-    return calculateSoilBalance({
-      extraction,
-      unit,
-      cropType,
-      pH: num(fields.pH),
-      calcium: num(fields.calcium),
-      magnesium: num(fields.magnesium),
-      phosphateP2o5: num(fields.phosphateP2o5),
-      potashK2o: num(fields.potashK2o),
-      nitrateNo3: num(fields.nitrateNo3),
-      ammoniumNh4: num(fields.ammoniumNh4),
-      ergs: num(fields.ergs),
-    });
-  }, [submitted, extraction, unit, cropType, fields]);
+  const [diyFields, setDiyFields] = useState(diyEmpty);
+  const [diyEcUnit, setDiyEcUnit] = useState<DiyEcUnit>("uS/cm");
+
+  const [cropType, setCropType] = useState<CropType>("row_crop");
+  const [outputUnit, setOutputUnit] = useState<OutputUnit>("lbs_per_acre");
+
+  const [submittedMode, setSubmittedMode] = useState<InputMode | null>(null);
+  const [engineInput, setEngineInput] = useState<SoilTestInput | null>(null);
+  const [diyError, setDiyError] = useState<string | null>(null);
+
+  const result: SoilBalanceResult | null = useMemo(() => {
+    if (!engineInput) return null;
+    return calculateSoilBalance(engineInput);
+  }, [engineInput]);
 
   const amendments = result
     ? convertAmendmentWeights(result.amendments, outputUnit)
@@ -58,32 +79,103 @@ export function SoilBalancer() {
   const unitLabel =
     outputUnit === "lbs_per_acre" ? "lbs/acre" : "lbs/1,000 sq ft";
 
+  function submitLab() {
+    setDiyError(null);
+    setEngineInput({
+      extraction,
+      unit,
+      cropType,
+      pH: num(labFields.pH),
+      calcium: num(labFields.calcium),
+      magnesium: num(labFields.magnesium),
+      phosphateP2o5: num(labFields.phosphateP2o5),
+      potashK2o: num(labFields.potashK2o),
+      nitrateNo3: num(labFields.nitrateNo3),
+      ammoniumNh4: num(labFields.ammoniumNh4),
+      ergs: num(labFields.ergs),
+    });
+    setSubmittedMode("lab");
+  }
+
+  function submitDiy() {
+    const diyPh = num(diyFields.diyPh);
+    const diyEc = num(diyFields.diyEc);
+    const diyMagnesium = num(diyFields.diyMagnesium);
+    const diyCalcium = num(diyFields.diyCalcium);
+    const diyPhosphate = num(diyFields.diyPhosphate);
+    const diyPotash = num(diyFields.diyPotash);
+    const diyNitrate = num(diyFields.diyNitrate);
+    const diyAmmonia = num(diyFields.diyAmmonia);
+
+    if (!diyFields.diyMagnesium.trim()) {
+      setDiyError("Magnesium is required for DIY kit readings (Ca:Mg / lime rules).");
+      return;
+    }
+    if (!diyFields.diyCalcium.trim() || !diyFields.diyPhosphate.trim()) {
+      setDiyError("Calcium and phosphate are required.");
+      return;
+    }
+    if (!inRange(diyPh, 0, 14)) {
+      setDiyError("pH must be between 0 and 14.");
+      return;
+    }
+    if (!(diyEc >= 0) || !(diyMagnesium >= 0) || !(diyCalcium >= 0) || !(diyPhosphate >= 0) || !(diyPotash >= 0) || !(diyNitrate >= 0) || !(diyAmmonia >= 0)) {
+      setDiyError("Nutrient and EC values must be zero or greater.");
+      return;
+    }
+
+    setDiyError(null);
+    setEngineInput(
+      fromDiy({
+        diyPh,
+        diyEc,
+        diyEcUnit,
+        diyMagnesium,
+        diyCalcium,
+        diyPhosphate,
+        diyPotash,
+        diyNitrate,
+        diyAmmonia,
+        cropType,
+      }),
+    );
+    setSubmittedMode("diy");
+  }
+
   return (
     <div className="space-y-5">
       <form
         className="panel space-y-4 p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault();
-          setSubmitted(true);
+          if (mode === "lab") submitLab();
+          else submitDiy();
         }}
       >
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label="Soil input mode"
+        >
+          <button
+            type="button"
+            className={`btn ${mode === "lab" ? "btn-primary" : ""}`}
+            aria-pressed={mode === "lab"}
+            onClick={() => setMode("lab")}
+          >
+            Lab report
+          </button>
+          <button
+            type="button"
+            className={`btn ${mode === "diy" ? "btn-primary" : ""}`}
+            aria-pressed={mode === "diy"}
+            onClick={() => setMode("diy")}
+          >
+            DIY kit (LaMotte)
+          </button>
+        </div>
+
         <div className="grid gap-3 sm:grid-cols-2">
-          <label>
-            <span className="label">Extraction</span>
-            <select
-              className="field"
-              value={extraction}
-              onChange={(e) =>
-                setExtraction(e.target.value as ExtractionMethod)
-              }
-            >
-              <option value="morgan">Morgan (Lab)</option>
-              <option value="lamotte">LaMotte (DIY)</option>
-              <option value="mehlich3">Mehlich-3 (not supported)</option>
-              <option value="bray">Bray (not supported)</option>
-              <option value="olsen">Olsen (not supported)</option>
-            </select>
-          </label>
           <label>
             <span className="label">Crop type</span>
             <select
@@ -93,17 +185,6 @@ export function SoilBalancer() {
             >
               <option value="row_crop">Row crops / veg / fruit (2:1 P:K)</option>
               <option value="forage">Forage / pasture / hay (4:1 P:K)</option>
-            </select>
-          </label>
-          <label>
-            <span className="label">Input units</span>
-            <select
-              className="field"
-              value={unit}
-              onChange={(e) => setUnit(e.target.value as InputUnit)}
-            >
-              <option value="lbs_per_acre">lbs/acre</option>
-              <option value="ppm">ppm (×2 → lbs/acre)</option>
             </select>
           </label>
           <label>
@@ -119,34 +200,195 @@ export function SoilBalancer() {
           </label>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {(
-            [
-              ["pH", "pH"],
-              ["calcium", "Calcium"],
-              ["magnesium", "Magnesium"],
-              ["phosphateP2o5", "Phosphate P₂O₅"],
-              ["potashK2o", "Potash K₂O"],
-              ["nitrateNo3", "Nitrate NO₃"],
-              ["ammoniumNh4", "Ammonium NH₄"],
-              ["ergs", "ERGS (µmhos)"],
-            ] as const
-          ).map(([key, label]) => (
-            <label key={key} className={key === "ergs" ? "col-span-2 sm:col-span-1" : ""}>
-              <span className="label">{label}</span>
-              <input
-                className="field"
-                inputMode="decimal"
-                value={fields[key]}
-                onChange={(e) =>
-                  setFields((prev) => ({ ...prev, [key]: e.target.value }))
-                }
-                required={key === "calcium" || key === "phosphateP2o5"}
-                placeholder="0"
-              />
-            </label>
-          ))}
-        </div>
+        {mode === "lab" ? (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label>
+                <span className="label">Extraction</span>
+                <select
+                  className="field"
+                  value={extraction}
+                  onChange={(e) =>
+                    setExtraction(e.target.value as ExtractionMethod)
+                  }
+                >
+                  <option value="morgan">Morgan (Lab)</option>
+                  <option value="mehlich3">Mehlich-3 (not supported)</option>
+                  <option value="bray">Bray (not supported)</option>
+                  <option value="olsen">Olsen (not supported)</option>
+                </select>
+              </label>
+              <label>
+                <span className="label">Input units</span>
+                <select
+                  className="field"
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value as InputUnit)}
+                >
+                  <option value="lbs_per_acre">lbs/acre</option>
+                  <option value="ppm">ppm (×2 → lbs/acre)</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {(
+                [
+                  ["pH", "pH"],
+                  ["calcium", "Calcium"],
+                  ["magnesium", "Magnesium"],
+                  ["phosphateP2o5", "Phosphate P₂O₅"],
+                  ["potashK2o", "Potash K₂O"],
+                  ["nitrateNo3", "Nitrate NO₃"],
+                  ["ammoniumNh4", "Ammonium NH₄"],
+                  ["ergs", "ERGS (µmhos)"],
+                ] as const
+              ).map(([key, label]) => (
+                <label
+                  key={key}
+                  className={key === "ergs" ? "col-span-2 sm:col-span-1" : ""}
+                >
+                  <span className="label">{label}</span>
+                  <input
+                    className="field"
+                    inputMode="decimal"
+                    value={labFields[key]}
+                    onChange={(e) =>
+                      setLabFields((prev) => ({
+                        ...prev,
+                        [key]: e.target.value,
+                      }))
+                    }
+                    required={key === "calcium" || key === "phosphateP2o5"}
+                    placeholder="0"
+                  />
+                </label>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.08)] p-3 text-sm text-[var(--ink-muted)]">
+              <strong className="text-[var(--ink)]">LaMotte kits only (v1).</strong>{" "}
+              Other DIY brands are not calibrated for these Reams targets yet.
+              Values below are entered as lbs/acre for a 6-inch sample.
+            </div>
+
+            <div className="space-y-2 text-sm text-[var(--ink-muted)]">
+              <p>
+                LaMotte kits report lbs/acre directly for a 6-inch sample. If
+                your kit reports ppm, multiply by 2.
+              </p>
+              <p>
+                <strong className="text-[var(--ink)]">pH:</strong> Measure a
+                1:5 soil-to-distilled-water slurry with a pH meter or strips.
+              </p>
+              <p>
+                <strong className="text-[var(--ink)]">EC:</strong> Read the
+                same slurry with an EC meter.
+              </p>
+              <p>
+                <strong className="text-[var(--ink)]">Nutrients:</strong> Use
+                your kit&apos;s color chart; enter the midpoint if the color
+                falls between two standards.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <label>
+                <span className="label">pH</span>
+                <input
+                  className="field"
+                  inputMode="decimal"
+                  value={diyFields.diyPh}
+                  onChange={(e) =>
+                    setDiyFields((prev) => ({ ...prev, diyPh: e.target.value }))
+                  }
+                  required
+                  placeholder="6.2"
+                />
+              </label>
+
+              <div className="col-span-2 sm:col-span-2">
+                <span className="label" id="diy-ec-label">
+                  EC (conductivity)
+                </span>
+                {/*
+                  Wrap the unit select: unlayered .field { width:100% } beats
+                  Tailwind w-* utilities, which previously made the select fill
+                  the row and squeezed the EC value input to ~30px.
+                */}
+                <div className="flex min-w-0 items-stretch gap-2">
+                  <input
+                    className="field min-w-0 flex-1"
+                    inputMode="decimal"
+                    value={diyFields.diyEc}
+                    onChange={(e) =>
+                      setDiyFields((prev) => ({
+                        ...prev,
+                        diyEc: e.target.value,
+                      }))
+                    }
+                    required
+                    placeholder="400"
+                    aria-labelledby="diy-ec-label"
+                  />
+                  <div className="w-[7.5rem] shrink-0">
+                    <select
+                      className="field"
+                      value={diyEcUnit}
+                      onChange={(e) =>
+                        setDiyEcUnit(e.target.value as DiyEcUnit)
+                      }
+                      aria-label="EC unit"
+                    >
+                      <option value="uS/cm">µS/cm</option>
+                      <option value="mS/cm">mS/cm</option>
+                    </select>
+                  </div>
+                </div>
+                <span className="mt-1 block text-xs text-[var(--ink-muted)]">
+                  Default µS/cm. Converted to ERGS micromhos for the engine (1
+                  µmho/cm = 1 µS/cm).
+                </span>
+              </div>
+
+              {(
+                [
+                  ["diyCalcium", "Calcium (lbs/acre)", true],
+                  ["diyMagnesium", "Magnesium (lbs/acre)", true],
+                  ["diyPhosphate", "Phosphate P₂O₅ (lbs/acre)", true],
+                  ["diyPotash", "Potash K₂O (lbs/acre)", false],
+                  ["diyNitrate", "Nitrate NO₃ (lbs/acre)", false],
+                  ["diyAmmonia", "Ammonium NH₄ (lbs/acre)", false],
+                ] as const
+              ).map(([key, label, required]) => (
+                <label key={key}>
+                  <span className="label">{label}</span>
+                  <input
+                    className="field"
+                    inputMode="decimal"
+                    value={diyFields[key]}
+                    onChange={(e) =>
+                      setDiyFields((prev) => ({
+                        ...prev,
+                        [key]: e.target.value,
+                      }))
+                    }
+                    required={required}
+                    placeholder="0"
+                  />
+                </label>
+              ))}
+            </div>
+
+            {diyError && (
+              <p className="text-sm text-[var(--alert)]" role="alert">
+                {diyError}
+              </p>
+            )}
+          </>
+        )}
 
         <button type="submit" className="btn btn-primary w-full sm:w-auto">
           Balance soil
@@ -155,6 +397,21 @@ export function SoilBalancer() {
 
       {result && (
         <div className="space-y-4 fade-up">
+          {submittedMode === "diy" && (
+            <div className="rounded-xl border border-[var(--brand)] bg-[rgba(61,90,64,0.12)] p-4 text-sm">
+              DIY LaMotte reading. Results use the same Reams balancer with
+              extraction fixed to LaMotte and nutrients as lbs/acre. DIY results
+              are directional — best for tracking trends and what-if planning;
+              use a lab RBTI report for a definitive baseline.{" "}
+              <Link
+                href="/brix"
+                className="font-medium text-[var(--brand)] underline-offset-2 hover:underline"
+              >
+                Measure plant Brix →
+              </Link>
+            </div>
+          )}
+
           {!result.extractionSupported && (
             <div className="rounded-xl border border-[var(--alert)] bg-[rgba(224,122,95,0.15)] p-4 text-sm">
               <strong>Extraction warning:</strong> Reams targets are calibrated
@@ -267,7 +524,10 @@ export function SoilBalancer() {
             <h2 className="display mb-3 text-xl">Alerts</h2>
             <ul className="space-y-2 text-sm">
               {result.warnings.map((w) => (
-                <li key={w.code + w.message.slice(0, 24)} className="flex gap-2">
+                <li
+                  key={w.code + w.message.slice(0, 24)}
+                  className="flex gap-2"
+                >
                   <span
                     className={`chip shrink-0 ${
                       w.severity === "critical"
