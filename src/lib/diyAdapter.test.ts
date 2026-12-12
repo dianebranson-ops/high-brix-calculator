@@ -3,6 +3,8 @@ import {
   DIY_EC_MIX_NOTE,
   DIY_SOIL_TYPE_NOTE,
   convertDiyNutrientToLbsPerAcre,
+  convertLbsPerAcreToDiyNutrient,
+  formatDiyNutrientFieldValue,
   fromDiy,
   normalizeEcToRbtiConductivity,
   resolveDiyErgs,
@@ -233,6 +235,37 @@ describe("DIY soil type bulk-density conversion", () => {
   it("matches the required volcanic soil helper note", () => {
     expect(DIY_SOIL_TYPE_NOTE).toBe(
       "Volcanic soils are lighter, so LaMotte ppm readings represent more lbs/acre than standard charts show.",
+    );
+  });
+});
+
+describe("DIY chip lbs/acre → field unit conversion", () => {
+  it("keeps a 40 lbs/acre nitrate chip as 40 when DIY units are lbs/acre", () => {
+    expect(convertLbsPerAcreToDiyNutrient(40, "lbs_per_acre", "standard")).toBe(
+      40,
+    );
+    const field = formatDiyNutrientFieldValue(40, "lbs_per_acre", "standard", 40);
+    expect(field).toBe("40");
+    expect(
+      convertDiyNutrientToLbsPerAcre(Number(field), "lbs_per_acre", "standard"),
+    ).toBe(40);
+  });
+
+  it("fills a 40 lbs/acre nitrate chip as 20 ppm on standard soil", () => {
+    expect(convertLbsPerAcreToDiyNutrient(40, "ppm", "standard")).toBe(20);
+    const field = formatDiyNutrientFieldValue(20, "ppm", "standard", 40);
+    expect(field).toBe("20");
+    expect(
+      convertDiyNutrientToLbsPerAcre(Number(field), "ppm", "standard"),
+    ).toBe(40);
+  });
+
+  it("divides by 2.4 for volcanic ppm so the engine still receives 40 lbs/acre", () => {
+    const ppm = convertLbsPerAcreToDiyNutrient(40, "ppm", "volcanic");
+    const field = formatDiyNutrientFieldValue(ppm, "ppm", "volcanic", 40);
+    expect(Number(field)).toBeCloseTo(40 / 2.4, 10);
+    expect(convertDiyNutrientToLbsPerAcre(Number(field), "ppm", "volcanic")).toBe(
+      40,
     );
   });
 });

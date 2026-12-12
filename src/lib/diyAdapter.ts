@@ -4,6 +4,7 @@
  */
 
 import {
+  PPM_TO_LBS_PER_ACRE,
   toLbsPerAcre,
   type CropType,
   type InputUnit,
@@ -111,6 +112,51 @@ export function convertDiyNutrientToLbsPerAcre(
     return lbsPerAcre * VOLCANIC_SOIL_LBS_FACTOR;
   }
   return lbsPerAcre;
+}
+
+/**
+ * Invert the DIY nutrient conversion so a lbs/acre chip can fill the form
+ * in the grower's current input unit. lbs/acre stays the chip value. ppm
+ * divides by the existing ×2 factor, then by 1.2 on volcanic soil.
+ */
+export function convertLbsPerAcreToDiyNutrient(
+  lbsPerAcre: number,
+  unit: InputUnit,
+  soilType: DiySoilType,
+): number {
+  if (unit === "lbs_per_acre") return lbsPerAcre;
+  const ppm = lbsPerAcre / PPM_TO_LBS_PER_ACRE;
+  if (soilType === "volcanic") return ppm / VOLCANIC_SOIL_LBS_FACTOR;
+  return ppm;
+}
+
+/**
+ * Format a chip-filled DIY nutrient so the field text round-trips through
+ * convertDiyNutrientToLbsPerAcre back to the chip's lbs/acre when possible.
+ */
+export function formatDiyNutrientFieldValue(
+  fieldValue: number,
+  unit: InputUnit,
+  soilType: DiySoilType,
+  targetLbsPerAcre: number,
+): string {
+  const exact = String(fieldValue);
+  if (
+    convertDiyNutrientToLbsPerAcre(Number(exact), unit, soilType) ===
+    targetLbsPerAcre
+  ) {
+    for (let digits = 1; digits <= 12; digits += 1) {
+      const shorter = String(Number(fieldValue.toFixed(digits)));
+      if (
+        convertDiyNutrientToLbsPerAcre(Number(shorter), unit, soilType) ===
+        targetLbsPerAcre
+      ) {
+        return shorter;
+      }
+    }
+    return exact;
+  }
+  return exact;
 }
 
 /** Map DIY LaMotte form values into a complete SoilTestInput. */
