@@ -7,6 +7,8 @@ import type { CropType, SoilTestInput } from "@/lib/soilCalculator";
 
 export type DiyEcUnit = "uS/cm" | "mS/cm" | "tds_ppm";
 
+export type DiyErgsSource = "not_measured" | "ec_pen" | "direct_ergs";
+
 /** Exact grower note shown when a pocket EC/TDS pen is used. */
 export const DIY_EC_MIX_NOTE =
   "Mix 1 part dry soil + 2 parts distilled water, settle 15 min, and test the clear liquid.";
@@ -19,7 +21,9 @@ export const TDS_PPM_TO_US_CM = 2;
 
 export interface DiyFormValues {
   diyPh: number;
-  /** Null when the grower has no pocket EC pen. */
+  /** How the grower supplied ERGS / conductivity. */
+  diyErgsSource: DiyErgsSource;
+  /** Null when source is not_measured. */
   diyEc: number | null;
   diyEcUnit: DiyEcUnit;
   diyMagnesium: number;
@@ -51,6 +55,21 @@ export function normalizeEcToRbtiConductivity(
   return ec;
 }
 
+/**
+ * Map the DIY ERGS source into the engine value.
+ * not_measured stays null. ec_pen uses the existing unit conversion.
+ * direct_ergs passes the micromho reading through unchanged.
+ */
+export function resolveDiyErgs(
+  source: DiyErgsSource,
+  reading: number | null,
+  unit: DiyEcUnit,
+): number | null {
+  if (source === "not_measured" || reading === null) return null;
+  if (source === "direct_ergs") return reading;
+  return normalizeEcToRbtiConductivity(reading, unit);
+}
+
 /** Map DIY LaMotte form values into a complete SoilTestInput. */
 export function fromDiy(form: DiyFormValues): SoilTestInput {
   return {
@@ -69,10 +88,7 @@ export function fromDiy(form: DiyFormValues): SoilTestInput {
     potashK2o: form.diyPotash,
     nitrateNo3: form.diyNitrate,
     ammoniumNh4: form.diyAmmonia,
-    ergs:
-      form.diyEc === null
-        ? null
-        : normalizeEcToRbtiConductivity(form.diyEc, form.diyEcUnit),
+    ergs: resolveDiyErgs(form.diyErgsSource, form.diyEc, form.diyEcUnit),
     copper: form.copper,
     iron: form.iron,
     manganese: form.manganese,

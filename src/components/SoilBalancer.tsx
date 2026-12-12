@@ -8,6 +8,7 @@ import {
   DIY_EC_MIX_NOTE,
   fromDiy,
   type DiyEcUnit,
+  type DiyErgsSource,
 } from "@/lib/diyAdapter";
 import {
   calculateSoilBalance,
@@ -113,7 +114,8 @@ export function SoilBalancer() {
 
   const [diyFields, setDiyFields] = useState(diyEmpty);
   const [diyEcUnit, setDiyEcUnit] = useState<DiyEcUnit>("uS/cm");
-  const [hasPocketEcPen, setHasPocketEcPen] = useState(false);
+  const [diyErgsSource, setDiyErgsSource] =
+    useState<DiyErgsSource>("not_measured");
 
   const [cropType, setCropType] = useState<CropType>("row_crop");
   const [outputUnit, setOutputUnit] = useState<OutputUnit>("lbs_per_1000_sqft");
@@ -166,7 +168,8 @@ export function SoilBalancer() {
 
   function submitDiy() {
     const diyPh = parseNum(diyFields.diyPh);
-    const diyEc = hasPocketEcPen ? parseNum(diyFields.diyEc) : null;
+    const diyEc =
+      diyErgsSource === "not_measured" ? null : parseNum(diyFields.diyEc);
     const diyMagnesium = num(diyFields.diyMagnesium);
     const diyCalcium = num(diyFields.diyCalcium);
     const diyPhosphate = num(diyFields.diyPhosphate);
@@ -186,8 +189,12 @@ export function SoilBalancer() {
       setFormError("pH must be a number between 0 and 14.");
       return;
     }
-    if (hasPocketEcPen && (diyEc === null || !(diyEc >= 0))) {
-      setFormError("Enter a conductivity reading of zero or greater.");
+    if (diyErgsSource !== "not_measured" && (diyEc === null || !(diyEc >= 0))) {
+      setFormError(
+        diyErgsSource === "direct_ergs"
+          ? "Enter an ERGS reading of zero or greater."
+          : "Enter a conductivity reading of zero or greater.",
+      );
       return;
     }
     if (!(diyMagnesium >= 0) || !(diyCalcium >= 0) || !(diyPhosphate >= 0) || !(diyPotash >= 0) || !(diyNitrate >= 0) || !(diyAmmonia >= 0)) {
@@ -199,6 +206,7 @@ export function SoilBalancer() {
     setEngineInput(
       fromDiy({
         diyPh,
+        diyErgsSource,
         diyEc,
         diyEcUnit,
         diyMagnesium,
@@ -411,8 +419,9 @@ export function SoilBalancer() {
                 1:5 soil-to-distilled-water slurry with a pH meter or strips.
               </p>
               <p>
-                <strong className="text-[var(--ink)]">EC:</strong> Optional. Check
-                &quot;I have a pocket EC pen&quot; if you can measure conductivity.
+                <strong className="text-[var(--ink)]">ERGS:</strong> Optional.
+                Choose an ERGS / conductivity source if you have a meter or a
+                known micromho reading.
               </p>
               <p>
                 <strong className="text-[var(--ink)]">Nutrients:</strong> Use
@@ -437,31 +446,84 @@ export function SoilBalancer() {
               </label>
 
               <div className="col-span-2 sm:col-span-2 space-y-2">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={hasPocketEcPen}
-                    onChange={(e) => setHasPocketEcPen(e.target.checked)}
-                  />
-                  <span>I have a pocket EC pen</span>
+                <label>
+                  <span className="label">ERGS / Conductivity Source</span>
+                  <select
+                    className="field"
+                    value={diyErgsSource}
+                    onChange={(e) => {
+                      setDiyErgsSource(e.target.value as DiyErgsSource);
+                      setEngineInput(null);
+                      setSubmittedMode(null);
+                      setReportGeneratedAt("");
+                    }}
+                  >
+                    <option value="not_measured">Not measured</option>
+                    <option value="ec_pen">EC pen</option>
+                    <option value="direct_ergs">Direct ERGS</option>
+                  </select>
                 </label>
 
-                {hasPocketEcPen ? (
-                  <>
-                    <p className="text-sm text-[var(--ink-muted)]">
-                      {DIY_EC_MIX_NOTE}
-                    </p>
-                    <span className="label" id="diy-ec-label">
-                      EC (conductivity)
-                    </span>
-                    {/*
-                      Wrap the unit select: unlayered .field { width:100% } beats
-                      Tailwind w-* utilities, which previously made the select fill
-                      the row and squeezed the EC value input to ~30px.
-                    */}
-                    <div className="flex min-w-0 items-stretch gap-2">
+                {/*
+                  Keep a reserved slot so switching sources does not shift the
+                  nutrient fields below.
+                */}
+                <div className="min-h-[11.5rem] space-y-2">
+                  {diyErgsSource === "ec_pen" ? (
+                    <>
+                      <p className="text-sm text-[var(--ink-muted)]">
+                        {DIY_EC_MIX_NOTE}
+                      </p>
+                      <span className="label" id="diy-ec-label">
+                        EC (conductivity)
+                      </span>
+                      {/*
+                        Wrap the unit select: unlayered .field { width:100% } beats
+                        Tailwind w-* utilities, which previously made the select fill
+                        the row and squeezed the EC value input to ~30px.
+                      */}
+                      <div className="flex min-w-0 items-stretch gap-2">
+                        <input
+                          className="field min-w-0 flex-1"
+                          inputMode="decimal"
+                          value={diyFields.diyEc}
+                          onChange={(e) =>
+                            setDiyFields((prev) => ({
+                              ...prev,
+                              diyEc: e.target.value,
+                            }))
+                          }
+                          required
+                          placeholder="400"
+                          aria-labelledby="diy-ec-label"
+                        />
+                        <div className="w-[7.5rem] shrink-0">
+                          <select
+                            className="field"
+                            value={diyEcUnit}
+                            onChange={(e) =>
+                              setDiyEcUnit(e.target.value as DiyEcUnit)
+                            }
+                            aria-label="EC unit"
+                          >
+                            <option value="uS/cm">µS/cm</option>
+                            <option value="mS/cm">mS/cm</option>
+                            <option value="tds_ppm">TDS ppm</option>
+                          </select>
+                        </div>
+                      </div>
+                      <span className="mt-1 block text-xs text-[var(--ink-muted)]">
+                        Converted to ERGS micromhos for the engine (1 µmho/cm =
+                        1 µS/cm; TDS ppm uses the 500 scale).
+                      </span>
+                    </>
+                  ) : null}
+
+                  {diyErgsSource === "direct_ergs" ? (
+                    <label>
+                      <span className="label">ERGS (micromhos)</span>
                       <input
-                        className="field min-w-0 flex-1"
+                        className="field"
                         inputMode="decimal"
                         value={diyFields.diyEc}
                         onChange={(e) =>
@@ -472,35 +534,18 @@ export function SoilBalancer() {
                         }
                         required
                         placeholder="400"
-                        aria-labelledby="diy-ec-label"
                       />
-                      <div className="w-[7.5rem] shrink-0">
-                        <select
-                          className="field"
-                          value={diyEcUnit}
-                          onChange={(e) =>
-                            setDiyEcUnit(e.target.value as DiyEcUnit)
-                          }
-                          aria-label="EC unit"
-                        >
-                          <option value="uS/cm">µS/cm</option>
-                          <option value="mS/cm">mS/cm</option>
-                          <option value="tds_ppm">TDS ppm</option>
-                        </select>
-                      </div>
-                    </div>
-                    <span className="mt-1 block text-xs text-[var(--ink-muted)]">
-                      Converted to ERGS micromhos for the engine (1 µmho/cm = 1
-                      µS/cm; TDS ppm uses the 500 scale).
-                    </span>
-                  </>
-                ) : (
-                  <p className="text-sm text-[var(--ink-muted)]">
-                    ERGS will be recorded as Not Measured. Soluble fertilizer
-                    rates are reduced by 50% until you have a conductivity
-                    reading.
-                  </p>
-                )}
+                    </label>
+                  ) : null}
+
+                  {diyErgsSource === "not_measured" ? (
+                    <p className="text-sm text-[var(--ink-muted)]">
+                      ERGS will be recorded as Not Measured. Soluble fertilizer
+                      rates are reduced by 50% until you have a conductivity
+                      reading.
+                    </p>
+                  ) : null}
+                </div>
               </div>
 
               {(
