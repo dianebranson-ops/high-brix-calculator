@@ -10,6 +10,7 @@ import {
   fromLbsPerAcre,
   potashTarget,
   searchCropBrix,
+  simulateAmendments,
   toLbsPerAcre,
   type SoilTestInput,
 } from "./soilCalculator";
@@ -645,6 +646,140 @@ describe("unmeasured ERGS", () => {
     expect(result.traceDeferredMessage).toBe(
       "Trace minerals deferred. Stabilize primary macros (Ca, P) and ERGS first.",
     );
+  });
+});
+
+describe("simulateAmendments", () => {
+  it("returns the current Ca:Mg and P:K when no amendment is applied", () => {
+    const input = baseInput({
+      calcium: 2000,
+      magnesium: 400,
+      phosphateP2o5: 200,
+      potashK2o: 100,
+    });
+
+    expect(simulateAmendments(input, {})).toEqual({
+      caToMg: 5,
+      pToK: 2,
+    });
+  });
+
+  it("adds calcium from calcitic lime at 36% and leaves P:K unchanged", () => {
+    const input = baseInput({
+      calcium: 2000,
+      magnesium: 400,
+      phosphateP2o5: 200,
+      potashK2o: 100,
+    });
+
+    // 1,000 lbs calcitic lime × 0.36 Ca = 360 lbs Ca → (2000 + 360) / 400 = 5.9
+    expect(
+      simulateAmendments(input, { calciticLime: 1000 }),
+    ).toEqual({
+      caToMg: 5.9,
+      pToK: 2,
+    });
+  });
+
+  it("adds gypsum calcium at 22% and soft rock phosphate nutrients at 20% P2O5 plus 20% Ca", () => {
+    const input = baseInput({
+      calcium: 2000,
+      magnesium: 400,
+      phosphateP2o5: 200,
+      potashK2o: 100,
+    });
+
+    // 1,000 lbs gypsum × 0.22 Ca = 220 → (2000 + 220) / 400 = 5.6
+    expect(simulateAmendments(input, { gypsum: 1000 })).toEqual({
+      caToMg: 5.6,
+      pToK: 2,
+    });
+
+    // 500 lbs SRP × 0.20 P2O5 = 100 P; × 0.20 Ca = 100 Ca
+    // Ca:Mg = 2100 / 400 = 5.3; P:K = 300 / 100 = 3
+    expect(simulateAmendments(input, { softRockPhosphate: 500 })).toEqual({
+      caToMg: 5.3,
+      pToK: 3,
+    });
+  });
+
+  it("adds potassium sulfate K2O at 50% and lowers P:K", () => {
+    const input = baseInput({
+      calcium: 2000,
+      magnesium: 400,
+      phosphateP2o5: 200,
+      potashK2o: 100,
+    });
+
+    // 200 lbs K sulfate × 0.50 = 100 K2O → 200 / 200 = 1
+    expect(simulateAmendments(input, { potassiumSulfate: 200 })).toEqual({
+      caToMg: 5,
+      pToK: 1,
+    });
+  });
+
+  it("converts ppm base inputs before adding amendment nutrients", () => {
+    const input = baseInput({
+      unit: "ppm",
+      calcium: 1000,
+      magnesium: 200,
+      phosphateP2o5: 100,
+      potashK2o: 50,
+    });
+
+    expect(simulateAmendments(input, { calciticLime: 1000 })).toEqual({
+      caToMg: 5.9,
+      pToK: 2,
+    });
+  });
+
+  it("honors custom product purities already used by the engine", () => {
+    const input = baseInput({
+      calcium: 2000,
+      magnesium: 400,
+      phosphateP2o5: 200,
+      potashK2o: 100,
+      purities: {
+        calciticLimeCa: 0.4,
+        gypsumCa: 0.25,
+        softRockPhosphateP2o5: 0.3,
+        softRockPhosphateCa: 0.1,
+        potassiumSulfateK2o: 0.4,
+      },
+    });
+
+    // 500 lime × 0.40 = 200 Ca → 2200 / 400 = 5.5
+    expect(simulateAmendments(input, { calciticLime: 500 })).toEqual({
+      caToMg: 5.5,
+      pToK: 2,
+    });
+    // 500 SRP × 0.30 P2O5 = 150; × 0.10 Ca = 50
+    // Ca:Mg = 2050 / 400 = 5.1; P:K = 350 / 100 = 3.5
+    expect(simulateAmendments(input, { softRockPhosphate: 500 })).toEqual({
+      caToMg: 5.1,
+      pToK: 3.5,
+    });
+  });
+
+  it("does not mutate the original report ratios", () => {
+    const input = baseInput({
+      pH: 5.8,
+      calcium: 800,
+      magnesium: 100,
+      phosphateP2o5: 200,
+      potashK2o: 200,
+    });
+    const before = calculateSoilBalance(input);
+    simulateAmendments(input, {
+      calciticLime: 3000,
+      softRockPhosphate: 1500,
+      potassiumSulfate: 400,
+    });
+    const after = calculateSoilBalance(input);
+
+    expect(after.ratios).toEqual(before.ratios);
+    expect(after.amendments).toEqual(before.amendments);
+    expect(after.warnings).toEqual(before.warnings);
   });
 });
 

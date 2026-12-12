@@ -413,6 +413,69 @@ export function convertAmendmentWeights(
   }));
 }
 
+/** Product weights applied in a what-if pass, always in lbs/acre. */
+export interface AppliedAmendmentsLbsPerAcre {
+  calciticLime?: number;
+  gypsum?: number;
+  softRockPhosphate?: number;
+  potassiumSulfate?: number;
+}
+
+export interface SimulatedAmendmentRatios {
+  caToMg: number | null;
+  pToK: number | null;
+}
+
+function appliedProductLbs(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value) || value <= 0) return 0;
+  return value;
+}
+
+function ratioOrNull(numerator: number, denominator: number): number | null {
+  const ratio =
+    denominator > 0
+      ? numerator / denominator
+      : numerator > 0
+        ? Infinity
+        : null;
+  if (ratio === Infinity || ratio === null) return null;
+  return round1(ratio);
+}
+
+/**
+ * Project Ca:Mg and P:K after applying slider amounts.
+ * Uses the same product percentages as the balance engine and does not
+ * rerun amendment recommendations or warnings.
+ */
+export function simulateAmendments(
+  baseInputs: SoilTestInput,
+  appliedAmendments: AppliedAmendmentsLbsPerAcre,
+): SimulatedAmendmentRatios {
+  const purities = mergePurities(baseInputs.purities);
+  const limeLbs = appliedProductLbs(appliedAmendments.calciticLime);
+  const gypsumLbs = appliedProductLbs(appliedAmendments.gypsum);
+  const softRockLbs = appliedProductLbs(appliedAmendments.softRockPhosphate);
+  const potassiumLbs = appliedProductLbs(appliedAmendments.potassiumSulfate);
+
+  const calcium =
+    toLbsPerAcre(baseInputs.calcium, baseInputs.unit) +
+    limeLbs * purities.calciticLimeCa +
+    gypsumLbs * purities.gypsumCa +
+    softRockLbs * purities.softRockPhosphateCa;
+  const magnesium = toLbsPerAcre(baseInputs.magnesium, baseInputs.unit);
+  const phosphateP2o5 =
+    toLbsPerAcre(baseInputs.phosphateP2o5, baseInputs.unit) +
+    softRockLbs * purities.softRockPhosphateP2o5;
+  const potashK2o =
+    toLbsPerAcre(baseInputs.potashK2o, baseInputs.unit) +
+    potassiumLbs * purities.potassiumSulfateK2o;
+
+  return {
+    caToMg: ratioOrNull(calcium, magnesium),
+    pToK: ratioOrNull(phosphateP2o5, potashK2o),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // ERGS / targets / ratios
 // ---------------------------------------------------------------------------
