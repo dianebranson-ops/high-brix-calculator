@@ -41,9 +41,24 @@ const diyEmpty = {
   diyAmmonia: "40",
 };
 
+/** Accept comma decimals ("5,2") used by some locales/keyboards. */
+function normalizeDecimal(v: string): string {
+  const t = v.trim();
+  if (/^-?\d+,\d+$/.test(t)) return t.replace(",", ".");
+  return t;
+}
+
+/** Parse a non-empty numeric field. Empty → null (caller decides). Invalid → null. */
+function parseNum(v: string): number | null {
+  const t = v.trim();
+  if (t === "") return null;
+  const n = Number(normalizeDecimal(t));
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Empty optional nutrients mean 0; invalid non-empty also becomes 0 (legacy). Prefer parseNum for required fields. */
 function num(v: string): number {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
+  return parseNum(v) ?? 0;
 }
 
 function inRange(n: number, min: number, max: number): boolean {
@@ -65,7 +80,7 @@ export function SoilBalancer() {
 
   const [submittedMode, setSubmittedMode] = useState<InputMode | null>(null);
   const [engineInput, setEngineInput] = useState<SoilTestInput | null>(null);
-  const [diyError, setDiyError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const result: SoilBalanceResult | null = useMemo(() => {
     if (!engineInput) return null;
@@ -80,12 +95,18 @@ export function SoilBalancer() {
     outputUnit === "lbs_per_acre" ? "lbs/acre" : "lbs/1,000 sq ft";
 
   function submitLab() {
-    setDiyError(null);
+    const pH = parseNum(labFields.pH);
+    if (pH === null || !inRange(pH, 0, 14)) {
+      setFormError("pH must be a number between 0 and 14.");
+      return;
+    }
+
+    setFormError(null);
     setEngineInput({
       extraction,
       unit,
       cropType,
-      pH: num(labFields.pH),
+      pH,
       calcium: num(labFields.calcium),
       magnesium: num(labFields.magnesium),
       phosphateP2o5: num(labFields.phosphateP2o5),
@@ -98,7 +119,7 @@ export function SoilBalancer() {
   }
 
   function submitDiy() {
-    const diyPh = num(diyFields.diyPh);
+    const diyPh = parseNum(diyFields.diyPh);
     const diyEc = num(diyFields.diyEc);
     const diyMagnesium = num(diyFields.diyMagnesium);
     const diyCalcium = num(diyFields.diyCalcium);
@@ -108,23 +129,23 @@ export function SoilBalancer() {
     const diyAmmonia = num(diyFields.diyAmmonia);
 
     if (!diyFields.diyMagnesium.trim()) {
-      setDiyError("Magnesium is required for DIY kit readings (Ca:Mg / lime rules).");
+      setFormError("Magnesium is required for DIY kit readings (Ca:Mg / lime rules).");
       return;
     }
     if (!diyFields.diyCalcium.trim() || !diyFields.diyPhosphate.trim()) {
-      setDiyError("Calcium and phosphate are required.");
+      setFormError("Calcium and phosphate are required.");
       return;
     }
-    if (!inRange(diyPh, 0, 14)) {
-      setDiyError("pH must be between 0 and 14.");
+    if (diyPh === null || !inRange(diyPh, 0, 14)) {
+      setFormError("pH must be a number between 0 and 14.");
       return;
     }
     if (!(diyEc >= 0) || !(diyMagnesium >= 0) || !(diyCalcium >= 0) || !(diyPhosphate >= 0) || !(diyPotash >= 0) || !(diyNitrate >= 0) || !(diyAmmonia >= 0)) {
-      setDiyError("Nutrient and EC values must be zero or greater.");
+      setFormError("Nutrient and EC values must be zero or greater.");
       return;
     }
 
-    setDiyError(null);
+    setFormError(null);
     setEngineInput(
       fromDiy({
         diyPh,
@@ -259,8 +280,12 @@ export function SoilBalancer() {
                         [key]: e.target.value,
                       }))
                     }
-                    required={key === "calcium" || key === "phosphateP2o5"}
-                    placeholder="0"
+                    required={
+                      key === "pH" ||
+                      key === "calcium" ||
+                      key === "phosphateP2o5"
+                    }
+                    placeholder={key === "pH" ? "6.2" : "0"}
                   />
                 </label>
               ))}
@@ -382,12 +407,13 @@ export function SoilBalancer() {
               ))}
             </div>
 
-            {diyError && (
-              <p className="text-sm text-[var(--alert)]" role="alert">
-                {diyError}
-              </p>
-            )}
           </>
+        )}
+
+        {formError && (
+          <p className="text-sm text-[var(--alert)]" role="alert">
+            {formError}
+          </p>
         )}
 
         <button type="submit" className="btn btn-primary w-full sm:w-auto">
