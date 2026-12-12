@@ -102,10 +102,38 @@ describe("sample case: high ERGS salt", () => {
 
     expect(result.ergsZone).toBe("salt_toxicity");
     expect(result.amendments).toHaveLength(0);
-    expect(
-      result.warnings.some((w) => w.code === "ergs_salt_toxicity"),
-    ).toBe(true);
+    const saltWarning = result.warnings.find(
+      (w) => w.code === "ergs_salt_toxicity",
+    );
+    expect(saltWarning).toBeDefined();
+    expect(saltWarning!.severity).toBe("critical");
+    expect(saltWarning!.message).toBe(
+      "Salt / Fertilizer Toxicity Alert — Stop all soluble mineral/fertilizer applications immediately; flush with irrigation, humates, and microbial cover.",
+    );
     expect(result.warnings.some((w) => w.code.startsWith("halt_"))).toBe(true);
+  });
+
+  it("returns no amendments when ERGS is exactly 1000", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 500,
+        phosphateP2o5: 100,
+        potashK2o: 50,
+        ammoniumNh4: 4,
+        ergs: 1000,
+      }),
+    );
+
+    expect(result.amendments).toEqual([]);
+    expect(
+      result.warnings.some(
+        (w) =>
+          w.code === "ergs_salt_toxicity" &&
+          w.severity === "critical" &&
+          w.message ===
+            "Salt / Fertilizer Toxicity Alert — Stop all soluble mineral/fertilizer applications immediately; flush with irrigation, humates, and microbial cover.",
+      ),
+    ).toBe(true);
   });
 });
 
@@ -170,9 +198,66 @@ describe("sample case: NH4 deficit", () => {
       a.product.includes("Ammonium Sulfate"),
     );
     expect(ammoniumSulfate).toBeDefined();
-    // 36 / 0.21 ≈ 171.4 lbs/acre
+    // 36 / 0.21 ≈ 171.4 lbs/acre, capped at 100 this application
     expect(ammoniumSulfate!.lbsPerAcre).toBeCloseTo(36 / 0.21, 1);
+    expect(ammoniumSulfate!.thisSeasonLbsPerAcre).toBe(100);
+    expect(ammoniumSulfate!.followUpLbsPerAcre).toBeGreaterThan(0);
     expect(ammoniumSulfate!.reason).toMatch(/21%/);
+  });
+
+  it("caps Ammonium Sulfate at 100 lbs/acre and warns to split applications", () => {
+    const result = calculateSoilBalance(
+      baseInput({ pH: 6.4, ammoniumNh4: 4 }),
+    );
+    const ammoniumSulfate = result.amendments.find((a) =>
+      a.product.includes("Ammonium Sulfate"),
+    );
+
+    expect(ammoniumSulfate).toBeDefined();
+    expect(36 / 0.21).toBeGreaterThan(100);
+    expect(ammoniumSulfate!.thisSeasonLbsPerAcre).toBe(100);
+    expect(ammoniumSulfate!.followUpLbsPerAcre).toBeCloseTo(
+      36 / 0.21 - 100,
+      1,
+    );
+    const capWarning = result.warnings.find(
+      (w) => w.code === "ammonium_sulfate_cap",
+    );
+    expect(capWarning).toBeDefined();
+    expect(capWarning!.message).toMatch(/split/i);
+  });
+
+  it("does not recommend Ammonium Sulfate below 100 lbs when the calculated rate is under the cap", () => {
+    const result = calculateSoilBalance(
+      baseInput({ pH: 6.4, ammoniumNh4: 25 }),
+    );
+    const ammoniumSulfate = result.amendments.find((a) =>
+      a.product.includes("Ammonium Sulfate"),
+    );
+    const calculated = (40 - 25) / 0.21;
+
+    expect(calculated).toBeLessThan(100);
+    expect(ammoniumSulfate).toBeDefined();
+    expect(ammoniumSulfate!.thisSeasonLbsPerAcre).toBeCloseTo(calculated, 1);
+    expect(ammoniumSulfate!.followUpLbsPerAcre).toBe(0);
+    expect(
+      result.warnings.some((w) => w.code === "ammonium_sulfate_cap"),
+    ).toBe(false);
+  });
+
+  it("recommends Calcium Nitrate instead of Ammonium Sulfate when pH is below 6.0", () => {
+    const result = calculateSoilBalance(
+      baseInput({ pH: 5.8, ammoniumNh4: 4 }),
+    );
+
+    expect(
+      result.amendments.some((a) => a.product.includes("Ammonium Sulfate")),
+    ).toBe(false);
+    const calciumNitrate = result.amendments.find((a) =>
+      a.product.includes("Calcium Nitrate"),
+    );
+    expect(calciumNitrate).toBeDefined();
+    expect(calciumNitrate!.reason).toMatch(/ammonium sulfate/i);
   });
 });
 

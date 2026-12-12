@@ -185,7 +185,15 @@ export const NO3_IDEAL = 40;
 export const NH4_IDEAL = 40;
 /** Elemental N fraction in ammonium sulfate (21-0-0). */
 export const AMMONIUM_SULFATE_N = 0.21;
+/** Elemental N fraction in calcium nitrate (15.5-0-0). */
+export const CALCIUM_NITRATE_N = 0.155;
+/** Ammonium sulfate is withheld below this pH because it acidifies soil. */
+export const PH_AMMONIUM_SULFATE_MIN = 6.0;
+/** Max ammonium sulfate per application (lbs/acre). */
+export const AMMONIUM_SULFATE_APPLICATION_CAP = 100;
 export const LIME_GYPSUM_SEASON_CAP = 2000;
+/** ERGS at or above this value lock out all soluble/mineral amendments. */
+export const ERGS_LOCKOUT = 1000;
 export const PPM_TO_LBS_PER_ACRE = 2;
 export const LBS_ACRE_TO_1000_SQFT = 43.56;
 export const INSECT_IMMUNITY_BRIX = 12;
@@ -320,7 +328,7 @@ export function classifyErgs(ergs: number): { zone: ErgsZone; message: string } 
       message: "Optimal RBTI Zone — ideal electromagnetic energy release.",
     };
   }
-  if (ergs < 1000) {
+  if (ergs < ERGS_LOCKOUT) {
     return {
       zone: "elevated",
       message:
@@ -330,7 +338,7 @@ export function classifyErgs(ergs: number): { zone: ErgsZone; message: string } 
   return {
     zone: "salt_toxicity",
     message:
-      "Salt / Fertilizer Toxicity Alert — stop all soluble mineral/fertilizer applications immediately; flush with irrigation, humates, and microbial/carbon cover.",
+      "Salt / Fertilizer Toxicity Alert — Stop all soluble mineral/fertilizer applications immediately; flush with irrigation, humates, and microbial cover.",
   };
 }
 
@@ -476,7 +484,7 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
 
   // Soft rock phosphate first so Ca credit reduces lime/gypsum
   const amendments: AmendmentRecommendation[] = [];
-  const haltSoluble = ergs.zone === "salt_toxicity";
+  const haltSoluble = input.ergs >= ERGS_LOCKOUT;
 
   let softRockLbs = 0;
   if (phosphateDeficit > 0 && !haltSoluble) {
@@ -567,14 +575,37 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
   }
 
   if (ammoniumDeficit > 0 && !haltSoluble) {
-    const ammoniumSulfateLbs = ammoniumDeficit / AMMONIUM_SULFATE_N;
-    amendments.push({
-      product: "Ammonium Sulfate",
-      lbsPerAcre: round1(ammoniumSulfateLbs),
-      thisSeasonLbsPerAcre: round1(ammoniumSulfateLbs),
-      followUpLbsPerAcre: 0,
-      reason: `Supply ${round1(ammoniumDeficit)} lbs/acre NH₄ deficit with ammonium sulfate (≈${Math.round(AMMONIUM_SULFATE_N * 100)}% N).`,
-    });
+    if (input.pH < PH_AMMONIUM_SULFATE_MIN) {
+      const calciumNitrateLbs = ammoniumDeficit / CALCIUM_NITRATE_N;
+      amendments.push({
+        product: "Calcium Nitrate",
+        lbsPerAcre: round1(calciumNitrateLbs),
+        thisSeasonLbsPerAcre: round1(calciumNitrateLbs),
+        followUpLbsPerAcre: 0,
+        reason: `pH ${input.pH} < ${PH_AMMONIUM_SULFATE_MIN}: do not apply acidifying ammonium sulfate. Supply ${round1(ammoniumDeficit)} lbs/acre NH₄ deficit with calcium nitrate (≈${CALCIUM_NITRATE_N * 100}% N).`,
+      });
+    } else {
+      const ammoniumSulfateLbs = ammoniumDeficit / AMMONIUM_SULFATE_N;
+      const split = splitSeasonCap(
+        ammoniumSulfateLbs,
+        AMMONIUM_SULFATE_APPLICATION_CAP,
+      );
+      amendments.push({
+        product: "Ammonium Sulfate",
+        lbsPerAcre: round1(ammoniumSulfateLbs),
+        thisSeasonLbsPerAcre: round1(split.thisSeason),
+        followUpLbsPerAcre: round1(split.followUp),
+        reason: `Supply ${round1(ammoniumDeficit)} lbs/acre NH₄ deficit with ammonium sulfate (≈${Math.round(AMMONIUM_SULFATE_N * 100)}% N). Cap ${AMMONIUM_SULFATE_APPLICATION_CAP} lbs/acre per application.`,
+      });
+      if (ammoniumSulfateLbs > AMMONIUM_SULFATE_APPLICATION_CAP) {
+        warnings.push({
+          code: "ammonium_sulfate_cap",
+          severity: "warning",
+          message:
+            "Calculated deficit exceeds safe limits. Apply in split doses over multiple weeks.",
+        });
+      }
+    }
   } else if (ammoniumDeficit > 0 && haltSoluble) {
     warnings.push({
       code: "halt_ammonium",
