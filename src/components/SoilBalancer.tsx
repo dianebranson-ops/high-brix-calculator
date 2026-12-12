@@ -704,7 +704,8 @@ export function SoilBalancer() {
           </div>
 
           {(result.traceAmendments && result.traceAmendments.length > 0) ||
-          result.traceDeferredMessage ? (
+          result.traceDeferredMessage ||
+          (result.traceNotes && result.traceNotes.length > 0) ? (
             <div className="panel p-4 sm:p-5">
               <h2 className="display mb-3 text-xl">Trace Amendments</h2>
               {result.traceDeferredMessage ? (
@@ -712,19 +713,36 @@ export function SoilBalancer() {
                   {result.traceDeferredMessage}
                 </p>
               ) : (
-                <ul className="space-y-3">
-                  {result.traceAmendments?.map((amendment) => (
-                    <li
-                      key={amendment.mineral}
-                      className="border-t border-[var(--line)] pt-3 first:border-t-0 first:pt-0"
-                    >
-                      <strong>{amendment.product}</strong>
-                      <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                        {amendment.instruction}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  {result.traceNotes && result.traceNotes.length > 0 ? (
+                    <ul className="mb-3 space-y-2">
+                      {result.traceNotes.map((note) => (
+                        <li
+                          key={note}
+                          className="rounded-xl border border-[var(--alert)] bg-[rgba(224,122,95,0.15)] p-3 text-sm"
+                          role="alert"
+                        >
+                          {note}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {result.traceAmendments && result.traceAmendments.length > 0 ? (
+                    <ul className="space-y-3">
+                      {result.traceAmendments.map((amendment) => (
+                        <li
+                          key={amendment.mineral}
+                          className="border-t border-[var(--line)] pt-3 first:border-t-0 first:pt-0"
+                        >
+                          <strong>{amendment.product}</strong>
+                          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                            {amendment.instruction}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </>
               )}
             </div>
           ) : null}
