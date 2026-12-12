@@ -322,7 +322,7 @@ function WhatIfSimulator({
       <p className="mt-4 text-sm text-[var(--ink-muted)]">
         {WHAT_IF_PLANNING_NOTE}
       </p>
-      <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_12rem]">
         <div className="space-y-4">
           {sliders.length === 0 ? (
             <p className="text-sm text-[var(--ink-muted)]">
@@ -340,9 +340,13 @@ function WhatIfSimulator({
               const step = maxLbs >= 10 ? 1 : 0.1;
               return (
                 <label key={slider.key} className="block">
-                  <span className="flex flex-wrap items-baseline justify-between gap-2">
+                  {/*
+                    Reserve two lines so amount-digit changes and wrapping
+                    cannot shove the slider under the pointer.
+                  */}
+                  <span className="flex min-h-[2.75rem] flex-wrap items-start justify-between gap-x-2 gap-y-0.5">
                     <span className="label mb-0">{slider.product}</span>
-                    <span className="text-sm font-semibold text-[var(--ink)]">
+                    <span className="block min-h-5 min-w-[12rem] max-w-full text-right text-sm font-semibold tabular-nums text-[var(--ink)]">
                       {formatWhatIfAmount(currentLbs, outputUnit)}
                     </span>
                   </span>
@@ -367,16 +371,16 @@ function WhatIfSimulator({
             })
           )}
         </div>
-        <dl className="grid min-w-[10rem] grid-cols-2 gap-3 rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.04)] p-3 text-sm md:grid-cols-1">
-          <div>
+        <dl className="grid w-full grid-cols-2 gap-3 rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.04)] p-3 text-sm md:w-[12rem] md:shrink-0 md:grid-cols-1">
+          <div className="min-h-[3.75rem] min-w-[150px]">
             <dt className="text-[var(--ink-muted)]">Projected Ca:Mg</dt>
-            <dd className="text-lg font-semibold">
+            <dd className="h-7 whitespace-nowrap text-lg font-semibold tabular-nums">
               {projected.caToMg ?? "—"}:1
             </dd>
           </div>
-          <div>
+          <div className="min-h-[3.75rem] min-w-[150px]">
             <dt className="text-[var(--ink-muted)]">Projected P:K</dt>
-            <dd className="text-lg font-semibold">
+            <dd className="h-7 whitespace-nowrap text-lg font-semibold tabular-nums">
               {projected.pToK ?? "—"}:1
             </dd>
           </div>
