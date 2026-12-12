@@ -5,6 +5,7 @@ import {
   calculateSoilBalance,
   classifyBrixReading,
   classifyErgs,
+  classifyErgsReading,
   convertAmendmentWeights,
   fromLbsPerAcre,
   potashTarget,
@@ -485,6 +486,165 @@ describe("optional trace minerals", () => {
       ),
     ).toBe(false);
     expect(result.traceNotes).toBeUndefined();
+  });
+
+  it("still defers traces on a phosphate deficit when ERGS is not measured", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 4000,
+        phosphateP2o5: 200,
+        ergs: null,
+        zinc: 0.5,
+      }),
+    );
+
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBeGreaterThan(100);
+    expect(result.traceAmendments ?? []).toHaveLength(0);
+    expect(result.traceDeferredMessage).toBe(DEFER);
+  });
+});
+
+describe("unmeasured ERGS", () => {
+  it("does not treat null ERGS as zero or low energy", () => {
+    const unmeasured = classifyErgsReading(null);
+    expect(unmeasured.zone).toBe("not_measured");
+    expect(unmeasured.message).toBe("Not Measured");
+    expect(classifyErgs(0).zone).toBe("low_energy");
+
+    const result = calculateSoilBalance(baseInput({ ergs: null }));
+    expect(result.ergsZone).toBe("not_measured");
+    expect(result.ergsMessage).toBe("Not Measured");
+    expect(result.warnings.some((w) => w.code === "ergs_low")).toBe(false);
+  });
+
+  it("does not trigger the ERGS >= 1000 lockout when ERGS is null", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 500,
+        phosphateP2o5: 100,
+        potashK2o: 50,
+        ammoniumNh4: 4,
+        ergs: null,
+        pH: 5.9,
+      }),
+    );
+
+    expect(result.ergsZone).toBe("not_measured");
+    expect(result.amendments.length).toBeGreaterThan(0);
+    expect(result.warnings.some((w) => w.code === "ergs_salt_toxicity")).toBe(
+      false,
+    );
+    expect(result.warnings.some((w) => w.code.startsWith("halt_"))).toBe(false);
+  });
+
+  it("cuts soluble fertilizer rates by 50% and leaves mineral rates unchanged", () => {
+    const measured = calculateSoilBalance(
+      baseInput({
+        pH: 5.8,
+        calcium: 1800,
+        magnesium: 200,
+        phosphateP2o5: 200,
+        potashK2o: 80,
+        ammoniumNh4: 25,
+        ergs: 400,
+      }),
+    );
+    const unmeasured = calculateSoilBalance(
+      baseInput({
+        pH: 5.8,
+        calcium: 1800,
+        magnesium: 200,
+        phosphateP2o5: 200,
+        potashK2o: 80,
+        ammoniumNh4: 25,
+        ergs: null,
+      }),
+    );
+
+    const measuredSrp = measured.amendments.find((a) =>
+      a.product.includes("Soft Rock Phosphate"),
+    );
+    const unmeasuredSrp = unmeasured.amendments.find((a) =>
+      a.product.includes("Soft Rock Phosphate"),
+    );
+    const measuredLime = measured.amendments.find((a) =>
+      a.product.includes("Calcitic Lime"),
+    );
+    const unmeasuredLime = unmeasured.amendments.find((a) =>
+      a.product.includes("Calcitic Lime"),
+    );
+    const measuredK = measured.amendments.find((a) =>
+      a.product.includes("Potassium Sulfate"),
+    );
+    const unmeasuredK = unmeasured.amendments.find((a) =>
+      a.product.includes("Potassium Sulfate"),
+    );
+    const measuredCn = measured.amendments.find((a) =>
+      a.product.includes("Calcium Nitrate"),
+    );
+    const unmeasuredCn = unmeasured.amendments.find((a) =>
+      a.product.includes("Calcium Nitrate"),
+    );
+
+    expect(measuredSrp).toBeDefined();
+    expect(unmeasuredSrp!.lbsPerAcre).toBe(measuredSrp!.lbsPerAcre);
+    expect(measuredLime).toBeDefined();
+    expect(unmeasuredLime!.lbsPerAcre).toBe(measuredLime!.lbsPerAcre);
+    expect(measuredK).toBeDefined();
+    expect(unmeasuredK!.lbsPerAcre).toBeCloseTo(measuredK!.lbsPerAcre * 0.5, 1);
+    expect(measuredCn).toBeDefined();
+    expect(unmeasuredCn!.lbsPerAcre).toBeCloseTo(measuredCn!.lbsPerAcre * 0.5, 1);
+  });
+
+  it("halves ammonium sulfate and still applies the 100 lbs/acre cap", () => {
+    const measured = calculateSoilBalance(
+      baseInput({ pH: 6.4, ammoniumNh4: 4, ergs: 400 }),
+    );
+    const unmeasured = calculateSoilBalance(
+      baseInput({ pH: 6.4, ammoniumNh4: 4, ergs: null }),
+    );
+    const measuredAs = measured.amendments.find((a) =>
+      a.product.includes("Ammonium Sulfate"),
+    );
+    const unmeasuredAs = unmeasured.amendments.find((a) =>
+      a.product.includes("Ammonium Sulfate"),
+    );
+
+    expect(measuredAs).toBeDefined();
+    expect(unmeasuredAs).toBeDefined();
+    expect(unmeasuredAs!.lbsPerAcre).toBeCloseTo(measuredAs!.lbsPerAcre * 0.5, 1);
+    expect(unmeasuredAs!.thisSeasonLbsPerAcre).toBeLessThanOrEqual(100);
+  });
+
+  it("recommends traces when ERGS is null if Ca and P gates pass", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 4000,
+        phosphateP2o5: 400,
+        ergs: null,
+        zinc: 0.5,
+      }),
+    );
+
+    expect(result.traceDeferredMessage).toBeUndefined();
+    const zinc = result.traceAmendments?.find((a) => a.mineral === "zinc");
+    expect(zinc).toBeDefined();
+    expect(zinc!.productLbsPerAcre).toBeCloseTo(8.3 * 0.5, 1);
+  });
+
+  it("still defers traces on a calcium deficit when ERGS is null", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 834,
+        ergs: null,
+        zinc: 0.5,
+      }),
+    );
+
+    expect(result.traceAmendments ?? []).toHaveLength(0);
+    expect(result.traceDeferredMessage).toBe(
+      "Trace minerals deferred. Stabilize primary macros (Ca, P) and ERGS first.",
+    );
   });
 });
 
