@@ -235,6 +235,138 @@ textarea {
   border-color: transparent;
 }
 
+.print-report {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 0.65in;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  body::before {
+    display: none !important;
+  }
+
+  .atmosphere {
+    background: #fff;
+  }
+
+  header:not(.print-report-header),
+  nav,
+  form,
+  button,
+  .soil-print-hide,
+  .screen-results,
+  .print-screen-only {
+    display: none !important;
+  }
+
+  main {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-report {
+    display: block;
+    color: #111;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  .print-report h1 {
+    font-size: 16pt;
+    margin: 0 0 0.4rem;
+  }
+
+  .print-report h2 {
+    font-size: 12pt;
+    margin: 0 0 0.35rem;
+  }
+
+  .print-report h3 {
+    font-size: 11pt;
+    margin: 0 0 0.2rem;
+  }
+
+  .print-report-kicker {
+    margin: 0;
+    font-size: 10.5pt;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .print-report-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem 1rem;
+    margin: 0.6rem 0 0.8rem;
+  }
+
+  .print-report-meta dt {
+    font-size: 9.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .print-report-meta dd {
+    margin: 0;
+    font-weight: 650;
+  }
+
+  .print-block,
+  .print-report table,
+  .print-amendment {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-report table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 0.2rem;
+  }
+
+  .print-report th,
+  .print-report td {
+    border: 1px solid #bbb;
+    padding: 0.22rem 0.4rem;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .print-report tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-amendment {
+    border: 1px solid #bbb;
+    padding: 0.4rem 0.55rem;
+    margin: 0 0 0.45rem;
+  }
+
+  .print-alerts {
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+
+  .print-report-footer {
+    margin-top: 0.8rem;
+    font-size: 10pt;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fade-up,
   .fade-up-delay,
