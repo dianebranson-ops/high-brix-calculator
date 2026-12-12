@@ -400,7 +400,24 @@ describe("optional trace minerals", () => {
     const zinc = result.traceAmendments?.find((a) => a.mineral === "zinc");
     expect(zinc).toBeDefined();
     expect(zinc!.instruction).toMatch(/Zinc Sulfate/);
-    expect(zinc!.instruction).toMatch(/0\.5 ppm/);
+  });
+
+  it("recommends 8.3 lbs/acre of Zinc Sulfate for Zinc 0.5 ppm against a 2 ppm target", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 4000,
+        zinc: 0.5,
+      }),
+    );
+
+    const zinc = result.traceAmendments?.find((a) => a.mineral === "zinc");
+    expect(zinc).toBeDefined();
+    expect(zinc!.instruction).toContain("8.3 lbs/acre of Zinc Sulfate");
+    expect(zinc!.instruction).toBe(
+      "Apply 8.3 lbs/acre of Zinc Sulfate (Monohydrate) to supply 3 lbs/acre of Zinc.",
+    );
+    expect(zinc!.productLbsPerAcre).toBe(8.3);
+    expect(zinc!.deficitLbsPerAcre).toBe(3);
   });
 
   it("skips traces entirely when every trace field is omitted", () => {

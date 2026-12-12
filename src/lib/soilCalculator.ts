@@ -77,8 +77,12 @@ export interface SoilTestInput {
 export interface TraceAmendment {
   mineral: TraceMineral;
   product: string;
-  /** ppm shortfall to the low end of the target range */
+  /** ppm shortfall to the calculation target */
   deficitPpm: number;
+  /** Element lbs/acre shortfall (deficit ppm × 2) */
+  deficitLbsPerAcre: number;
+  /** Product lbs/acre: deficit lbs / element fraction */
+  productLbsPerAcre: number;
   instruction: string;
 }
 
@@ -136,7 +140,7 @@ export interface SoilBalanceResult {
   dolomiticLimeAllowed: boolean;
   amendments: AmendmentRecommendation[];
   warnings: WarningFlag[];
-  /** Present only when at least one placeholder trace recommendation was generated. */
+  /** Present only when at least one trace recommendation was generated. */
   traceAmendments?: TraceAmendment[];
   /** Present only when traces were entered but primary macros/ERGS must be stabilized first. */
   traceDeferredMessage?: string;
@@ -221,7 +225,7 @@ export const INSECT_IMMUNITY_BRIX = 12;
 export const TRACE_DEFERRED_MESSAGE =
   "Trace minerals deferred. Stabilize primary macros (Ca, P) and ERGS first.";
 
-/** Target ranges in ppm. Recommendations fire when a reading is below the low end. */
+/** Acceptable ranges in ppm. Copper, iron, manganese, and boron stay on these floors. */
 export const TRACE_TARGETS_PPM: Record<
   TraceMineral,
   { min: number; max: number }
@@ -233,12 +237,41 @@ export const TRACE_TARGETS_PPM: Record<
   boron: { min: 0.8, max: 1.2 },
 };
 
+/**
+ * ppm target used for product-rate math.
+ * Zinc uses 2 ppm. The other traces use their existing deficiency floors.
+ */
+export const TRACE_CALCULATION_TARGETS_PPM: Record<TraceMineral, number> = {
+  copper: TRACE_TARGETS_PPM.copper.min,
+  iron: TRACE_TARGETS_PPM.iron.min,
+  zinc: 2,
+  manganese: TRACE_TARGETS_PPM.manganese.min,
+  boron: TRACE_TARGETS_PPM.boron.min,
+};
+
 export const TRACE_PRODUCTS: Record<TraceMineral, string> = {
-  boron: "Boron (Solubor)",
+  boron: "Solubor",
   copper: "Copper Sulfate",
-  iron: "Iron Sulfate",
+  iron: "Ferrous Sulfate",
   manganese: "Manganese Sulfate",
-  zinc: "Zinc Sulfate",
+  zinc: "Zinc Sulfate (Monohydrate)",
+};
+
+export const TRACE_ELEMENT_NAMES: Record<TraceMineral, string> = {
+  boron: "Boron",
+  copper: "Copper",
+  iron: "Iron",
+  manganese: "Manganese",
+  zinc: "Zinc",
+};
+
+/** Element fraction in the recommended product. */
+export const TRACE_PRODUCT_FRACTIONS: Record<TraceMineral, number> = {
+  boron: 0.2,
+  copper: 0.25,
+  iron: 0.2,
+  manganese: 0.32,
+  zinc: 0.36,
 };
 
 const TRACE_MINERALS: readonly TraceMineral[] = [
@@ -460,15 +493,22 @@ export function generateTraceRecommendations(
   for (const mineral of TRACE_MINERALS) {
     const reading = input[mineral];
     if (!isEnteredTrace(reading)) continue;
-    const target = TRACE_TARGETS_PPM[mineral];
-    if (reading >= target.min) continue;
-    const deficitPpm = round1(target.min - reading);
+    const targetPpm = TRACE_CALCULATION_TARGETS_PPM[mineral];
+    if (reading >= targetPpm) continue;
+    const deficitPpm = targetPpm - reading;
+    const deficitLbsPerAcre = deficitPpm * PPM_TO_LBS_PER_ACRE;
     const product = TRACE_PRODUCTS[mineral];
+    const productLbsPerAcre = deficitLbsPerAcre / TRACE_PRODUCT_FRACTIONS[mineral];
+    const displayProductLbs = round1(productLbsPerAcre);
+    const displayElementLbs = round1(deficitLbsPerAcre);
+    const elementName = TRACE_ELEMENT_NAMES[mineral];
     traceAmendments.push({
       mineral,
       product,
-      deficitPpm,
-      instruction: `Apply ${product} to supply ${deficitPpm} ppm`,
+      deficitPpm: round1(deficitPpm),
+      deficitLbsPerAcre: displayElementLbs,
+      productLbsPerAcre: displayProductLbs,
+      instruction: `Apply ${displayProductLbs} lbs/acre of ${product} to supply ${displayElementLbs} lbs/acre of ${elementName}.`,
     });
   }
 
