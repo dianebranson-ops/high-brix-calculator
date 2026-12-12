@@ -18,6 +18,10 @@ export interface DiyFormValues {
   diyNitrate: number;
   diyAmmonia: number;
   cropType: CropType;
+  /** Optional DIY trace readings in ppm. Blank stays omitted. */
+  copper?: number | null;
+  iron?: number | null;
+  manganese?: number | null;
 }
 
 /**
@@ -53,5 +57,8 @@ export function fromDiy(form: DiyFormValues): SoilTestInput {
     nitrateNo3: form.diyNitrate,
     ammoniumNh4: form.diyAmmonia,
     ergs: normalizeEcToRbtiConductivity(form.diyEc, form.diyEcUnit),
+    copper: form.copper,
+    iron: form.iron,
+    manganese: form.manganese,
   };
 }

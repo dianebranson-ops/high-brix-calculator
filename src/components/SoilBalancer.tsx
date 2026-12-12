@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { SoilPrintReport } from "@/components/SoilPrintReport";
 import {
@@ -31,6 +31,11 @@ const labEmpty = {
   nitrateNo3: "40",
   ammoniumNh4: "40",
   ergs: "400",
+  boron: "",
+  copper: "",
+  iron: "",
+  manganese: "",
+  zinc: "",
 };
 
 const diyEmpty = {
@@ -42,6 +47,9 @@ const diyEmpty = {
   diyPotash: "",
   diyNitrate: "40",
   diyAmmonia: "40",
+  diyCopper: "",
+  diyIron: "",
+  diyManganese: "",
 };
 
 /** Accept comma decimals ("5,2") used by some locales/keyboards. */
@@ -62,6 +70,33 @@ function parseNum(v: string): number | null {
 /** Empty optional nutrients mean 0; invalid non-empty also becomes 0 (legacy). Prefer parseNum for required fields. */
 function num(v: string): number {
   return parseNum(v) ?? 0;
+}
+
+/** Optional traces stay unset when blank. Never coerce a missing reading to 0. */
+function optionalTrace(v: string): number | undefined {
+  return parseNum(v) ?? undefined;
+}
+
+function TraceMineralsSection({
+  children,
+  note,
+}: {
+  children: ReactNode;
+  note?: string;
+}) {
+  return (
+    <details className="rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.04)] p-3">
+      <summary className="cursor-pointer list-none text-sm font-semibold text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+        Trace Minerals (Optional)
+      </summary>
+      <div className="mt-3 space-y-3">
+        {note ? (
+          <p className="text-sm text-[var(--ink-muted)]">{note}</p>
+        ) : null}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{children}</div>
+      </div>
+    </details>
+  );
 }
 
 function inRange(n: number, min: number, max: number): boolean {
@@ -118,6 +153,11 @@ export function SoilBalancer() {
       nitrateNo3: num(labFields.nitrateNo3),
       ammoniumNh4: num(labFields.ammoniumNh4),
       ergs: num(labFields.ergs),
+      boron: optionalTrace(labFields.boron),
+      copper: optionalTrace(labFields.copper),
+      iron: optionalTrace(labFields.iron),
+      manganese: optionalTrace(labFields.manganese),
+      zinc: optionalTrace(labFields.zinc),
     });
     setSubmittedMode("lab");
   }
@@ -162,6 +202,9 @@ export function SoilBalancer() {
         diyNitrate,
         diyAmmonia,
         cropType,
+        copper: optionalTrace(diyFields.diyCopper),
+        iron: optionalTrace(diyFields.diyIron),
+        manganese: optionalTrace(diyFields.diyManganese),
       }),
     );
     setSubmittedMode("diy");
@@ -315,6 +358,34 @@ export function SoilBalancer() {
                 </label>
               ))}
             </div>
+
+            <TraceMineralsSection>
+              {(
+                [
+                  ["boron", "Boron (ppm)"],
+                  ["copper", "Copper (ppm)"],
+                  ["iron", "Iron (ppm)"],
+                  ["manganese", "Manganese (ppm)"],
+                  ["zinc", "Zinc (ppm)"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key}>
+                  <span className="label">{label}</span>
+                  <input
+                    className="field"
+                    inputMode="decimal"
+                    value={labFields[key]}
+                    onChange={(e) =>
+                      setLabFields((prev) => ({
+                        ...prev,
+                        [key]: e.target.value,
+                      }))
+                    }
+                    placeholder="ppm"
+                  />
+                </label>
+              ))}
+            </TraceMineralsSection>
           </>
         ) : (
           <>
@@ -432,6 +503,31 @@ export function SoilBalancer() {
               ))}
             </div>
 
+            <TraceMineralsSection note="LaMotte STH-14 does not test for Boron or Zinc.">
+              {(
+                [
+                  ["diyCopper", "Copper (ppm)"],
+                  ["diyIron", "Iron (ppm)"],
+                  ["diyManganese", "Manganese (ppm)"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key}>
+                  <span className="label">{label}</span>
+                  <input
+                    className="field"
+                    inputMode="decimal"
+                    value={diyFields[key]}
+                    onChange={(e) =>
+                      setDiyFields((prev) => ({
+                        ...prev,
+                        [key]: e.target.value,
+                      }))
+                    }
+                    placeholder="ppm"
+                  />
+                </label>
+              ))}
+            </TraceMineralsSection>
           </>
         )}
 
@@ -606,6 +702,32 @@ export function SoilBalancer() {
               </ul>
             )}
           </div>
+
+          {(result.traceAmendments && result.traceAmendments.length > 0) ||
+          result.traceDeferredMessage ? (
+            <div className="panel p-4 sm:p-5">
+              <h2 className="display mb-3 text-xl">Trace Amendments</h2>
+              {result.traceDeferredMessage ? (
+                <p className="text-sm text-[var(--ink-muted)]">
+                  {result.traceDeferredMessage}
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {result.traceAmendments?.map((amendment) => (
+                    <li
+                      key={amendment.mineral}
+                      className="border-t border-[var(--line)] pt-3 first:border-t-0 first:pt-0"
+                    >
+                      <strong>{amendment.product}</strong>
+                      <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                        {amendment.instruction}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
 
           <div className="panel p-4 sm:p-5">
             <h2 className="display mb-3 text-xl">Alerts</h2>

@@ -29,6 +29,8 @@ export type BrixTier = "poor" | "average" | "good" | "excellent";
 
 export type GrowthStage = "vegetative" | "transition" | "fruiting";
 
+export type TraceMineral = "boron" | "copper" | "iron" | "manganese" | "zinc";
+
 export type LeafPhCondition =
   | "acidic"
   | "balanced"
@@ -64,6 +66,20 @@ export interface SoilTestInput {
   purities?: Partial<AmendmentPurities>;
   /** Ideal Ca target override; default 4000 lbs/acre */
   calciumTarget?: number;
+  /** Optional trace minerals in ppm. Omit or null when not tested. */
+  boron?: number | null;
+  copper?: number | null;
+  iron?: number | null;
+  manganese?: number | null;
+  zinc?: number | null;
+}
+
+export interface TraceAmendment {
+  mineral: TraceMineral;
+  product: string;
+  /** ppm shortfall to the low end of the target range */
+  deficitPpm: number;
+  instruction: string;
 }
 
 export interface WarningFlag {
@@ -120,6 +136,10 @@ export interface SoilBalanceResult {
   dolomiticLimeAllowed: boolean;
   amendments: AmendmentRecommendation[];
   warnings: WarningFlag[];
+  /** Present only when at least one placeholder trace recommendation was generated. */
+  traceAmendments?: TraceAmendment[];
+  /** Present only when traces were entered but primary macros/ERGS must be stabilized first. */
+  traceDeferredMessage?: string;
 }
 
 export interface CropBrixEntry {
@@ -197,6 +217,37 @@ export const ERGS_LOCKOUT = 1000;
 export const PPM_TO_LBS_PER_ACRE = 2;
 export const LBS_ACRE_TO_1000_SQFT = 43.56;
 export const INSECT_IMMUNITY_BRIX = 12;
+
+export const TRACE_DEFERRED_MESSAGE =
+  "Trace minerals deferred. Stabilize primary macros (Ca, P) and ERGS first.";
+
+/** Target ranges in ppm. Recommendations fire when a reading is below the low end. */
+export const TRACE_TARGETS_PPM: Record<
+  TraceMineral,
+  { min: number; max: number }
+> = {
+  copper: { min: 0.8, max: 2.5 },
+  iron: { min: 10, max: 25 },
+  zinc: { min: 1, max: 6 },
+  manganese: { min: 8, max: 30 },
+  boron: { min: 0.8, max: 1.2 },
+};
+
+export const TRACE_PRODUCTS: Record<TraceMineral, string> = {
+  boron: "Boron (Solubor)",
+  copper: "Copper Sulfate",
+  iron: "Iron Sulfate",
+  manganese: "Manganese Sulfate",
+  zinc: "Zinc Sulfate",
+};
+
+const TRACE_MINERALS: readonly TraceMineral[] = [
+  "boron",
+  "copper",
+  "iron",
+  "manganese",
+  "zinc",
+];
 
 export const UNSUPPORTED_EXTRACTIONS: ExtractionMethod[] = [
   "mehlich3",
@@ -368,6 +419,60 @@ function splitSeasonCap(totalLbs: number, cap: number): {
 } {
   if (totalLbs <= cap) return { thisSeason: totalLbs, followUp: 0 };
   return { thisSeason: cap, followUp: totalLbs - cap };
+}
+
+function isEnteredTrace(value: number | null | undefined): value is number {
+  return value !== null && value !== undefined && Number.isFinite(value);
+}
+
+function hasAnyTraceInput(input: SoilTestInput): boolean {
+  return TRACE_MINERALS.some((mineral) => isEnteredTrace(input[mineral]));
+}
+
+/**
+ * Optional trace-mineral pass. Blank traces are ignored. Recommendations
+ * appear only after Ca, P, and ERGS are stable enough to amend traces.
+ */
+export function generateTraceRecommendations(
+  input: SoilTestInput,
+  result: SoilBalanceResult,
+): Pick<SoilBalanceResult, "traceAmendments" | "traceDeferredMessage"> {
+  if (!hasAnyTraceInput(input)) {
+    return {};
+  }
+
+  const calcium = toLbsPerAcre(input.calcium, input.unit);
+  const phosphateP2o5 = toLbsPerAcre(input.phosphateP2o5, input.unit);
+  const calciumTarget = input.calciumTarget ?? result.targetsLbsPerAcre.calcium;
+  const calciumDeficit = flooredDeficit(calciumTarget, calcium);
+  const phosphateDeficit = flooredDeficit(
+    result.targetsLbsPerAcre.phosphateP2o5,
+    phosphateP2o5,
+  );
+  const macrosReady =
+    calciumDeficit <= 500 && phosphateDeficit <= 100 && input.ergs < ERGS_LOCKOUT;
+
+  if (!macrosReady) {
+    return { traceDeferredMessage: TRACE_DEFERRED_MESSAGE };
+  }
+
+  const traceAmendments: TraceAmendment[] = [];
+  for (const mineral of TRACE_MINERALS) {
+    const reading = input[mineral];
+    if (!isEnteredTrace(reading)) continue;
+    const target = TRACE_TARGETS_PPM[mineral];
+    if (reading >= target.min) continue;
+    const deficitPpm = round1(target.min - reading);
+    const product = TRACE_PRODUCTS[mineral];
+    traceAmendments.push({
+      mineral,
+      product,
+      deficitPpm,
+      instruction: `Apply ${product} to supply ${deficitPpm} ppm`,
+    });
+  }
+
+  return traceAmendments.length > 0 ? { traceAmendments } : {};
 }
 
 // ---------------------------------------------------------------------------
@@ -628,7 +733,7 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     });
   }
 
-  return {
+  const coreResult: SoilBalanceResult = {
     extractionSupported,
     valuesLbsPerAcre: {
       calcium: round1(calcium),
@@ -674,6 +779,11 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     dolomiticLimeAllowed,
     amendments,
     warnings,
+  };
+
+  return {
+    ...coreResult,
+    ...generateTraceRecommendations(input, coreResult),
   };
 }
 
