@@ -161,6 +161,42 @@ describe("sample case: row crop 2:1 P:K", () => {
   });
 });
 
+describe("sample case: NH4 deficit", () => {
+  it("recommends Ammonium Sulfate when ammonium is below 40 lbs/acre", () => {
+    const result = calculateSoilBalance(baseInput({ ammoniumNh4: 4 }));
+
+    expect(result.deficitsLbsPerAcre.ammoniumNh4).toBe(36);
+    const ammoniumSulfate = result.amendments.find((a) =>
+      a.product.includes("Ammonium Sulfate"),
+    );
+    expect(ammoniumSulfate).toBeDefined();
+    // 36 / 0.21 ≈ 171.4 lbs/acre
+    expect(ammoniumSulfate!.lbsPerAcre).toBeCloseTo(36 / 0.21, 1);
+    expect(ammoniumSulfate!.reason).toMatch(/21%/);
+  });
+});
+
+describe("sample case: P adequate and K excessive", () => {
+  it("warns not to add phosphate when P:K is low because potassium is excessive", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        phosphateP2o5: 576,
+        potashK2o: 400,
+      }),
+    );
+
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(0);
+    expect(result.ratios.pToK).toBeCloseTo(1.4, 1);
+    const pkWarning = result.warnings.find((w) => w.code === "pk_ratio_low");
+    expect(pkWarning).toBeDefined();
+    expect(pkWarning!.message).toContain("Do not add phosphate");
+    expect(pkWarning!.message).not.toMatch(/Favor phosphate before potash/);
+    expect(
+      result.amendments.some((a) => a.product.includes("Soft Rock Phosphate")),
+    ).toBe(false);
+  });
+});
+
 describe("sample case: LaMotte / ppm units", () => {
   it("accepts LaMotte extraction and converts ppm inputs to lbs/acre", () => {
     const result = calculateSoilBalance(
