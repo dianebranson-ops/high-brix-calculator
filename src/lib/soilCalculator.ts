@@ -183,6 +183,8 @@ export const K2O_ROW_CROP = 200;
 export const K2O_FORAGE = 100;
 export const NO3_IDEAL = 40;
 export const NH4_IDEAL = 40;
+/** Elemental N fraction in ammonium sulfate (21-0-0). */
+export const AMMONIUM_SULFATE_N = 0.21;
 export const LIME_GYPSUM_SEASON_CAP = 2000;
 export const PPM_TO_LBS_PER_ACRE = 2;
 export const LBS_ACRE_TO_1000_SQFT = 43.56;
@@ -564,11 +566,34 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     });
   }
 
+  if (ammoniumDeficit > 0 && !haltSoluble) {
+    const ammoniumSulfateLbs = ammoniumDeficit / AMMONIUM_SULFATE_N;
+    amendments.push({
+      product: "Ammonium Sulfate",
+      lbsPerAcre: round1(ammoniumSulfateLbs),
+      thisSeasonLbsPerAcre: round1(ammoniumSulfateLbs),
+      followUpLbsPerAcre: 0,
+      reason: `Supply ${round1(ammoniumDeficit)} lbs/acre NH₄ deficit with ammonium sulfate (≈${Math.round(AMMONIUM_SULFATE_N * 100)}% N).`,
+    });
+  } else if (ammoniumDeficit > 0 && haltSoluble) {
+    warnings.push({
+      code: "halt_ammonium",
+      severity: "critical",
+      message:
+        "Ammonium deficit detected but soluble fertilizers are halted due to ERGS salt toxicity.",
+    });
+  }
+
   if (pToK !== null && pToK !== Infinity && pToK < pToKTarget * 0.75) {
+    const pkCropLabel = input.cropType === "forage" ? "forage" : "row crop";
+    const pkLowMessage =
+      phosphateDeficit > 0
+        ? `P₂O₅:K₂O ratio is ${round1(pToK)}:1 — below the ${pToKTarget}:1 ${pkCropLabel} target. Favor phosphate before potash.`
+        : `P₂O₅:K₂O ratio is ${round1(pToK)}:1 — below target. Phosphorus is adequate but Potassium is excessive. Do not add phosphate; reduce potassium inputs.`;
     warnings.push({
       code: "pk_ratio_low",
       severity: "warning",
-      message: `P₂O₅:K₂O ratio is ${round1(pToK)}:1 — below the ${pToKTarget}:1 ${input.cropType === "forage" ? "forage" : "row crop"} target. Favor phosphate before potash.`,
+      message: pkLowMessage,
     });
   }
 
