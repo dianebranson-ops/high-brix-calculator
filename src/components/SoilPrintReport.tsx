@@ -253,13 +253,13 @@ export function SoilPrintReport({
               <article key={amendment.product} className="print-amendment">
                 <h3>{amendment.product}</h3>
                 <p>
-                  This season: {formatAmount(lbsAcre)} lbs/acre (
-                  {formatAmount(lbsSqft)} lbs/1,000 sq ft)
+                  Apply {formatAmount(lbsSqft)} lbs/1,000 sq ft (
+                  {formatAmount(lbsAcre)} lbs/acre).
                 </p>
                 {followAcre > 0 ? (
                   <p>
-                    Follow-up: {formatAmount(followAcre)} lbs/acre (
-                    {formatAmount(followSqft)} lbs/1,000 sq ft)
+                    Follow-up: Apply {formatAmount(followSqft)} lbs/1,000 sq ft (
+                    {formatAmount(followAcre)} lbs/acre).
                   </p>
                 ) : null}
                 <p>{amendment.reason}</p>
