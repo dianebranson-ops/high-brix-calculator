@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
+import { SoilPrintReport } from "@/components/SoilPrintReport";
 import {
   fromDiy,
   type DiyEcUnit,
@@ -81,6 +83,7 @@ export function SoilBalancer() {
   const [submittedMode, setSubmittedMode] = useState<InputMode | null>(null);
   const [engineInput, setEngineInput] = useState<SoilTestInput | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [reportGeneratedAt, setReportGeneratedAt] = useState("");
 
   const result: SoilBalanceResult | null = useMemo(() => {
     if (!engineInput) return null;
@@ -161,6 +164,18 @@ export function SoilBalancer() {
       }),
     );
     setSubmittedMode("diy");
+  }
+
+  function printReport() {
+    flushSync(() => {
+      setReportGeneratedAt(
+        new Intl.DateTimeFormat("en-US", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(new Date()),
+      );
+    });
+    window.print();
   }
 
   return (
@@ -421,8 +436,27 @@ export function SoilBalancer() {
         </button>
       </form>
 
-      {result && (
-        <div className="space-y-4 fade-up">
+      {result && engineInput && submittedMode && (
+        <>
+          <div className="print-screen-only">
+            <button
+              type="button"
+              className="btn btn-primary w-full sm:w-auto"
+              onClick={printReport}
+            >
+              Print report / Save as PDF
+            </button>
+            <p className="mt-2 text-xs text-[var(--ink-muted)]">
+              Tip: Uncheck &quot;Headers and footers&quot; in your print dialog for a clean PDF.
+            </p>
+          </div>
+          <SoilPrintReport
+            generatedAt={reportGeneratedAt}
+            mode={submittedMode}
+            input={engineInput}
+            result={result}
+          />
+        <div className="space-y-4 fade-up screen-results">
           {submittedMode === "diy" && (
             <div className="rounded-xl border border-[var(--brand)] bg-[rgba(61,90,64,0.12)] p-4 text-sm">
               DIY LaMotte reading. Results use the same Reams balancer with
@@ -571,6 +605,7 @@ export function SoilBalancer() {
             </ul>
           </div>
         </div>
+        </>
       )}
     </div>
   );

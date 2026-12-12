@@ -1,0 +1,288 @@
+import {
+  fromLbsPerAcre,
+  type CropType,
+  type ExtractionMethod,
+  type InputUnit,
+  type SoilBalanceResult,
+  type SoilTestInput,
+} from "@/lib/soilCalculator";
+
+type InputMode = "lab" | "diy";
+
+const EXTRACTION_LABEL: Record<ExtractionMethod, string> = {
+  morgan: "Morgan",
+  lamotte: "LaMotte",
+  mehlich3: "Mehlich-3",
+  bray: "Bray",
+  olsen: "Olsen",
+};
+
+const CROP_LABEL: Record<CropType, string> = {
+  row_crop: "Row crops / veg / fruit (2:1 P:K)",
+  forage: "Forage / pasture / hay (4:1 P:K)",
+};
+
+function inputUnitLabel(unit: InputUnit): string {
+  return unit === "ppm" ? "ppm" : "lbs/acre";
+}
+
+function sampleSource(mode: InputMode, extraction: ExtractionMethod): string {
+  if (mode === "diy") return "LaMotte DIY kit";
+  return `Lab — ${EXTRACTION_LABEL[extraction]}`;
+}
+
+function formatNumber(value: number): string {
+  return String(value);
+}
+
+function formatAmount(value: number): string {
+  return value.toFixed(1);
+}
+
+export function SoilPrintReport({
+  generatedAt,
+  mode,
+  input,
+  result,
+}: {
+  generatedAt: string;
+  mode: InputMode;
+  input: SoilTestInput;
+  result: SoilBalanceResult;
+}) {
+  const nutrientUnit = inputUnitLabel(input.unit);
+  const inputs: ReadonlyArray<readonly [string, string, string]> = [
+    ["pH", formatNumber(input.pH), "pH"],
+    ["Calcium", formatNumber(input.calcium), nutrientUnit],
+    ["Magnesium", formatNumber(input.magnesium), nutrientUnit],
+    ["Phosphate P2O5", formatNumber(input.phosphateP2o5), nutrientUnit],
+    ["Potash K2O", formatNumber(input.potashK2o), nutrientUnit],
+    ["Nitrate NO3", formatNumber(input.nitrateNo3), nutrientUnit],
+    ["Ammonium NH4", formatNumber(input.ammoniumNh4), nutrientUnit],
+    ["ERGS", formatNumber(input.ergs), "µmhos"],
+  ];
+
+  const converted: ReadonlyArray<readonly [string, number]> = [
+    ["Calcium", result.valuesLbsPerAcre.calcium],
+    ["Magnesium", result.valuesLbsPerAcre.magnesium],
+    ["Phosphate P2O5", result.valuesLbsPerAcre.phosphateP2o5],
+    ["Potash K2O", result.valuesLbsPerAcre.potashK2o],
+    ["Nitrate NO3", result.valuesLbsPerAcre.nitrateNo3],
+    ["Ammonium NH4", result.valuesLbsPerAcre.ammoniumNh4],
+  ];
+
+  const targets: ReadonlyArray<readonly [string, string]> = [
+    ["Calcium", `${formatNumber(result.targetsLbsPerAcre.calcium)} lbs/acre`],
+    [
+      "Magnesium",
+      `${formatNumber(result.targetsLbsPerAcre.magnesiumMin)}–${formatNumber(result.targetsLbsPerAcre.magnesiumMax)} lbs/acre`,
+    ],
+    [
+      "Phosphate P2O5",
+      `${formatNumber(result.targetsLbsPerAcre.phosphateP2o5)} lbs/acre`,
+    ],
+    ["Potash K2O", `${formatNumber(result.targetsLbsPerAcre.potashK2o)} lbs/acre`],
+    [
+      "Nitrate NO3",
+      `${formatNumber(result.targetsLbsPerAcre.nitrateNo3)} lbs/acre`,
+    ],
+    [
+      "Ammonium NH4",
+      `${formatNumber(result.targetsLbsPerAcre.ammoniumNh4)} lbs/acre`,
+    ],
+    ["pH", formatNumber(result.targetsLbsPerAcre.pH)],
+  ];
+
+  const deficits: ReadonlyArray<readonly [string, number]> = [
+    ["Calcium", result.deficitsLbsPerAcre.calcium],
+    ["Phosphate P2O5", result.deficitsLbsPerAcre.phosphateP2o5],
+    ["Potash K2O", result.deficitsLbsPerAcre.potashK2o],
+    ["Nitrate NO3", result.deficitsLbsPerAcre.nitrateNo3],
+    ["Ammonium NH4", result.deficitsLbsPerAcre.ammoniumNh4],
+  ];
+
+  return (
+    <article className="print-report" aria-hidden="true">
+      <header className="print-report-header">
+        <p className="print-report-kicker">High Brix Calc</p>
+        <h1>Soil balancing report</h1>
+        <dl className="print-report-meta">
+          <div>
+            <dt>Date generated</dt>
+            <dd>{generatedAt || "—"}</dd>
+          </div>
+          <div>
+            <dt>Sample source</dt>
+            <dd>{sampleSource(mode, input.extraction)}</dd>
+          </div>
+          <div>
+            <dt>Crop type</dt>
+            <dd>{CROP_LABEL[input.cropType]}</dd>
+          </div>
+          <div>
+            <dt>Extraction method</dt>
+            <dd>{EXTRACTION_LABEL[input.extraction]}</dd>
+          </div>
+          <div>
+            <dt>Input units</dt>
+            <dd>{nutrientUnit}</dd>
+          </div>
+        </dl>
+      </header>
+
+      <section className="print-block">
+        <h2>Submitted inputs</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Value</th>
+              <th>Unit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {inputs.map(([label, value, unit]) => (
+              <tr key={label}>
+                <td>{label}</td>
+                <td>{value}</td>
+                <td>{unit}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="print-block">
+        <h2>Energy and ratios</h2>
+        <p>
+          ERGS zone: {result.ergsZone.replace(/_/g, " ")}. {result.ergsMessage}
+        </p>
+        <table>
+          <tbody>
+            <tr>
+              <th>Ca:Mg</th>
+              <td>{result.ratios.caToMg ?? "—"}:1</td>
+            </tr>
+            <tr>
+              <th>P:K</th>
+              <td>{result.ratios.pToK ?? "—"}:1</td>
+            </tr>
+            <tr>
+              <th>Target P:K</th>
+              <td>{result.ratios.targetPToK}:1</td>
+            </tr>
+            <tr>
+              <th>Dolomitic lime</th>
+              <td>{result.dolomiticLimeAllowed ? "Allowed" : "Forbidden"}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section className="print-block">
+        <h2>Converted values (lbs/acre)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            {converted.map(([label, value]) => (
+              <tr key={label}>
+                <td>{label}</td>
+                <td>{formatNumber(value)} lbs/acre</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="print-block">
+        <h2>Targets</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Target</th>
+            </tr>
+          </thead>
+          <tbody>
+            {targets.map(([label, value]) => (
+              <tr key={label}>
+                <td>{label}</td>
+                <td>{value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="print-block">
+        <h2>Deficits (lbs/acre)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Deficit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {deficits.map(([label, value]) => (
+              <tr key={label}>
+                <td>{label}</td>
+                <td>{formatNumber(value)} lbs/acre</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="print-block">
+        <h2>Amendments</h2>
+        {result.amendments.length === 0 ? (
+          <p>No mineral amendments recommended for this reading.</p>
+        ) : (
+          result.amendments.map((amendment) => {
+            const lbsAcre = amendment.thisSeasonLbsPerAcre;
+            const followAcre = amendment.followUpLbsPerAcre;
+            const lbsSqft = fromLbsPerAcre(lbsAcre, "lbs_per_1000_sqft");
+            const followSqft = fromLbsPerAcre(followAcre, "lbs_per_1000_sqft");
+            return (
+              <article key={amendment.product} className="print-amendment">
+                <h3>{amendment.product}</h3>
+                <p>
+                  This season: {formatAmount(lbsAcre)} lbs/acre (
+                  {formatAmount(lbsSqft)} lbs/1,000 sq ft)
+                </p>
+                {followAcre > 0 ? (
+                  <p>
+                    Follow-up: {formatAmount(followAcre)} lbs/acre (
+                    {formatAmount(followSqft)} lbs/1,000 sq ft)
+                  </p>
+                ) : null}
+                <p>{amendment.reason}</p>
+              </article>
+            );
+          })
+        )}
+      </section>
+
+      <section className="print-block">
+        <h2>Alerts</h2>
+        <ol className="print-alerts">
+          {result.warnings.map((warning) => (
+            <li key={warning.code + warning.message.slice(0, 24)}>
+              {warning.severity}: {warning.message}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <footer className="print-report-footer">
+        Generated by High Brix Calc — high-brix-calc-cb7d.apps.grok.bot/soil
+      </footer>
+    </article>
+  );
+}
