@@ -144,6 +144,8 @@ export interface SoilBalanceResult {
   traceAmendments?: TraceAmendment[];
   /** Present only when traces were entered but primary macros/ERGS must be stabilized first. */
   traceDeferredMessage?: string;
+  /** Present only when a high-pH iron lockout note was generated. */
+  traceNotes?: string[];
 }
 
 export interface CropBrixEntry {
@@ -224,6 +226,10 @@ export const INSECT_IMMUNITY_BRIX = 12;
 
 export const TRACE_DEFERRED_MESSAGE =
   "Trace minerals deferred. Stabilize primary macros (Ca, P) and ERGS first.";
+
+/** Exact grower note when soil pH is above the RBTI window and Iron is deficient. */
+export const HIGH_PH_IRON_NOTE =
+  "High pH locks up soil Iron. Do not apply Iron Sulfate to soil. Apply chelated Iron (Fe-EDDHA) as a foliar spray, or acidify the soil with elemental sulfur before applying Iron.";
 
 /** Acceptable ranges in ppm. Copper, iron, manganese, and boron stay on these floors. */
 export const TRACE_TARGETS_PPM: Record<
@@ -469,7 +475,10 @@ function hasAnyTraceInput(input: SoilTestInput): boolean {
 export function generateTraceRecommendations(
   input: SoilTestInput,
   result: SoilBalanceResult,
-): Pick<SoilBalanceResult, "traceAmendments" | "traceDeferredMessage"> {
+): Pick<
+  SoilBalanceResult,
+  "traceAmendments" | "traceDeferredMessage" | "traceNotes"
+> {
   if (!hasAnyTraceInput(input)) {
     return {};
   }
@@ -490,11 +499,19 @@ export function generateTraceRecommendations(
   }
 
   const traceAmendments: TraceAmendment[] = [];
+  const traceNotes: string[] = [];
   for (const mineral of TRACE_MINERALS) {
     const reading = input[mineral];
     if (!isEnteredTrace(reading)) continue;
     const targetPpm = TRACE_CALCULATION_TARGETS_PPM[mineral];
     if (reading >= targetPpm) continue;
+
+    // High pH locks Iron; skip Ferrous Sulfate before the standard iron rate.
+    if (mineral === "iron" && input.pH > PH_RANGE.max) {
+      traceNotes.push(HIGH_PH_IRON_NOTE);
+      continue;
+    }
+
     const deficitPpm = targetPpm - reading;
     const deficitLbsPerAcre = deficitPpm * PPM_TO_LBS_PER_ACRE;
     const product = TRACE_PRODUCTS[mineral];
@@ -512,7 +529,13 @@ export function generateTraceRecommendations(
     });
   }
 
-  return traceAmendments.length > 0 ? { traceAmendments } : {};
+  const traces: Pick<
+    SoilBalanceResult,
+    "traceAmendments" | "traceDeferredMessage" | "traceNotes"
+  > = {};
+  if (traceAmendments.length > 0) traces.traceAmendments = traceAmendments;
+  if (traceNotes.length > 0) traces.traceNotes = traceNotes;
+  return traces;
 }
 
 // ---------------------------------------------------------------------------
@@ -821,9 +844,22 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings,
   };
 
+  const traces = generateTraceRecommendations(input, coreResult);
+  const warningsWithTraces = [...coreResult.warnings];
+  if (traces.traceNotes) {
+    for (const note of traces.traceNotes) {
+      warningsWithTraces.push({
+        code: "iron_high_ph",
+        severity: "warning",
+        message: note,
+      });
+    }
+  }
+
   return {
     ...coreResult,
-    ...generateTraceRecommendations(input, coreResult),
+    warnings: warningsWithTraces,
+    ...traces,
   };
 }
 

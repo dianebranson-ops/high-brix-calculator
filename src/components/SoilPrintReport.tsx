@@ -274,10 +274,14 @@ export function SoilPrintReport({
           <h2>Trace Amendments</h2>
           <p>{result.traceDeferredMessage}</p>
         </section>
-      ) : result.traceAmendments && result.traceAmendments.length > 0 ? (
+      ) : (result.traceAmendments && result.traceAmendments.length > 0) ||
+        (result.traceNotes && result.traceNotes.length > 0) ? (
         <section className="print-block">
           <h2>Trace Amendments</h2>
-          {result.traceAmendments.map((amendment) => (
+          {result.traceNotes?.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+          {result.traceAmendments?.map((amendment) => (
             <article key={amendment.mineral} className="print-amendment">
               <h3>{amendment.product}</h3>
               <p>{amendment.instruction}</p>

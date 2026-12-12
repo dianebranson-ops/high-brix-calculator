@@ -429,6 +429,63 @@ describe("optional trace minerals", () => {
       true,
     );
   });
+
+  it("warns on high pH and skips Iron Sulfate when Iron is 2.0 ppm at pH 7.5", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        pH: 7.5,
+        calcium: 4000,
+        phosphateP2o5: 400,
+        ergs: 400,
+        iron: 2.0,
+      }),
+    );
+
+    expect(result.traceDeferredMessage).toBeUndefined();
+    expect(
+      (result.traceAmendments ?? []).some(
+        (a) =>
+          a.mineral === "iron" ||
+          /Iron Sulfate|Ferrous Sulfate/i.test(a.product),
+      ),
+    ).toBe(false);
+    expect(
+      result.warnings.some((w) =>
+        w.message.includes("High pH locks up soil Iron"),
+      ),
+    ).toBe(true);
+    expect(result.traceNotes).toEqual([
+      "High pH locks up soil Iron. Do not apply Iron Sulfate to soil. Apply chelated Iron (Fe-EDDHA) as a foliar spray, or acidify the soil with elemental sulfur before applying Iron.",
+    ]);
+  });
+
+  it("returns the Ferrous Sulfate calculation when Iron is 2.0 ppm at pH 6.4", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        pH: 6.4,
+        calcium: 4000,
+        phosphateP2o5: 400,
+        ergs: 400,
+        iron: 2.0,
+      }),
+    );
+
+    expect(result.traceDeferredMessage).toBeUndefined();
+    const iron = result.traceAmendments?.find((a) => a.mineral === "iron");
+    expect(iron).toBeDefined();
+    expect(iron!.product).toMatch(/Ferrous Sulfate/);
+    // Iron floor 10 ppm; deficit 8 ppm → 16 lbs/acre Fe; / 0.20 = 80 lbs/acre
+    expect(iron!.productLbsPerAcre).toBe(80);
+    expect(iron!.instruction).toBe(
+      "Apply 80 lbs/acre of Ferrous Sulfate to supply 16 lbs/acre of Iron.",
+    );
+    expect(
+      result.warnings.some((w) =>
+        w.message.includes("High pH locks up soil Iron"),
+      ),
+    ).toBe(false);
+    expect(result.traceNotes).toBeUndefined();
+  });
 });
 
 describe("foliar pH condition", () => {
