@@ -5,6 +5,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { SoilPrintReport } from "@/components/SoilPrintReport";
 import {
+  DIY_EC_MIX_NOTE,
   fromDiy,
   type DiyEcUnit,
 } from "@/lib/diyAdapter";
@@ -112,6 +113,7 @@ export function SoilBalancer() {
 
   const [diyFields, setDiyFields] = useState(diyEmpty);
   const [diyEcUnit, setDiyEcUnit] = useState<DiyEcUnit>("uS/cm");
+  const [hasPocketEcPen, setHasPocketEcPen] = useState(false);
 
   const [cropType, setCropType] = useState<CropType>("row_crop");
   const [outputUnit, setOutputUnit] = useState<OutputUnit>("lbs_per_1000_sqft");
@@ -164,7 +166,7 @@ export function SoilBalancer() {
 
   function submitDiy() {
     const diyPh = parseNum(diyFields.diyPh);
-    const diyEc = num(diyFields.diyEc);
+    const diyEc = hasPocketEcPen ? parseNum(diyFields.diyEc) : null;
     const diyMagnesium = num(diyFields.diyMagnesium);
     const diyCalcium = num(diyFields.diyCalcium);
     const diyPhosphate = num(diyFields.diyPhosphate);
@@ -184,8 +186,12 @@ export function SoilBalancer() {
       setFormError("pH must be a number between 0 and 14.");
       return;
     }
-    if (!(diyEc >= 0) || !(diyMagnesium >= 0) || !(diyCalcium >= 0) || !(diyPhosphate >= 0) || !(diyPotash >= 0) || !(diyNitrate >= 0) || !(diyAmmonia >= 0)) {
-      setFormError("Nutrient and EC values must be zero or greater.");
+    if (hasPocketEcPen && (diyEc === null || !(diyEc >= 0))) {
+      setFormError("Enter a conductivity reading of zero or greater.");
+      return;
+    }
+    if (!(diyMagnesium >= 0) || !(diyCalcium >= 0) || !(diyPhosphate >= 0) || !(diyPotash >= 0) || !(diyNitrate >= 0) || !(diyAmmonia >= 0)) {
+      setFormError("Nutrient values must be zero or greater.");
       return;
     }
 
@@ -405,8 +411,8 @@ export function SoilBalancer() {
                 1:5 soil-to-distilled-water slurry with a pH meter or strips.
               </p>
               <p>
-                <strong className="text-[var(--ink)]">EC:</strong> Read the
-                same slurry with an EC meter.
+                <strong className="text-[var(--ink)]">EC:</strong> Optional. Check
+                &quot;I have a pocket EC pen&quot; if you can measure conductivity.
               </p>
               <p>
                 <strong className="text-[var(--ink)]">Nutrients:</strong> Use
@@ -430,48 +436,71 @@ export function SoilBalancer() {
                 />
               </label>
 
-              <div className="col-span-2 sm:col-span-2">
-                <span className="label" id="diy-ec-label">
-                  EC (conductivity)
-                </span>
-                {/*
-                  Wrap the unit select: unlayered .field { width:100% } beats
-                  Tailwind w-* utilities, which previously made the select fill
-                  the row and squeezed the EC value input to ~30px.
-                */}
-                <div className="flex min-w-0 items-stretch gap-2">
+              <div className="col-span-2 sm:col-span-2 space-y-2">
+                <label className="flex items-center gap-2 text-sm">
                   <input
-                    className="field min-w-0 flex-1"
-                    inputMode="decimal"
-                    value={diyFields.diyEc}
-                    onChange={(e) =>
-                      setDiyFields((prev) => ({
-                        ...prev,
-                        diyEc: e.target.value,
-                      }))
-                    }
-                    required
-                    placeholder="400"
-                    aria-labelledby="diy-ec-label"
+                    type="checkbox"
+                    checked={hasPocketEcPen}
+                    onChange={(e) => setHasPocketEcPen(e.target.checked)}
                   />
-                  <div className="w-[7.5rem] shrink-0">
-                    <select
-                      className="field"
-                      value={diyEcUnit}
-                      onChange={(e) =>
-                        setDiyEcUnit(e.target.value as DiyEcUnit)
-                      }
-                      aria-label="EC unit"
-                    >
-                      <option value="uS/cm">µS/cm</option>
-                      <option value="mS/cm">mS/cm</option>
-                    </select>
-                  </div>
-                </div>
-                <span className="mt-1 block text-xs text-[var(--ink-muted)]">
-                  Default µS/cm. Converted to ERGS micromhos for the engine (1
-                  µmho/cm = 1 µS/cm).
-                </span>
+                  <span>I have a pocket EC pen</span>
+                </label>
+
+                {hasPocketEcPen ? (
+                  <>
+                    <p className="text-sm text-[var(--ink-muted)]">
+                      {DIY_EC_MIX_NOTE}
+                    </p>
+                    <span className="label" id="diy-ec-label">
+                      EC (conductivity)
+                    </span>
+                    {/*
+                      Wrap the unit select: unlayered .field { width:100% } beats
+                      Tailwind w-* utilities, which previously made the select fill
+                      the row and squeezed the EC value input to ~30px.
+                    */}
+                    <div className="flex min-w-0 items-stretch gap-2">
+                      <input
+                        className="field min-w-0 flex-1"
+                        inputMode="decimal"
+                        value={diyFields.diyEc}
+                        onChange={(e) =>
+                          setDiyFields((prev) => ({
+                            ...prev,
+                            diyEc: e.target.value,
+                          }))
+                        }
+                        required
+                        placeholder="400"
+                        aria-labelledby="diy-ec-label"
+                      />
+                      <div className="w-[7.5rem] shrink-0">
+                        <select
+                          className="field"
+                          value={diyEcUnit}
+                          onChange={(e) =>
+                            setDiyEcUnit(e.target.value as DiyEcUnit)
+                          }
+                          aria-label="EC unit"
+                        >
+                          <option value="uS/cm">µS/cm</option>
+                          <option value="mS/cm">mS/cm</option>
+                          <option value="tds_ppm">TDS ppm</option>
+                        </select>
+                      </div>
+                    </div>
+                    <span className="mt-1 block text-xs text-[var(--ink-muted)]">
+                      Converted to ERGS micromhos for the engine (1 µmho/cm = 1
+                      µS/cm; TDS ppm uses the 500 scale).
+                    </span>
+                  </>
+                ) : (
+                  <p className="text-sm text-[var(--ink-muted)]">
+                    ERGS will be recorded as Not Measured. Soluble fertilizer
+                    rates are reduced by 50% until you have a conductivity
+                    reading.
+                  </p>
+                )}
               </div>
 
               {(
@@ -595,10 +624,14 @@ export function SoilBalancer() {
                     ? "chip-ok"
                     : result.ergsZone === "salt_toxicity"
                       ? "chip-alert"
-                      : "chip-warn"
+                      : result.ergsZone === "not_measured"
+                        ? ""
+                        : "chip-warn"
                 }`}
               >
-                ERGS · {result.ergsZone.replace(/_/g, " ")}
+                {result.ergsZone === "not_measured"
+                  ? "Not Measured"
+                  : `ERGS · ${result.ergsZone.replace(/_/g, " ")}`}
               </span>
             </div>
             <p className="text-sm text-[var(--ink-muted)]">{result.ergsMessage}</p>

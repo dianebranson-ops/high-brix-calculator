@@ -5,11 +5,22 @@
 
 import type { CropType, SoilTestInput } from "@/lib/soilCalculator";
 
-export type DiyEcUnit = "uS/cm" | "mS/cm";
+export type DiyEcUnit = "uS/cm" | "mS/cm" | "tds_ppm";
+
+/** Exact grower note shown when a pocket EC/TDS pen is used. */
+export const DIY_EC_MIX_NOTE =
+  "Mix 1 part dry soil + 2 parts distilled water, settle 15 min, and test the clear liquid.";
+
+/**
+ * US/NaCl 500-scale TDS pens: 1000 µS/cm displays as 500 ppm,
+ * so ERGS µmhos = TDS ppm × 2.
+ */
+export const TDS_PPM_TO_US_CM = 2;
 
 export interface DiyFormValues {
   diyPh: number;
-  diyEc: number;
+  /** Null when the grower has no pocket EC pen. */
+  diyEc: number | null;
   diyEcUnit: DiyEcUnit;
   diyMagnesium: number;
   diyCalcium: number;
@@ -28,13 +39,15 @@ export interface DiyFormValues {
  * Convert kit EC into the conductivity value the engine consumes as ERGS.
  * Engine ERGS is micromhos consumed raw.
  * Numerically 1 µmho/cm = 1 µS/cm, so µS/cm passes through unchanged;
- * mS/cm is scaled ×1000 into the same micromho/µS scale.
+ * mS/cm is scaled ×1000 into the same micromho/µS scale;
+ * TDS ppm on the 500 scale is scaled ×2 into µS/cm.
  */
 export function normalizeEcToRbtiConductivity(
   ec: number,
   unit: DiyEcUnit,
 ): number {
   if (unit === "mS/cm") return ec * 1000;
+  if (unit === "tds_ppm") return ec * TDS_PPM_TO_US_CM;
   return ec;
 }
 
@@ -56,7 +69,10 @@ export function fromDiy(form: DiyFormValues): SoilTestInput {
     potashK2o: form.diyPotash,
     nitrateNo3: form.diyNitrate,
     ammoniumNh4: form.diyAmmonia,
-    ergs: normalizeEcToRbtiConductivity(form.diyEc, form.diyEcUnit),
+    ergs:
+      form.diyEc === null
+        ? null
+        : normalizeEcToRbtiConductivity(form.diyEc, form.diyEcUnit),
     copper: form.copper,
     iron: form.iron,
     manganese: form.manganese,

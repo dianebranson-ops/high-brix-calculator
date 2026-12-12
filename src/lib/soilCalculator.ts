@@ -23,7 +23,8 @@ export type ErgsZone =
   | "low_energy"
   | "optimal"
   | "elevated"
-  | "salt_toxicity";
+  | "salt_toxicity"
+  | "not_measured";
 
 export type BrixTier = "poor" | "average" | "good" | "excellent";
 
@@ -61,8 +62,8 @@ export interface SoilTestInput {
   potashK2o: number;
   nitrateNo3: number;
   ammoniumNh4: number;
-  /** Electrical conductivity in micromhos (ERGS) */
-  ergs: number;
+  /** Electrical conductivity in micromhos (ERGS). Null when not measured. */
+  ergs: number | null;
   purities?: Partial<AmendmentPurities>;
   /** Ideal Ca target override; default 4000 lbs/acre */
   calciumTarget?: number;
@@ -220,6 +221,18 @@ export const AMMONIUM_SULFATE_APPLICATION_CAP = 100;
 export const LIME_GYPSUM_SEASON_CAP = 2000;
 /** ERGS at or above this value lock out all soluble/mineral amendments. */
 export const ERGS_LOCKOUT = 1000;
+/** Conservative cut applied to soluble fertilizer rates when ERGS is not measured. */
+export const UNMEASURED_ERGS_SOLUBLE_FACTOR = 0.5;
+export const ERGS_NOT_MEASURED_MESSAGE = "Not Measured";
+/**
+ * Soluble fertilizers whose rates are halved when ERGS is not measured.
+ * Lime, gypsum, and soft rock phosphate stay at the full mineral rate.
+ */
+export const SOLUBLE_FERTILIZER_PRODUCTS = [
+  "Potassium Sulfate (0-0-50)",
+  "Ammonium Sulfate",
+  "Calcium Nitrate",
+] as const;
 export const PPM_TO_LBS_PER_ACRE = 2;
 export const LBS_ACRE_TO_1000_SQFT = 43.56;
 export const INSECT_IMMUNITY_BRIX = 12;
@@ -404,6 +417,10 @@ export function convertAmendmentWeights(
 // ERGS / targets / ratios
 // ---------------------------------------------------------------------------
 
+export function isErgsMeasured(ergs: number | null | undefined): ergs is number {
+  return ergs !== null && ergs !== undefined && Number.isFinite(ergs);
+}
+
 export function classifyErgs(ergs: number): { zone: ErgsZone; message: string } {
   if (ergs < 200) {
     return {
@@ -430,6 +447,29 @@ export function classifyErgs(ergs: number): { zone: ErgsZone; message: string } 
     message:
       "Salt / Fertilizer Toxicity Alert — Stop all soluble mineral/fertilizer applications immediately; flush with irrigation, humates, and microbial cover.",
   };
+}
+
+/** Null / missing ERGS is unmeasured — never coerced to 0 / low energy. */
+export function classifyErgsReading(
+  ergs: number | null | undefined,
+): { zone: ErgsZone; message: string } {
+  if (!isErgsMeasured(ergs)) {
+    return { zone: "not_measured", message: ERGS_NOT_MEASURED_MESSAGE };
+  }
+  return classifyErgs(ergs);
+}
+
+export function ergsTriggersLockout(ergs: number | null | undefined): boolean {
+  return isErgsMeasured(ergs) && ergs >= ERGS_LOCKOUT;
+}
+
+function solubleRateFactor(ergs: number | null | undefined): number {
+  return isErgsMeasured(ergs) ? 1 : UNMEASURED_ERGS_SOLUBLE_FACTOR;
+}
+
+function unmeasuredSolubleReason(reason: string, ergs: number | null): string {
+  if (isErgsMeasured(ergs)) return reason;
+  return `${reason} Rate reduced 50% because ERGS was not measured.`;
 }
 
 export function potashTarget(cropType: CropType): number {
@@ -492,7 +532,9 @@ export function generateTraceRecommendations(
     phosphateP2o5,
   );
   const macrosReady =
-    calciumDeficit <= 500 && phosphateDeficit <= 100 && input.ergs < ERGS_LOCKOUT;
+    calciumDeficit <= 500 &&
+    phosphateDeficit <= 100 &&
+    !ergsTriggersLockout(input.ergs);
 
   if (!macrosReady) {
     return { traceDeferredMessage: TRACE_DEFERRED_MESSAGE };
@@ -516,8 +558,9 @@ export function generateTraceRecommendations(
     const deficitLbsPerAcre = deficitPpm * PPM_TO_LBS_PER_ACRE;
     const product = TRACE_PRODUCTS[mineral];
     const productLbsPerAcre = deficitLbsPerAcre / TRACE_PRODUCT_FRACTIONS[mineral];
-    const displayProductLbs = round1(productLbsPerAcre);
-    const displayElementLbs = round1(deficitLbsPerAcre);
+    const solubleFactor = solubleRateFactor(input.ergs);
+    const displayProductLbs = round1(productLbsPerAcre * solubleFactor);
+    const displayElementLbs = round1(deficitLbsPerAcre * solubleFactor);
     const elementName = TRACE_ELEMENT_NAMES[mineral];
     traceAmendments.push({
       mineral,
@@ -615,7 +658,7 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     });
   }
 
-  const ergs = classifyErgs(input.ergs);
+  const ergs = classifyErgsReading(input.ergs);
   if (ergs.zone === "salt_toxicity") {
     warnings.push({
       code: "ergs_salt_toxicity",
@@ -633,6 +676,13 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
       code: "ergs_low",
       severity: "warning",
       message: ergs.message,
+    });
+  } else if (ergs.zone === "not_measured") {
+    warnings.push({
+      code: "ergs_not_measured",
+      severity: "info",
+      message:
+        "ERGS not measured. Soluble fertilizer rates are reduced by 50%.",
     });
   }
 
@@ -652,7 +702,7 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
 
   // Soft rock phosphate first so Ca credit reduces lime/gypsum
   const amendments: AmendmentRecommendation[] = [];
-  const haltSoluble = input.ergs >= ERGS_LOCKOUT;
+  const haltSoluble = ergsTriggersLockout(input.ergs);
 
   let softRockLbs = 0;
   if (phosphateDeficit > 0 && !haltSoluble) {
@@ -725,13 +775,18 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
   }
 
   if (potashDeficit > 0 && !haltSoluble) {
-    const kSulfateLbs = potashDeficit / purities.potassiumSulfateK2o;
+    const kSulfateLbs =
+      (potashDeficit / purities.potassiumSulfateK2o) *
+      solubleRateFactor(input.ergs);
     amendments.push({
       product: "Potassium Sulfate (0-0-50)",
       lbsPerAcre: round1(kSulfateLbs),
       thisSeasonLbsPerAcre: round1(kSulfateLbs),
       followUpLbsPerAcre: 0,
-      reason: `Supply ${round1(potashDeficit)} lbs/acre K₂O toward ${input.cropType === "forage" ? "4:1 forage" : "2:1 row crop"} P:K target. Never use muriate of potash.`,
+      reason: unmeasuredSolubleReason(
+        `Supply ${round1(potashDeficit)} lbs/acre K₂O toward ${input.cropType === "forage" ? "4:1 forage" : "2:1 row crop"} P:K target. Never use muriate of potash.`,
+        input.ergs,
+      ),
     });
   } else if (potashDeficit > 0 && haltSoluble) {
     warnings.push({
@@ -743,17 +798,23 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
   }
 
   if (ammoniumDeficit > 0 && !haltSoluble) {
+    const solubleFactor = solubleRateFactor(input.ergs);
     if (input.pH < PH_AMMONIUM_SULFATE_MIN) {
-      const calciumNitrateLbs = ammoniumDeficit / CALCIUM_NITRATE_N;
+      const calciumNitrateLbs =
+        (ammoniumDeficit / CALCIUM_NITRATE_N) * solubleFactor;
       amendments.push({
         product: "Calcium Nitrate",
         lbsPerAcre: round1(calciumNitrateLbs),
         thisSeasonLbsPerAcre: round1(calciumNitrateLbs),
         followUpLbsPerAcre: 0,
-        reason: `pH ${input.pH} < ${PH_AMMONIUM_SULFATE_MIN}: do not apply acidifying ammonium sulfate. Supply ${round1(ammoniumDeficit)} lbs/acre NH₄ deficit with calcium nitrate (≈${CALCIUM_NITRATE_N * 100}% N).`,
+        reason: unmeasuredSolubleReason(
+          `pH ${input.pH} < ${PH_AMMONIUM_SULFATE_MIN}: do not apply acidifying ammonium sulfate. Supply ${round1(ammoniumDeficit)} lbs/acre NH₄ deficit with calcium nitrate (≈${CALCIUM_NITRATE_N * 100}% N).`,
+          input.ergs,
+        ),
       });
     } else {
-      const ammoniumSulfateLbs = ammoniumDeficit / AMMONIUM_SULFATE_N;
+      const ammoniumSulfateLbs =
+        (ammoniumDeficit / AMMONIUM_SULFATE_N) * solubleFactor;
       const split = splitSeasonCap(
         ammoniumSulfateLbs,
         AMMONIUM_SULFATE_APPLICATION_CAP,
@@ -763,7 +824,10 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
         lbsPerAcre: round1(ammoniumSulfateLbs),
         thisSeasonLbsPerAcre: round1(split.thisSeason),
         followUpLbsPerAcre: round1(split.followUp),
-        reason: `Supply ${round1(ammoniumDeficit)} lbs/acre NH₄ deficit with ammonium sulfate (≈${Math.round(AMMONIUM_SULFATE_N * 100)}% N). Cap ${AMMONIUM_SULFATE_APPLICATION_CAP} lbs/acre per application.`,
+        reason: unmeasuredSolubleReason(
+          `Supply ${round1(ammoniumDeficit)} lbs/acre NH₄ deficit with ammonium sulfate (≈${Math.round(AMMONIUM_SULFATE_N * 100)}% N). Cap ${AMMONIUM_SULFATE_APPLICATION_CAP} lbs/acre per application.`,
+          input.ergs,
+        ),
       });
       if (ammoniumSulfateLbs > AMMONIUM_SULFATE_APPLICATION_CAP) {
         warnings.push({

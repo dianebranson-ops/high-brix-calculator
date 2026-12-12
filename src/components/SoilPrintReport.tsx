@@ -35,6 +35,10 @@ function formatNumber(value: number): string {
   return String(value);
 }
 
+function formatErgs(value: number | null): string {
+  return value === null ? "Not Measured" : formatNumber(value);
+}
+
 function formatAmount(value: number): string {
   return value.toFixed(1);
 }
@@ -59,7 +63,11 @@ export function SoilPrintReport({
     ["Potash K2O", formatNumber(input.potashK2o), nutrientUnit],
     ["Nitrate NO3", formatNumber(input.nitrateNo3), nutrientUnit],
     ["Ammonium NH4", formatNumber(input.ammoniumNh4), nutrientUnit],
-    ["ERGS", formatNumber(input.ergs), "µmhos"],
+    [
+      "ERGS",
+      formatErgs(input.ergs),
+      input.ergs === null ? "" : "µmhos",
+    ],
   ];
 
   const converted: ReadonlyArray<readonly [string, number]> = [
@@ -155,7 +163,9 @@ export function SoilPrintReport({
       <section className="print-block">
         <h2>Energy and ratios</h2>
         <p>
-          ERGS zone: {result.ergsZone.replace(/_/g, " ")}. {result.ergsMessage}
+          {result.ergsZone === "not_measured"
+            ? result.ergsMessage
+            : `ERGS zone: ${result.ergsZone.replace(/_/g, " ")}. ${result.ergsMessage}`}
         </p>
         <table>
           <tbody>
