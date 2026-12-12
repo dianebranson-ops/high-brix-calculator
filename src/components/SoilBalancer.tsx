@@ -16,6 +16,9 @@ import {
   calculateSoilBalance,
   convertAmendmentWeights,
   fromLbsPerAcre,
+  simulateAmendments,
+  type AmendmentRecommendation,
+  type AppliedAmendmentsLbsPerAcre,
   type CropType,
   type ExtractionMethod,
   type InputUnit,
@@ -105,6 +108,132 @@ function TraceMineralsSection({
 
 function inRange(n: number, min: number, max: number): boolean {
   return Number.isFinite(n) && n >= min && n <= max;
+}
+
+type WhatIfAmendmentKey = keyof AppliedAmendmentsLbsPerAcre;
+
+interface WhatIfSlider {
+  key: WhatIfAmendmentKey;
+  product: string;
+  recommendedLbsPerAcre: number;
+}
+
+function whatIfKeyForProduct(product: string): WhatIfAmendmentKey | null {
+  if (product.includes("Calcitic Lime")) return "calciticLime";
+  if (product.includes("Gypsum")) return "gypsum";
+  if (product.includes("Soft Rock Phosphate")) return "softRockPhosphate";
+  if (product.includes("Potassium Sulfate")) return "potassiumSulfate";
+  return null;
+}
+
+function whatIfSlidersFromAmendments(
+  amendments: AmendmentRecommendation[],
+): WhatIfSlider[] {
+  const sliders: WhatIfSlider[] = [];
+  for (const amendment of amendments) {
+    const key = whatIfKeyForProduct(amendment.product);
+    if (!key) continue;
+    if (amendment.thisSeasonLbsPerAcre <= 0) continue;
+    sliders.push({
+      key,
+      product: amendment.product,
+      recommendedLbsPerAcre: amendment.thisSeasonLbsPerAcre,
+    });
+  }
+  return sliders;
+}
+
+function formatWhatIfAmount(lbsPerAcre: number, unit: OutputUnit): string {
+  const displayValue = fromLbsPerAcre(lbsPerAcre, unit);
+  const formattedDisplay = displayValue.toLocaleString("en-US", {
+    maximumFractionDigits: 1,
+  });
+  if (unit === "lbs_per_1000_sqft") {
+    const acreAmount = lbsPerAcre.toLocaleString("en-US", {
+      maximumFractionDigits: 1,
+    });
+    return `${formattedDisplay} lbs/1,000 sq ft (${acreAmount} lbs/acre)`;
+  }
+  return `${formattedDisplay} lbs/acre`;
+}
+
+function WhatIfSimulator({
+  baseInputs,
+  amendments,
+  outputUnit,
+}: {
+  baseInputs: SoilTestInput;
+  amendments: AmendmentRecommendation[];
+  outputUnit: OutputUnit;
+}) {
+  const sliders = whatIfSlidersFromAmendments(amendments);
+  const [appliedLbs, setAppliedLbs] = useState<AppliedAmendmentsLbsPerAcre>({});
+
+  const projected = simulateAmendments(baseInputs, appliedLbs);
+
+  return (
+    <details className="panel p-4 sm:p-5">
+      <summary className="cursor-pointer list-none display text-xl [&::-webkit-details-marker]:hidden">
+        What-If Simulator
+      </summary>
+      <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="space-y-4">
+          {sliders.length === 0 ? (
+            <p className="text-sm text-[var(--ink-muted)]">
+              No calcitic lime, gypsum, soft rock phosphate, or potassium
+              sulfate is recommended for this reading.
+            </p>
+          ) : (
+            sliders.map((slider) => {
+              const maxLbs = slider.recommendedLbsPerAcre * 1.5;
+              const currentLbs = appliedLbs[slider.key] ?? 0;
+              const step = maxLbs >= 10 ? 1 : 0.1;
+              return (
+                <label key={slider.key} className="block">
+                  <span className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="label mb-0">{slider.product}</span>
+                    <span className="text-sm font-semibold text-[var(--ink)]">
+                      {formatWhatIfAmount(currentLbs, outputUnit)}
+                    </span>
+                  </span>
+                  <input
+                    className="mt-2 w-full accent-[var(--brand)]"
+                    type="range"
+                    min={0}
+                    max={maxLbs}
+                    step={step}
+                    value={currentLbs}
+                    aria-valuetext={formatWhatIfAmount(currentLbs, outputUnit)}
+                    onChange={(e) => {
+                      const next = Number(e.target.value);
+                      setAppliedLbs((prev) => ({
+                        ...prev,
+                        [slider.key]: Number.isFinite(next) ? next : 0,
+                      }));
+                    }}
+                  />
+                </label>
+              );
+            })
+          )}
+        </div>
+        <dl className="grid min-w-[10rem] grid-cols-2 gap-3 rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.04)] p-3 text-sm md:grid-cols-1">
+          <div>
+            <dt className="text-[var(--ink-muted)]">Projected Ca:Mg</dt>
+            <dd className="text-lg font-semibold">
+              {projected.caToMg ?? "—"}:1
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[var(--ink-muted)]">Projected P:K</dt>
+            <dd className="text-lg font-semibold">
+              {projected.pToK ?? "—"}:1
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </details>
+  );
 }
 
 export function SoilBalancer() {
@@ -833,6 +962,13 @@ export function SoilBalancer() {
               </ul>
             )}
           </div>
+
+          <WhatIfSimulator
+            key={`${submittedMode}-${engineInput.extraction}-${engineInput.unit}-${engineInput.pH}-${engineInput.calcium}-${engineInput.magnesium}-${engineInput.phosphateP2o5}-${engineInput.potashK2o}-${engineInput.ergs}-${result.amendments.map((a) => `${a.product}:${a.thisSeasonLbsPerAcre}`).join("|")}`}
+            baseInputs={engineInput}
+            amendments={result.amendments}
+            outputUnit={outputUnit}
+          />
 
           {(result.traceAmendments && result.traceAmendments.length > 0) ||
           result.traceDeferredMessage ||
