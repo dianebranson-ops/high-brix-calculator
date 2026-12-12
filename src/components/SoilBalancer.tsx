@@ -341,12 +341,14 @@ function WhatIfSimulator({
               return (
                 <label key={slider.key} className="block">
                   {/*
-                    Reserve two lines so amount-digit changes and wrapping
-                    cannot shove the slider under the pointer.
+                    Stack the product and amount, and give the amount the full
+                    row width. The dual-unit lbs/1,000 sq ft label grows and
+                    shrinks with each digit; a wrapping flex row then flips
+                    between one and two lines and moves the slider.
                   */}
-                  <span className="flex min-h-[2.75rem] flex-wrap items-start justify-between gap-x-2 gap-y-0.5">
-                    <span className="label mb-0">{slider.product}</span>
-                    <span className="block min-h-5 min-w-[12rem] max-w-full text-right text-sm font-semibold tabular-nums text-[var(--ink)]">
+                  <span className="flex h-[2.75rem] flex-col justify-between">
+                    <span className="label mb-0 truncate">{slider.product}</span>
+                    <span className="block h-5 w-full whitespace-nowrap text-right text-sm font-semibold tabular-nums text-[var(--ink)]">
                       {formatWhatIfAmount(currentLbs, outputUnit)}
                     </span>
                   </span>
