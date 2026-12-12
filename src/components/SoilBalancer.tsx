@@ -7,6 +7,8 @@ import { SoilPrintReport } from "@/components/SoilPrintReport";
 import {
   DIY_EC_MIX_NOTE,
   DIY_SOIL_TYPE_NOTE,
+  convertLbsPerAcreToDiyNutrient,
+  formatDiyNutrientFieldValue,
   fromDiy,
   type DiyEcUnit,
   type DiyErgsSource,
@@ -108,6 +110,131 @@ function TraceMineralsSection({
 
 function inRange(n: number, min: number, max: number): boolean {
   return Number.isFinite(n) && n >= min && n <= max;
+}
+
+const DIY_WATER_QUALITY_NOTE =
+  "⚠️ Water Quality: Always use distilled or deionized water for your LaMotte tests. Tap or well water contains minerals that will skew your Calcium and ERGS readings.";
+
+const DIY_CHIP_BASE =
+  "px-2 py-1 rounded text-xs font-medium cursor-pointer hover:opacity-80";
+
+interface DiyQuickPickChip {
+  value: number;
+  className: string;
+  label: string;
+}
+
+const DIY_PH_CHIPS: readonly DiyQuickPickChip[] = [
+  { value: 5.0, className: "bg-emerald-100 text-emerald-900", label: "5.0" },
+  { value: 5.5, className: "bg-emerald-100 text-emerald-900", label: "5.5" },
+  { value: 6.0, className: "bg-emerald-200 text-emerald-900", label: "6.0" },
+  { value: 6.5, className: "bg-emerald-200 text-emerald-900", label: "6.5" },
+  { value: 7.0, className: "bg-emerald-300 text-emerald-900", label: "7.0" },
+  { value: 7.5, className: "bg-emerald-300 text-emerald-900", label: "7.5" },
+];
+
+const DIY_NITRATE_CHIPS: readonly DiyQuickPickChip[] = [
+  { value: 10, className: "bg-pink-100 text-pink-900", label: "10" },
+  { value: 20, className: "bg-pink-200 text-pink-900", label: "20" },
+  { value: 40, className: "bg-pink-300 text-rose-900", label: "40" },
+  { value: 60, className: "bg-rose-200 text-red-800", label: "60" },
+  { value: 100, className: "bg-red-200 text-red-900", label: "100" },
+  { value: 150, className: "bg-red-300 text-red-900", label: "150" },
+];
+
+const DIY_PHOSPHATE_CHIPS: readonly DiyQuickPickChip[] = [
+  { value: 10, className: "bg-blue-100 text-blue-900", label: "10" },
+  { value: 20, className: "bg-blue-100 text-blue-900", label: "20" },
+  { value: 40, className: "bg-blue-200 text-blue-900", label: "40" },
+  { value: 60, className: "bg-blue-200 text-blue-900", label: "60" },
+  { value: 100, className: "bg-blue-300 text-blue-900", label: "100" },
+  { value: 150, className: "bg-blue-300 text-blue-900", label: "150" },
+];
+
+const DIY_POTASH_CHIPS: readonly DiyQuickPickChip[] = [
+  { value: 50, className: "bg-orange-100 text-orange-900", label: "50" },
+  { value: 100, className: "bg-orange-100 text-orange-900", label: "100" },
+  { value: 150, className: "bg-orange-200 text-orange-900", label: "150" },
+  { value: 200, className: "bg-orange-200 text-orange-900", label: "200" },
+  { value: 300, className: "bg-orange-300 text-orange-900", label: "300" },
+];
+
+const DIY_CALCIUM_CHIPS: readonly DiyQuickPickChip[] = [
+  { value: 500, className: "bg-gray-100 text-gray-900", label: "500" },
+  { value: 1000, className: "bg-gray-100 text-gray-900", label: "1000" },
+  { value: 1500, className: "bg-gray-200 text-gray-900", label: "1500" },
+  { value: 2000, className: "bg-gray-200 text-gray-900", label: "2000" },
+  { value: 3000, className: "bg-gray-300 text-gray-900", label: "3000" },
+  { value: 4000, className: "bg-gray-300 text-gray-900", label: "4000" },
+];
+
+const DIY_MAGNESIUM_CHIPS: readonly DiyQuickPickChip[] = [
+  { value: 50, className: "bg-gray-100 text-gray-900", label: "50" },
+  { value: 100, className: "bg-gray-200 text-gray-900", label: "100" },
+  { value: 200, className: "bg-gray-200 text-gray-900", label: "200" },
+  { value: 300, className: "bg-gray-300 text-gray-900", label: "300" },
+  { value: 400, className: "bg-gray-300 text-gray-900", label: "400" },
+];
+
+const DIY_AMMONIUM_CHIPS: readonly DiyQuickPickChip[] = [
+  { value: 10, className: "bg-amber-100 text-amber-950", label: "10" },
+  { value: 20, className: "bg-amber-100 text-amber-950", label: "20" },
+  { value: 40, className: "bg-amber-200 text-amber-950", label: "40" },
+  { value: 60, className: "bg-amber-200 text-amber-950", label: "60" },
+  { value: 100, className: "bg-amber-300 text-amber-950", label: "100" },
+  { value: 150, className: "bg-amber-300 text-amber-950", label: "150" },
+];
+
+type DiyNutrientFieldKey =
+  | "diyCalcium"
+  | "diyMagnesium"
+  | "diyPhosphate"
+  | "diyPotash"
+  | "diyNitrate"
+  | "diyAmmonia";
+
+const DIY_NUTRIENT_CHIPS: Record<
+  DiyNutrientFieldKey,
+  readonly DiyQuickPickChip[]
+> = {
+  diyCalcium: DIY_CALCIUM_CHIPS,
+  diyMagnesium: DIY_MAGNESIUM_CHIPS,
+  diyPhosphate: DIY_PHOSPHATE_CHIPS,
+  diyPotash: DIY_POTASH_CHIPS,
+  diyNitrate: DIY_NITRATE_CHIPS,
+  diyAmmonia: DIY_AMMONIUM_CHIPS,
+};
+
+function DiyQuickPickChips({
+  chips,
+  ariaPrefix,
+  ariaUnit,
+  onPick,
+}: {
+  chips: readonly DiyQuickPickChip[];
+  ariaPrefix: string;
+  ariaUnit?: string;
+  onPick: (value: number) => void;
+}) {
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1">
+      {chips.map((chip) => (
+        <button
+          key={chip.value}
+          type="button"
+          className={`${DIY_CHIP_BASE} ${chip.className}`}
+          aria-label={
+            ariaUnit
+              ? `${ariaPrefix} ${chip.label} ${ariaUnit}`
+              : `${ariaPrefix} ${chip.label}`
+          }
+          onClick={() => onPick(chip.value)}
+        >
+          {chip.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 type WhatIfAmendmentKey = keyof AppliedAmendmentsLbsPerAcre;
@@ -407,6 +534,25 @@ export function SoilBalancer() {
     setReportGeneratedAt("");
   }
 
+  function fillDiyPhChip(value: number) {
+    setDiyFields((prev) => ({ ...prev, diyPh: value.toFixed(1) }));
+  }
+
+  function fillDiyNutrientChip(key: DiyNutrientFieldKey, lbsPerAcre: number) {
+    const fieldValue = convertLbsPerAcreToDiyNutrient(
+      lbsPerAcre,
+      diyNutrientUnit,
+      diySoilType,
+    );
+    const formatted = formatDiyNutrientFieldValue(
+      fieldValue,
+      diyNutrientUnit,
+      diySoilType,
+      lbsPerAcre,
+    );
+    setDiyFields((prev) => ({ ...prev, [key]: formatted }));
+  }
+
   return (
     <div className="space-y-5">
       <form
@@ -439,6 +585,15 @@ export function SoilBalancer() {
             DIY kit (LaMotte)
           </button>
         </div>
+
+        {mode === "diy" ? (
+          <p
+            className="rounded-xl border border-[var(--warn)] bg-[rgba(196,154,42,0.12)] p-3 text-sm text-[var(--ink)]"
+            role="note"
+          >
+            {DIY_WATER_QUALITY_NOTE}
+          </p>
+        ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label>
@@ -634,19 +789,29 @@ export function SoilBalancer() {
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <label>
-                <span className="label">pH</span>
-                <input
-                  className="field"
-                  inputMode="decimal"
-                  value={diyFields.diyPh}
-                  onChange={(e) =>
-                    setDiyFields((prev) => ({ ...prev, diyPh: e.target.value }))
-                  }
-                  required
-                  placeholder="6.2"
+              <div>
+                <label>
+                  <span className="label">pH</span>
+                  <input
+                    className="field"
+                    inputMode="decimal"
+                    value={diyFields.diyPh}
+                    onChange={(e) =>
+                      setDiyFields((prev) => ({
+                        ...prev,
+                        diyPh: e.target.value,
+                      }))
+                    }
+                    required
+                    placeholder="6.2"
+                  />
+                </label>
+                <DiyQuickPickChips
+                  chips={DIY_PH_CHIPS}
+                  ariaPrefix="Set pH to"
+                  onPick={fillDiyPhChip}
                 />
-              </label>
+              </div>
 
               <div className="col-span-2 sm:col-span-2 space-y-2">
                 <label>
@@ -765,22 +930,30 @@ export function SoilBalancer() {
                   diyNutrientUnit === "ppm" ? "ppm" : "lbs/acre";
                 const label = `${nutrient} (${unitSuffix})`;
                 return (
-                  <label key={key}>
-                    <span className="label">{label}</span>
-                    <input
-                      className="field"
-                      inputMode="decimal"
-                      value={diyFields[key]}
-                      onChange={(e) =>
-                        setDiyFields((prev) => ({
-                          ...prev,
-                          [key]: e.target.value,
-                        }))
-                      }
-                      required={required}
-                      placeholder="0"
+                  <div key={key}>
+                    <label>
+                      <span className="label">{label}</span>
+                      <input
+                        className="field"
+                        inputMode="decimal"
+                        value={diyFields[key]}
+                        onChange={(e) =>
+                          setDiyFields((prev) => ({
+                            ...prev,
+                            [key]: e.target.value,
+                          }))
+                        }
+                        required={required}
+                        placeholder="0"
+                      />
+                    </label>
+                    <DiyQuickPickChips
+                      chips={DIY_NUTRIENT_CHIPS[key]}
+                      ariaPrefix={`Set ${nutrient} to`}
+                      ariaUnit="lbs/acre"
+                      onPick={(value) => fillDiyNutrientChip(key, value)}
                     />
-                  </label>
+                  </div>
                 );
               })}
             </div>
