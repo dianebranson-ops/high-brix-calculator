@@ -65,11 +65,13 @@ describe("Brix gate", () => {
     expect(buildFoliarProgram(base({ brix: null }))).toBeNull();
   });
 
-  it("forces a root drench for vegetative corrective and the seedling toggle", () => {
+  it("keeps vegetative corrective as a foliar spray unless the seedling toggle is on", () => {
     const vegetative = buildFoliarProgram(
       base({ brix: 5, growthStage: "vegetative" }),
     );
-    expect(vegetative?.method).toBe("root_drench");
+    expect(vegetative?.kind).toBe("corrective");
+    expect(vegetative?.method).toBe("foliar_spray");
+    expect(vegetative?.methodBadge).toBe("FOLIAR SPRAY");
 
     const seedling = buildFoliarProgram(
       base({
@@ -79,6 +81,17 @@ describe("Brix gate", () => {
       }),
     );
     expect(seedling?.method).toBe("root_drench");
+    expect(seedling?.methodBadge).toBe("ROOT DRENCH");
+
+    const preBloom = buildFoliarProgram(
+      base({ brix: 5, growthStage: "pre_bloom" }),
+    );
+    expect(preBloom?.method).toBe("foliar_spray");
+
+    const fruiting = buildFoliarProgram(
+      base({ brix: 5, growthStage: "fruiting_ripening" }),
+    );
+    expect(fruiting?.method).toBe("foliar_spray");
   });
 });
 
@@ -210,6 +223,48 @@ describe("soil_state auto-fill from soil pH", () => {
     expect(result?.recipe.some((r) => r.id === "water_soluble_calcium")).toBe(
       true,
     );
+  });
+});
+
+describe("insect immunity note", () => {
+  it("keeps 12°+ Brix informational and still uses crop Good for the gate", () => {
+    const apples = buildFoliarProgram(
+      base({ cropKey: "Apples", brix: 12, growthStage: "fruiting_ripening" }),
+    );
+    expect(apples?.kind).toBe("corrective");
+    expect(apples?.method).toBe("foliar_spray");
+    expect(apples?.notes.join(" ")).toMatch(/12°\+ Brix reaches the insect immunity threshold/i);
+    expect(apples?.notes.join(" ")).toMatch(/informational only/i);
+    expect(apples?.notes.join(" ")).toMatch(/Good still decides/i);
+    expect(apples?.frequency).toMatch(/10–14 days/);
+
+    const tomatoes = buildFoliarProgram(
+      base({ cropKey: "Tomatoes", brix: 12, growthStage: "vegetative" }),
+    );
+    expect(tomatoes?.kind).toBe("maintenance");
+    expect(tomatoes?.method).toBe("root_drench");
+    expect(tomatoes?.notes.join(" ")).toMatch(/insect immunity threshold/i);
+  });
+});
+
+describe("maintenance soil-state modifiers", () => {
+  it("adds calcium on acidic maintenance and fulvic plus traces on alkaline maintenance", () => {
+    const acidic = buildFoliarProgram(
+      base({ brix: 8, growthStage: "vegetative", soilState: "acidic" }),
+    );
+    expect(acidic?.kind).toBe("maintenance");
+    expect(acidic?.method).toBe("root_drench");
+    expect(acidic?.recipe.some((r) => r.id === "water_soluble_calcium")).toBe(
+      true,
+    );
+
+    const alkaline = buildFoliarProgram(
+      base({ brix: 8, growthStage: "vegetative", soilState: "alkaline" }),
+    );
+    expect(alkaline?.kind).toBe("maintenance");
+    expect(alkaline?.recipe.some((r) => r.id === "fulvic_acid")).toBe(true);
+    expect(alkaline?.recipe.some((r) => r.id === "chelated_traces")).toBe(true);
+    expect(alkaline?.warnings.join(" ")).toMatch(/alkaline soil/i);
   });
 });
 

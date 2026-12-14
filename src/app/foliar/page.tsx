@@ -4,7 +4,7 @@ import { FoliarAdvisor } from "@/components/FoliarAdvisor";
 export const metadata = {
   title: "Foliar & Drench Program | High Brix Calc",
   description:
-    "RBTI foliar spray and root drench program from crop Brix, growth stage, soil state, and generic or DIY inputs.",
+    "RBTI foliar spray and root drench program from crop Brix, growth stage, soil state, and Ready-made or DIY inputs.",
 };
 
 export default function FoliarPage() {
@@ -19,7 +19,7 @@ export default function FoliarPage() {
         <p className="mt-3 max-w-2xl text-[var(--ink-muted)]">
           Match sap °Brix to the Reams crop table or a general crop category,
           then follow a maintenance root drench or a corrective foliar or drench
-          mix with RBTI safety guardrails. Generic inputs only.
+          mix with RBTI safety guardrails. Ready-made inputs only.
         </p>
 
         <div className="mt-6">

@@ -593,7 +593,7 @@ function chooseMethod(
   input: FoliarProgramInput,
 ): FoliarApplicationMethod {
   if (kind === "maintenance") return "root_drench";
-  if (input.growthStage === "vegetative" || input.seedlingLowLeafArea) {
+  if (input.growthStage === "vegetative" && input.seedlingLowLeafArea) {
     return "root_drench";
   }
   return "foliar_spray";
@@ -675,7 +675,7 @@ export function buildFoliarProgram(
 
   if (input.brix >= 12) {
     notes.push(
-      "Reading ≥ 12 °Brix — insect immunity threshold where plant sap resists chewing and sucking pests.",
+      "12°+ Brix reaches the insect immunity threshold. This note is informational only. Crop-specific Good still decides maintenance versus corrective.",
     );
   }
 
@@ -686,7 +686,7 @@ export function buildFoliarProgram(
     );
   } else if (input.seedlingLowLeafArea && input.growthStage !== "vegetative") {
     notes.push(
-      "Seedling / low leaf area toggle applies in the vegetative stage. Later stages keep the Brix-gate method unless vegetative.",
+      "Seedling / low leaf area forces a root drench only in the vegetative stage. Pre-bloom and fruiting corrective programs stay foliar sprays.",
     );
   }
 

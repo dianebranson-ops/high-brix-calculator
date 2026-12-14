@@ -47,7 +47,7 @@ function FoliarHowTo() {
             </li>
             <li>
               <strong className="text-[var(--ink)]">Input mode</strong> —
-              generic commercial concentrates, or homemade DIY extracts.
+              Ready-made concentrates, or homemade DIY extracts.
             </li>
           </ul>
         </div>
@@ -56,7 +56,7 @@ function FoliarHowTo() {
           <p className="mt-2 text-[var(--ink-muted)]">
             A maintenance root drench when Brix is at or above Good, or a
             corrective mix when Brix is below Good, with coverage, schedule,
-            tank order, and safety warnings. Recipes are generic only.
+            tank order, and safety warnings. Recipes are Ready-made inputs only.
           </p>
         </div>
         <div>
@@ -166,7 +166,7 @@ export function FoliarAdvisor() {
                 }`}
                 onClick={() => setMode("generic_commercial")}
               >
-                Generic commercial
+                Ready-made
               </button>
               <button
                 type="button"
@@ -343,7 +343,7 @@ export function FoliarAdvisor() {
             className="panel border-[var(--warn)]/40 bg-[rgba(240,226,176,0.35)] p-4 sm:p-5"
             role="status"
           >
-            <h2 className="display text-xl">Tank &amp; spray banner</h2>
+            <h2 className="display text-xl">Mixing &amp; spraying basics</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--ink)]">
               {program.banner.map((line) => (
                 <li key={line}>{line}</li>
@@ -382,7 +382,7 @@ export function FoliarAdvisor() {
           <div className="panel p-4 sm:p-5">
             <h2 className="display mb-2 text-xl">Recipe per 1 gallon</h2>
             <p className="mb-3 text-xs text-[var(--ink-muted)]">
-              Non-chlorinated water. Generic inputs only.
+              Non-chlorinated water. Ready-made inputs only.
             </p>
             <ul className="space-y-2 text-sm text-[var(--ink-muted)]">
               {program.recipe.map((entry) => (
