@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Manrope } from "next/font/google";
+import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -35,7 +36,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${fraunces.variable} ${manrope.variable} antialiased`}>
-        <div className="atmosphere min-h-dvh">{children}</div>
+        <LanguageProvider>
+          <div className="atmosphere min-h-dvh">{children}</div>
+        </LanguageProvider>
       </body>
     </html>
   );
