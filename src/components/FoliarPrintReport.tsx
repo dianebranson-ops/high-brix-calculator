@@ -1,3 +1,13 @@
+"use client";
+
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { interpolate } from "@/lib/i18n/translations";
+import {
+  localizeFoliarAmount,
+  localizeFoliarLine,
+  localizeProgramReason,
+  localizeTierLabel,
+} from "@/lib/i18n/foliarScreen";
 import {
   mixApplyBasics,
   type FoliarGrowthStage,
@@ -6,36 +16,23 @@ import {
   type FoliarSoilState,
 } from "@/lib/foliarProgram";
 
-const GROWTH_STAGE_LABEL: Record<FoliarGrowthStage, string> = {
-  vegetative: "Vegetative",
-  pre_bloom: "Pre-bloom",
-  fruiting_ripening: "Fruiting / ripening",
+const GROWTH_STAGE_KEY: Record<FoliarGrowthStage, string> = {
+  vegetative: "foliar.form.vegetative",
+  pre_bloom: "foliar.form.transition",
+  fruiting_ripening: "foliar.form.fruiting",
 };
 
-const SOIL_STATE_LABEL: Record<FoliarSoilState, string> = {
-  unknown: "Unknown",
-  balanced: "Balanced",
-  acidic: "Acidic",
-  alkaline: "Alkaline",
+const SOIL_STATE_KEY: Record<FoliarSoilState, string> = {
+  unknown: "foliar.form.unknown",
+  balanced: "foliar.form.balanced",
+  acidic: "foliar.form.acidic",
+  alkaline: "foliar.form.alkaline",
 };
 
-const INPUT_MODE_LABEL: Record<FoliarInputMode, string> = {
-  generic_commercial: "Ready-made",
-  homemade_diy: "Homemade DIY",
+const INPUT_MODE_KEY: Record<FoliarInputMode, string> = {
+  generic_commercial: "foliar.form.commercial",
+  homemade_diy: "foliar.form.homemade",
 };
-
-const TIER_LABEL: Record<FoliarProgramResult["tier"], string> = {
-  poor: "Poor",
-  average: "Average",
-  good: "Good",
-  excellent: "Excellent",
-};
-
-function programTypeLabel(kind: FoliarProgramResult["kind"]): string {
-  return kind === "maintenance"
-    ? "Maintenance Biological Drench"
-    : "Corrective Program";
-}
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -73,80 +70,95 @@ export function FoliarPrintReport({
   boronApplications: string;
   program: FoliarProgramResult;
 }) {
+  const { lang, t } = useLanguage();
   const mixApply = mixApplyBasics(program.method);
+  const programTypeKey =
+    program.kind === "maintenance"
+      ? "foliar.print.maintenance"
+      : "foliar.print.corrective";
 
   return (
     <article className="print-report" aria-hidden="true">
       <header className="print-report-header">
         <p className="print-report-kicker">High Brix Calc</p>
-        <h1>Foliar &amp; drench program</h1>
+        <h1>{t("foliar.print.title")}</h1>
         <dl className="print-report-meta">
           <div>
-            <dt>Date generated</dt>
+            <dt>{t("foliar.print.dateGenerated")}</dt>
             <dd>{generatedAt}</dd>
           </div>
           <div>
-            <dt>Input mode</dt>
-            <dd>{INPUT_MODE_LABEL[mode]}</dd>
+            <dt>{t("foliar.form.inputMode")}</dt>
+            <dd>{t(INPUT_MODE_KEY[mode])}</dd>
           </div>
           <div>
-            <dt>Growth stage</dt>
-            <dd>{GROWTH_STAGE_LABEL[growthStage]}</dd>
+            <dt>{t("foliar.form.growthStage")}</dt>
+            <dd>{t(GROWTH_STAGE_KEY[growthStage])}</dd>
           </div>
           {seedlingLowLeafArea ? (
             <div>
-              <dt>Seedling / low leaf area</dt>
-              <dd>Checked</dd>
+              <dt>{t("foliar.form.seedling")}</dt>
+              <dd>{t("foliar.print.seedlingChecked")}</dd>
             </div>
           ) : null}
           <div>
-            <dt>Crop</dt>
+            <dt>{t("foliar.form.crop")}</dt>
             <dd>
-              {program.cropLabel} (Poor {program.benchmarks.poor} / Avg{" "}
-              {program.benchmarks.average} / Good {program.benchmarks.good} /
-              Exc {program.benchmarks.excellent})
+              {program.cropLabel}{" "}
+              {interpolate(t("foliar.print.cropBenchmarks"), {
+                poor: String(program.benchmarks.poor),
+                average: String(program.benchmarks.average),
+                good: String(program.benchmarks.good),
+                excellent: String(program.benchmarks.excellent),
+              })}
             </dd>
           </div>
           <div>
-            <dt>Brix reading</dt>
+            <dt>{t("foliar.print.brixReading")}</dt>
             <dd>{program.brix} °Brix</dd>
           </div>
           <div>
-            <dt>Soil state</dt>
-            <dd>{SOIL_STATE_LABEL[soilState]}</dd>
+            <dt>{t("foliar.form.soilState")}</dt>
+            <dd>{t(SOIL_STATE_KEY[soilState])}</dd>
           </div>
           <div>
-            <dt>Boron applications this season</dt>
+            <dt>{t("foliar.form.boron")}</dt>
             <dd>{boronApplications}</dd>
           </div>
         </dl>
       </header>
 
       <section className="print-block">
-        <h2>Program</h2>
-        <p>Program type: {programTypeLabel(program.kind)}</p>
-        <p>Tier: {TIER_LABEL[program.tier]}</p>
-        <p>{program.programReason}</p>
-        <p>{program.methodReason}</p>
-        <p>{program.frequency}</p>
+        <h2>{t("foliar.result.program")}</h2>
+        <p>
+          {t("foliar.print.programType")}: {t(programTypeKey)}
+        </p>
+        <p>
+          {t("foliar.result.tier")}: {localizeTierLabel(t, program.tier)}
+        </p>
+        <p>{localizeProgramReason(t, program)}</p>
+        <p>{localizeFoliarLine(t, program.methodReason)}</p>
+        <p>{localizeFoliarLine(t, program.frequency)}</p>
       </section>
 
       <section className="print-block print-recipe">
-        <h2>Recipe per 1 gallon</h2>
+        <h2>{t("foliar.result.recipe")}</h2>
         <p>
-          Non-chlorinated water.{" "}
+          {t("foliar.result.nonChlorinated")}{" "}
           {mode === "homemade_diy"
-            ? "Homemade DIY inputs."
-            : "Ready-made inputs."}
+            ? t("foliar.result.diyInputs")
+            : t("foliar.result.commercialInputs")}
         </p>
         <ul className="print-alerts">
           {program.recipe.map((entry, index) => {
+            const amount = localizeFoliarAmount(entry.amount, lang);
             const subnotes = entry.notes
-              .map((note) => printRecipeSubnote(note, entry.amount))
+              .map((note) => localizeFoliarLine(t, note))
+              .map((note) => printRecipeSubnote(note, amount))
               .filter((note): note is string => note !== null);
             return (
               <li key={`${entry.id}-${index}`}>
-                {entry.label} — {entry.amount}
+                {localizeFoliarLine(t, entry.label)} — {amount}
                 {subnotes.map((note, noteIndex) => (
                   <p
                     key={`${entry.id}-${index}-note-${noteIndex}`}
@@ -162,36 +174,44 @@ export function FoliarPrintReport({
       </section>
 
       <section className="print-block print-mixing">
-        <h2>How to mix &amp; apply</h2>
+        <h2>{t("foliar.result.mixApply")}</h2>
         <p>
           {program.methodBadge === "FOLIAR SPRAY"
-            ? "Foliar spray delivery for this program."
-            : "Root drench delivery for this program."}
+            ? t("foliar.result.mixFoliar")
+            : t("foliar.result.mixDrench")}
         </p>
         <ul className="print-alerts">
           {mixApply.always.map((line, index) => (
-            <li key={`always-${index}-${line}`}>{line}</li>
+            <li key={`always-${index}-${line}`}>
+              {localizeFoliarLine(t, line)}
+            </li>
           ))}
           {mixApply.methodSteps.map((line, index) => (
-            <li key={`method-${index}-${line}`}>{line}</li>
+            <li key={`method-${index}-${line}`}>
+              {localizeFoliarLine(t, line)}
+            </li>
           ))}
         </ul>
       </section>
 
       <section className="print-block print-warnings">
-        <h2>Safety warnings</h2>
+        <h2>{t("foliar.result.warnings")}</h2>
         <ul className="print-alerts">
           {[...new Set(program.warnings)].map((line, index) => (
-            <li key={`warn-${index}-${line}`}>{line}</li>
+            <li key={`warn-${index}-${line}`}>
+              {localizeFoliarLine(t, line)}
+            </li>
           ))}
         </ul>
       </section>
 
       <section className="print-block">
-        <h2>Notes</h2>
+        <h2>{t("foliar.result.notes")}</h2>
         <ul className="print-alerts">
           {[...new Set(program.notes)].map((line, index) => (
-            <li key={`note-${index}-${line}`}>{line}</li>
+            <li key={`note-${index}-${line}`}>
+              {localizeFoliarLine(t, line)}
+            </li>
           ))}
         </ul>
       </section>
