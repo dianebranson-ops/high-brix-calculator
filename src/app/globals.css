@@ -265,6 +265,7 @@ textarea {
   form,
   button,
   .soil-print-hide,
+  .foliar-print-hide,
   .screen-results,
   .print-screen-only {
     display: none !important;
@@ -326,7 +327,10 @@ textarea {
 
   .print-block,
   .print-report table,
-  .print-amendment {
+  .print-amendment,
+  .print-recipe,
+  .print-mixing,
+  .print-warnings {
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -359,6 +363,10 @@ textarea {
   .print-alerts {
     margin: 0;
     padding-left: 1.2rem;
+  }
+
+  .print-recipe-note {
+    margin: 0.12rem 0 0 1.15rem;
   }
 
   .print-report-footer {

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { FoliarPrintReport } from "@/components/FoliarPrintReport";
 import { CROP_BRIX_TABLE } from "@/lib/soilCalculator";
 import { readActiveSoilPh } from "@/lib/activeSoilReport";
 import {
@@ -196,6 +198,7 @@ export function FoliarAdvisor() {
   const [brixError, setBrixError] = useState<string | null>(null);
   const [reportPh, setReportPh] = useState<number | null>(null);
   const [autoFilled, setAutoFilled] = useState(false);
+  const [reportGeneratedAt, setReportGeneratedAt] = useState("");
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
   const seedlingVisible = growthStage === "vegetative";
@@ -239,9 +242,21 @@ export function FoliarAdvisor() {
     setAutoFilled(true);
   }
 
+  function printProgram() {
+    flushSync(() => {
+      setReportGeneratedAt(
+        new Intl.DateTimeFormat("en-US", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(new Date()),
+      );
+    });
+    window.print();
+  }
+
   return (
     <div className="space-y-4">
-      <div className="panel space-y-0 p-4 sm:p-5">
+      <div className="panel space-y-0 p-4 sm:p-5 foliar-print-hide">
         <FoliarHowTo />
         <form
           className="space-y-4 border-t border-[var(--line)] pt-4"
@@ -439,6 +454,16 @@ export function FoliarAdvisor() {
           className="space-y-4 fade-up"
           key={`${cropKey}-${growthStage}-${sapBrix}-${soilState}-${mode}-${seedlingLowLeafArea}-${boronApplications}`}
         >
+          <FoliarPrintReport
+            generatedAt={reportGeneratedAt}
+            mode={mode}
+            growthStage={growthStage}
+            seedlingLowLeafArea={seedlingVisible && seedlingLowLeafArea}
+            soilState={soilState}
+            boronApplications={boronApplications}
+            program={program}
+          />
+          <div className="space-y-4 screen-results">
           <div className="panel p-4 sm:p-5">
             <h2 className="display text-xl">Program</h2>
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -468,6 +493,19 @@ export function FoliarAdvisor() {
               {program.coverage}
             </p>
             <p className="mt-2 text-sm text-[var(--ink)]">{program.frequency}</p>
+          </div>
+
+          <div className="print-screen-only">
+            <button
+              type="button"
+              className="btn btn-primary w-full sm:w-auto"
+              onClick={printProgram}
+            >
+              Print program / Save as PDF
+            </button>
+            <p className="mt-2 text-xs text-[var(--ink-muted)]">
+              Tip: Uncheck &quot;Headers and footers&quot; in your print dialog for a clean PDF.
+            </p>
           </div>
 
           <div className="grid items-stretch gap-4 sm:grid-cols-2">
@@ -554,6 +592,7 @@ export function FoliarAdvisor() {
                 <li key={`note-${index}-${line}`}>{line}</li>
               ))}
             </ul>
+          </div>
           </div>
         </div>
       )}
