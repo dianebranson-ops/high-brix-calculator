@@ -37,6 +37,25 @@ function programTypeLabel(kind: FoliarProgramResult["kind"]): string {
     : "Corrective Program";
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Print-only. Keep the amount on the recipe line; drop a repeated dose from the sub-note. */
+function printRecipeSubnote(note: string, amount: string): string | null {
+  const dose = amount.trim();
+  if (dose === "" || !note.includes(dose)) {
+    const trimmed = note.trim();
+    return trimmed === "" ? null : trimmed;
+  }
+  const withoutDose = note
+    .replace(new RegExp(escapeRegExp(dose), "g"), "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([.,;:])/g, "$1")
+    .trim();
+  return withoutDose === "" ? null : withoutDose;
+}
+
 export function FoliarPrintReport({
   generatedAt,
   mode,
@@ -121,12 +140,24 @@ export function FoliarPrintReport({
             : "Ready-made inputs."}
         </p>
         <ul className="print-alerts">
-          {program.recipe.map((entry, index) => (
-            <li key={`${entry.id}-${index}`}>
-              {entry.label} — {entry.amount}
-              {entry.notes.length > 0 ? ` ${entry.notes.join(" ")}` : ""}
-            </li>
-          ))}
+          {program.recipe.map((entry, index) => {
+            const subnotes = entry.notes
+              .map((note) => printRecipeSubnote(note, entry.amount))
+              .filter((note): note is string => note !== null);
+            return (
+              <li key={`${entry.id}-${index}`}>
+                {entry.label} — {entry.amount}
+                {subnotes.map((note, noteIndex) => (
+                  <p
+                    key={`${entry.id}-${index}-note-${noteIndex}`}
+                    className="print-recipe-note"
+                  >
+                    {note}
+                  </p>
+                ))}
+              </li>
+            );
+          })}
         </ul>
       </section>
 
