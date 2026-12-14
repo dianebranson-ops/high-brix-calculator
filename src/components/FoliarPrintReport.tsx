@@ -83,7 +83,7 @@ export function FoliarPrintReport({
         <dl className="print-report-meta">
           <div>
             <dt>Date generated</dt>
-            <dd>{generatedAt || "—"}</dd>
+            <dd>{generatedAt}</dd>
           </div>
           <div>
             <dt>Input mode</dt>
