@@ -35,6 +35,10 @@ import {
   type SoilBalanceResult,
   type SoilTestInput,
 } from "@/lib/soilCalculator";
+import {
+  clearActiveSoilPh,
+  rememberActiveSoilPh,
+} from "@/lib/activeSoilReport";
 
 type InputMode = "lab" | "diy";
 
@@ -510,6 +514,7 @@ export function SoilBalancer() {
     );
     setSubmittedPkReportingForm(pkReportingForm);
     setSubmittedMode("lab");
+    rememberActiveSoilPh(pH);
   }
 
   function submitDiy() {
@@ -572,6 +577,7 @@ export function SoilBalancer() {
     );
     setSubmittedPkReportingForm("oxide");
     setSubmittedMode("diy");
+    rememberActiveSoilPh(diyPh);
   }
 
   function printReport() {
@@ -593,6 +599,7 @@ export function SoilBalancer() {
     setEngineInput(null);
     setSubmittedMode(null);
     setReportGeneratedAt("");
+    clearActiveSoilPh();
   }
 
   function fillDiyPhChip(value: number) {
@@ -726,6 +733,7 @@ export function SoilBalancer() {
                   setEngineInput(null);
                   setSubmittedMode(null);
                   setReportGeneratedAt("");
+                  clearActiveSoilPh();
                 }}
               >
                 <option value="oxide">Oxide (P₂O₅ / K₂O)</option>
@@ -845,6 +853,7 @@ export function SoilBalancer() {
                     setEngineInput(null);
                     setSubmittedMode(null);
                     setReportGeneratedAt("");
+                    clearActiveSoilPh();
                   }}
                 >
                   <option value="lbs_per_acre">lbs/acre</option>
@@ -861,6 +870,7 @@ export function SoilBalancer() {
                     setEngineInput(null);
                     setSubmittedMode(null);
                     setReportGeneratedAt("");
+                    clearActiveSoilPh();
                   }}
                 >
                   <option value="standard">Standard Mineral Soil</option>
@@ -910,6 +920,7 @@ export function SoilBalancer() {
                       setEngineInput(null);
                       setSubmittedMode(null);
                       setReportGeneratedAt("");
+                      clearActiveSoilPh();
                     }}
                   >
                     <option value="ec_pen">Pocket EC Pen</option>

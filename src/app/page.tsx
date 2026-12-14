@@ -36,7 +36,7 @@ export default function HomePage() {
                 Crop Brix
               </Link>
               <Link href="/foliar" className="btn btn-primary w-full sm:w-auto sm:min-w-[10.5rem]">
-                Feed the leaf
+                Foliar program
               </Link>
             </div>
           </div>
@@ -62,8 +62,8 @@ export default function HomePage() {
               },
               {
                 href: "/foliar",
-                title: "Foliar advisor",
-                body: "Match growth stage, sap Brix, and soil condition for leaf-feeding guidance and safety tips.",
+                title: "Foliar & drench",
+                body: "Match sap Brix and growth stage to a maintenance drench or corrective foliar mix with safety guardrails.",
               },
             ].map((item) => (
               <Link

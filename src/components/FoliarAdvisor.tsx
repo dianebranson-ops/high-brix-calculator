@@ -1,18 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CROP_BRIX_TABLE } from "@/lib/soilCalculator";
+import { readActiveSoilPh } from "@/lib/activeSoilReport";
 import {
-  CROP_BRIX_TABLE,
-  adviseFoliar,
-  type GrowthStage,
-  type LeafPhCondition,
-} from "@/lib/soilCalculator";
+  GENERAL_CROP_CATEGORIES,
+  buildFoliarProgram,
+  soilStateFromPh,
+  type FoliarGrowthStage,
+  type FoliarInputMode,
+  type FoliarSoilState,
+} from "@/lib/foliarProgram";
 
 function FoliarHowTo() {
   return (
     <details className="group mb-4">
       <summary className="btn btn-ghost mx-auto flex w-fit max-w-full cursor-pointer list-none items-center justify-center gap-2 text-base font-bold text-[var(--brand)] no-underline [&::-webkit-details-marker]:hidden">
-        <span>How to use Feed the Leaf</span>
+        <span>How to use Foliar &amp; Drench Program</span>
         <span aria-hidden className="text-[var(--ink)] no-underline group-open:hidden">
           +
         </span>
@@ -25,35 +29,34 @@ function FoliarHowTo() {
           <h3 className="font-semibold text-[var(--ink)]">What you need</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-[var(--ink-muted)]">
             <li>
-              <strong className="text-[var(--ink)]">Crop</strong> — pick the
-              plant you are reading so °Brix can be scored against Reams Poor /
-              Average / Good / Excellent.
+              <strong className="text-[var(--ink)]">Crop</strong> — pick a Reams
+              table crop, or a General Crop Category if the plant is not listed.
             </li>
             <li>
-              <strong className="text-[var(--ink)]">Sap °Brix</strong> — juice a
-              fresh leaf (or fruit when that is the crop) and read a
-              refractometer; enter that number.
+              <strong className="text-[var(--ink)]">Sap °Brix</strong> — required.
+              The program stays blank until a numeric reading is entered.
             </li>
             <li>
               <strong className="text-[var(--ink)]">Growth stage</strong> —
-              vegetative, transition / pre-bloom, or fruiting / grain-fill /
-              ripening.
+              vegetative, pre-bloom, or fruiting / ripening.
             </li>
             <li>
-              <strong className="text-[var(--ink)]">
-                Soil more acidic, balanced, or alkaline?
-              </strong>{" "}
-              — field choice (or Not sure). This is not a lab pH number like
-              6.4; it changes the pH tip and Focus / Avoid lists.
+              <strong className="text-[var(--ink)]">Soil state</strong> —
+              balanced, acidic, alkaline, or unknown. If a soil report was just
+              balanced in this browser tab, pH can fill this field.
+            </li>
+            <li>
+              <strong className="text-[var(--ink)]">Input mode</strong> —
+              generic commercial concentrates, or homemade DIY extracts.
             </li>
           </ul>
         </div>
         <div>
           <h3 className="font-semibold text-[var(--ink)]">What you get</h3>
           <p className="mt-2 text-[var(--ink-muted)]">
-            Stage-matched foliar focus inputs, what to avoid, a pH tip, a Brix
-            tier (and insect-immunity note at ≥12 °Brix), plus water quality,
-            timing, and salt-safety reminders.
+            A maintenance root drench when Brix is at or above Good, or a
+            corrective mix when Brix is below Good, with coverage, schedule,
+            tank order, and safety warnings. Recipes are generic only.
           </p>
         </div>
         <div>
@@ -61,17 +64,9 @@ function FoliarHowTo() {
             Not a soil-test substitute
           </h3>
           <p className="mt-2 text-[var(--ink-muted)]">
-            This advisor guides leaf feeding from sap readings. For lime,
-            gypsum, soft rock phosphate, and potash rates, use the Soil
-            Balancing tool with Morgan or LaMotte results.
-          </p>
-        </div>
-        <div>
-          <h3 className="font-semibold text-[var(--ink)]">Timing &amp; safety</h3>
-          <p className="mt-2 text-[var(--ink-muted)]">
-            Spray when stomata are open (early morning or late afternoon), never
-            in midday heat above 85°F / 29°C, with soft or rain water — and never
-            muriate of potash on foliage.
+            This program uses sap Brix and an optional soil-state choice. It
+            does not pull ERGS or mineral deficits. For lime, gypsum, phosphate,
+            and potash rates, use Soil Balancing.
           </p>
         </div>
       </div>
@@ -79,24 +74,63 @@ function FoliarHowTo() {
   );
 }
 
-export function FoliarAdvisor() {
-  const [growthStage, setGrowthStage] = useState<GrowthStage>("vegetative");
-  const [sapBrix, setSapBrix] = useState("8");
-  const [cropName, setCropName] = useState("Tomatoes");
-  const [leafOrSoilPh, setLeafOrSoilPh] =
-    useState<LeafPhCondition>("balanced");
-  const [ready, setReady] = useState(false);
+function parseBrix(raw: string): number | null {
+  const t = raw.trim().replace(",", ".");
+  if (t === "") return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
 
-  // Recomputes whenever inputs change after the first "Get foliar advice"
-  const advice = useMemo(() => {
+export function FoliarAdvisor() {
+  const [growthStage, setGrowthStage] =
+    useState<FoliarGrowthStage>("vegetative");
+  const [sapBrix, setSapBrix] = useState("");
+  const [cropKey, setCropKey] = useState("Tomatoes");
+  const [soilState, setSoilState] = useState<FoliarSoilState>("unknown");
+  const [mode, setMode] = useState<FoliarInputMode>("generic_commercial");
+  const [seedlingLowLeafArea, setSeedlingLowLeafArea] = useState(false);
+  const [boronApplications, setBoronApplications] = useState("0");
+  const [ready, setReady] = useState(false);
+  const [brixError, setBrixError] = useState<string | null>(null);
+  const [reportPh, setReportPh] = useState<number | null>(null);
+  const [autoFilled, setAutoFilled] = useState(false);
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const pH = readActiveSoilPh();
+    setReportPh(pH);
+  }, []);
+
+  const program = useMemo(() => {
     if (!ready) return null;
-    return adviseFoliar({
+    const brix = parseBrix(sapBrix);
+    if (brix === null) return null;
+    const boron = Number(boronApplications);
+    return buildFoliarProgram({
+      cropKey,
+      brix,
       growthStage,
-      sapBrix: Number(sapBrix) || 0,
-      cropName,
-      leafOrSoilPh,
+      seedlingLowLeafArea,
+      soilState,
+      mode,
+      boronApplicationsThisSeason: Number.isFinite(boron) ? boron : 0,
     });
-  }, [ready, growthStage, sapBrix, cropName, leafOrSoilPh]);
+  }, [
+    ready,
+    sapBrix,
+    cropKey,
+    growthStage,
+    seedlingLowLeafArea,
+    soilState,
+    mode,
+    boronApplications,
+  ]);
+
+  function applyReportPh() {
+    if (reportPh === null) return;
+    setSoilState(soilStateFromPh(reportPh));
+    setAutoFilled(true);
+  }
 
   return (
     <div className="space-y-4">
@@ -106,123 +140,293 @@ export function FoliarAdvisor() {
           className="space-y-4 border-t border-[var(--line)] pt-4"
           onSubmit={(e) => {
             e.preventDefault();
+            const brix = parseBrix(sapBrix);
+            if (brix === null) {
+              setReady(false);
+              setBrixError("Enter a numeric Brix reading before generating a program.");
+              return;
+            }
+            setBrixError(null);
             setReady(true);
+            window.setTimeout(() => {
+              resultsRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
+            }, 0);
           }}
         >
+          <fieldset>
+            <legend className="label">Input mode</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className={`btn w-full ${
+                  mode === "generic_commercial" ? "btn-primary" : "btn-ghost"
+                }`}
+                onClick={() => setMode("generic_commercial")}
+              >
+                Generic commercial
+              </button>
+              <button
+                type="button"
+                className={`btn w-full ${
+                  mode === "homemade_diy" ? "btn-primary" : "btn-ghost"
+                }`}
+                onClick={() => setMode("homemade_diy")}
+              >
+                Homemade DIY
+              </button>
+            </div>
+          </fieldset>
+
           <label>
             <span className="label">Growth stage</span>
             <select
               className="field"
               value={growthStage}
-              onChange={(e) => setGrowthStage(e.target.value as GrowthStage)}
+              onChange={(e) =>
+                setGrowthStage(e.target.value as FoliarGrowthStage)
+              }
             >
               <option value="vegetative">Vegetative</option>
-              <option value="transition">Transition / pre-bloom</option>
-              <option value="fruiting">Fruiting / grain-fill / ripening</option>
+              <option value="pre_bloom">Pre-bloom</option>
+              <option value="fruiting_ripening">Fruiting / ripening</option>
             </select>
           </label>
+
+          <label className="flex items-start gap-2 text-sm text-[var(--ink)]">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={seedlingLowLeafArea}
+              onChange={(e) => setSeedlingLowLeafArea(e.target.checked)}
+            />
+            <span>
+              Seedling / low leaf area
+              <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
+                Forces a root drench while the crop is vegetative.
+              </span>
+            </span>
+          </label>
+
           <label>
-            <span className="label">Crop (for Brix table)</span>
+            <span className="label">Crop</span>
             <select
               className="field"
-              value={cropName}
-              onChange={(e) => setCropName(e.target.value)}
+              value={cropKey}
+              onChange={(e) => setCropKey(e.target.value)}
             >
-              {CROP_BRIX_TABLE.map((c) => (
-                <option key={c.name} value={c.name}>
-                  {c.name}
-                </option>
-              ))}
+              <optgroup label="General Crop Category">
+                {GENERAL_CROP_CATEGORIES.map((category) => (
+                  <option
+                    key={category.id}
+                    value={`category:${category.id}`}
+                  >
+                    {category.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Reams 58-crop table">
+                {CROP_BRIX_TABLE.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </label>
+
           <div className="grid gap-3 sm:grid-cols-2">
             <label>
-              <span className="label">Sap Brix reading</span>
+              <span className="label">Brix reading (required)</span>
               <input
                 className="field"
                 inputMode="decimal"
                 value={sapBrix}
-                onChange={(e) => setSapBrix(e.target.value)}
+                onChange={(e) => {
+                  setSapBrix(e.target.value);
+                  setBrixError(null);
+                }}
                 required
+                aria-invalid={brixError ? true : undefined}
+                aria-describedby="brix-hint"
               />
-            </label>
-            <label className="block">
-              <span className="label">
-                Soil more acidic, balanced, or alkaline?
-              </span>
-              <select
-                className="field"
-                value={leafOrSoilPh}
-                onChange={(e) =>
-                  setLeafOrSoilPh(e.target.value as LeafPhCondition)
-                }
-                aria-describedby="leaf-ph-hint"
-              >
-                <option value="acidic">More acidic</option>
-                <option value="balanced">Balanced</option>
-                <option value="alkaline">More alkaline</option>
-                <option value="not_sure">Not sure</option>
-              </select>
               <span
-                id="leaf-ph-hint"
+                id="brix-hint"
                 className="mt-1.5 block text-xs text-[var(--ink-muted)]"
               >
-                Field choice — not a lab pH number.
+                Leave blank and no program is generated.
+              </span>
+            </label>
+            <label className="block">
+              <span className="label">Soil state</span>
+              <select
+                className="field"
+                value={soilState}
+                onChange={(e) => {
+                  setSoilState(e.target.value as FoliarSoilState);
+                  setAutoFilled(false);
+                }}
+                aria-describedby="soil-state-hint"
+              >
+                <option value="unknown">Unknown</option>
+                <option value="balanced">Balanced</option>
+                <option value="acidic">Acidic</option>
+                <option value="alkaline">Alkaline</option>
+              </select>
+              <span
+                id="soil-state-hint"
+                className="mt-1.5 block text-xs text-[var(--ink-muted)]"
+              >
+                Manual default. Optional pH fill uses &lt;6.2 acidic, 6.2–6.8
+                balanced, &gt;6.8 alkaline.
               </span>
             </label>
           </div>
+
+          {reportPh !== null ? (
+            <div className="rounded-xl border border-[var(--line)] bg-white/70 p-3 text-sm">
+              <p className="text-[var(--ink-muted)]">
+                Active soil report pH in this browser tab:{" "}
+                <strong className="text-[var(--ink)]">{reportPh}</strong>
+                {autoFilled ? " — soil state filled from that pH." : "."}
+              </p>
+              <button
+                type="button"
+                className="btn btn-ghost mt-2"
+                onClick={applyReportPh}
+              >
+                Fill soil state from soil report pH
+              </button>
+            </div>
+          ) : (
+            <p className="text-xs text-[var(--ink-muted)]">
+              No active soil report in this browser tab. Balance a soil report
+              first if you want optional pH auto-fill.
+            </p>
+          )}
+
+          <label>
+            <span className="label">Boron applications this season</span>
+            <input
+              className="field"
+              inputMode="numeric"
+              value={boronApplications}
+              onChange={(e) => setBoronApplications(e.target.value)}
+            />
+            <span className="mt-1.5 block text-xs text-[var(--ink-muted)]">
+              Cap is 2. At 2, borax is omitted and the boron spray is not
+              scheduled.
+            </span>
+          </label>
+
+          {brixError && (
+            <p className="text-sm text-[var(--alert)]" role="alert">
+              {brixError}
+            </p>
+          )}
+
           <button type="submit" className="btn btn-primary w-full sm:w-auto">
-            Get foliar advice
+            Build foliar &amp; drench program
           </button>
         </form>
       </div>
 
-      {advice && (
-        <div className="space-y-4 fade-up" key={leafOrSoilPh + growthStage + sapBrix + cropName}>
-          <div className="panel p-4 sm:p-5">
-            <h2 className="display text-xl">Goal</h2>
-            <p className="mt-2 text-[var(--ink-muted)]">{advice.goal}</p>
-            {advice.brix && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                <span className="chip capitalize">Tier · {advice.brix.tier}</span>
-                {advice.brix.insectImmunity && (
-                  <span className="chip chip-ok">Insect immunity</span>
-                )}
-                {advice.brix.calciumPhosphateBottleneck && (
-                  <span className="chip chip-warn">Ca + P bottleneck</span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="panel border-[var(--brand)]/30 p-4 sm:p-5">
-            <h2 className="display mb-2 text-xl text-[var(--brand)]">pH tip</h2>
-            <p className="text-sm text-[var(--ink-muted)]">{advice.phTip}</p>
-          </div>
-
-          <div className="panel p-4 sm:p-5">
-            <h2 className="display mb-2 text-xl">Focus inputs</h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-              {advice.focusInputs.map((item) => (
-                <li key={item}>{item}</li>
+      {program && (
+        <div
+          ref={resultsRef}
+          className="space-y-4 fade-up"
+          key={`${cropKey}-${growthStage}-${sapBrix}-${soilState}-${mode}-${seedlingLowLeafArea}-${boronApplications}`}
+        >
+          <div
+            className="panel border-[var(--warn)]/40 bg-[rgba(240,226,176,0.35)] p-4 sm:p-5"
+            role="status"
+          >
+            <h2 className="display text-xl">Tank &amp; spray banner</h2>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--ink)]">
+              {program.banner.map((line) => (
+                <li key={line}>{line}</li>
               ))}
             </ul>
           </div>
 
           <div className="panel p-4 sm:p-5">
-            <h2 className="display mb-2 text-xl">Avoid</h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-              {advice.avoid.map((item) => (
-                <li key={item}>{item}</li>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`chip ${
+                  program.method === "root_drench" ? "chip-ok" : "chip-warn"
+                }`}
+              >
+                {program.methodBadge}
+              </span>
+              <span className="chip capitalize">
+                {program.kind === "maintenance"
+                  ? "Maintenance biological drench"
+                  : "Corrective program"}
+              </span>
+              <span className="chip capitalize">Tier · {program.tier}</span>
+            </div>
+            <p className="mt-3 text-sm text-[var(--ink-muted)]">
+              {program.cropLabel} at {program.brix} °Brix (Poor{" "}
+              {program.benchmarks.poor} / Avg {program.benchmarks.average} /
+              Good {program.benchmarks.good} / Exc {program.benchmarks.excellent}
+              ).
+            </p>
+            <p className="mt-2 text-sm text-[var(--ink-muted)]">
+              {program.coverage}
+            </p>
+            <p className="mt-2 text-sm text-[var(--ink)]">{program.frequency}</p>
+          </div>
+
+          <div className="panel p-4 sm:p-5">
+            <h2 className="display mb-2 text-xl">Recipe per 1 gallon</h2>
+            <p className="mb-3 text-xs text-[var(--ink-muted)]">
+              Non-chlorinated water. Generic inputs only.
+            </p>
+            <ul className="space-y-2 text-sm text-[var(--ink-muted)]">
+              {program.recipe.map((entry) => (
+                <li key={entry.id}>
+                  <strong className="text-[var(--ink)]">{entry.label}</strong>
+                  {" — "}
+                  {entry.amount}
+                  {entry.notes.length > 0 && (
+                    <span className="mt-0.5 block text-xs">
+                      {entry.notes.join(" ")}
+                    </span>
+                  )}
+                </li>
               ))}
             </ul>
           </div>
 
+          {program.tankOrder.length > 0 && (
+            <div className="panel p-4 sm:p-5">
+              <h2 className="display mb-2 text-xl">Tank order</h2>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
+                {program.tankOrder.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {program.blocked.length > 0 && (
+            <div className="panel p-4 sm:p-5">
+              <h2 className="display mb-2 text-xl">Blocked inputs</h2>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
+                {program.blocked.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="panel p-4 sm:p-5">
-            <h2 className="display mb-2 text-xl">Safety</h2>
+            <h2 className="display mb-2 text-xl">Safety warnings</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-              {advice.safety.map((item) => (
-                <li key={item}>{item}</li>
+              {program.warnings.map((line) => (
+                <li key={line}>{line}</li>
               ))}
             </ul>
           </div>
@@ -230,8 +434,8 @@ export function FoliarAdvisor() {
           <div className="panel p-4 sm:p-5">
             <h2 className="display mb-2 text-xl">Notes</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-              {advice.notes.map((item) => (
-                <li key={item}>{item}</li>
+              {program.notes.map((line) => (
+                <li key={line}>{line}</li>
               ))}
             </ul>
           </div>

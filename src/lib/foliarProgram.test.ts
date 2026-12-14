@@ -1,0 +1,230 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildFoliarProgram,
+  classifyFoliarBrix,
+  recipeMentionsChloride,
+  soilStateFromPh,
+  type FoliarProgramInput,
+} from "@/lib/foliarProgram";
+
+function base(
+  overrides: Partial<FoliarProgramInput> = {},
+): FoliarProgramInput {
+  return {
+    cropKey: "Tomatoes",
+    brix: 5,
+    growthStage: "pre_bloom",
+    seedlingLowLeafArea: false,
+    soilState: "balanced",
+    mode: "generic_commercial",
+    boronApplicationsThisSeason: 0,
+    ...overrides,
+  };
+}
+
+describe("Brix gate", () => {
+  it("sends Good Brix to a maintenance root drench", () => {
+    const result = buildFoliarProgram(base({ brix: 8 }));
+    expect(result).not.toBeNull();
+    expect(result?.kind).toBe("maintenance");
+    expect(result?.method).toBe("root_drench");
+    expect(result?.methodBadge).toBe("ROOT DRENCH");
+    expect(result?.recipe.some((r) => r.id === "compost_tea")).toBe(true);
+  });
+
+  it("sends Poor Brix to a corrective program", () => {
+    const result = buildFoliarProgram(
+      base({ brix: 3, growthStage: "pre_bloom" }),
+    );
+    expect(result?.kind).toBe("corrective");
+    expect(result?.method).toBe("foliar_spray");
+    expect(result?.methodBadge).toBe("FOLIAR SPRAY");
+    expect(result?.tier).toBe("poor");
+    expect(result?.frequency).toMatch(/every 7 days/i);
+  });
+
+  it("keeps Brix strictly between Average and Good on the corrective program", () => {
+    const classified = classifyFoliarBrix(7, {
+      poor: 4,
+      average: 6,
+      good: 8,
+      excellent: 12,
+    });
+    expect(classified.tier).toBe("average");
+    expect(classified.betweenAverageAndGood).toBe(true);
+
+    const result = buildFoliarProgram(
+      base({ cropKey: "Tomatoes", brix: 7, growthStage: "fruiting_ripening" }),
+    );
+    expect(result?.kind).toBe("corrective");
+    expect(result?.betweenAverageAndGood).toBe(true);
+    expect(result?.frequency).toMatch(/10–14 days/);
+  });
+
+  it("does not generate a program when Brix is blank", () => {
+    expect(buildFoliarProgram(base({ brix: null }))).toBeNull();
+  });
+
+  it("forces a root drench for vegetative corrective and the seedling toggle", () => {
+    const vegetative = buildFoliarProgram(
+      base({ brix: 5, growthStage: "vegetative" }),
+    );
+    expect(vegetative?.method).toBe("root_drench");
+
+    const seedling = buildFoliarProgram(
+      base({
+        brix: 5,
+        growthStage: "vegetative",
+        seedlingLowLeafArea: true,
+      }),
+    );
+    expect(seedling?.method).toBe("root_drench");
+  });
+});
+
+describe("safety guardrails", () => {
+  it("cuts fish hydrolysate and FPJ at pre-bloom and fruiting", () => {
+    const veg = buildFoliarProgram(
+      base({ brix: 5, growthStage: "vegetative", mode: "generic_commercial" }),
+    );
+    expect(veg?.recipe.some((r) => r.id === "fish_hydrolysate")).toBe(true);
+
+    const pre = buildFoliarProgram(
+      base({ brix: 5, growthStage: "pre_bloom", mode: "generic_commercial" }),
+    );
+    expect(pre?.recipe.some((r) => r.id === "fish_hydrolysate")).toBe(false);
+    expect(pre?.recipe.some((r) => r.id === "fpj")).toBe(false);
+
+    const fruitDiy = buildFoliarProgram(
+      base({
+        brix: 5,
+        growthStage: "fruiting_ripening",
+        mode: "homemade_diy",
+      }),
+    );
+    expect(fruitDiy?.recipe.some((r) => r.id === "fpj")).toBe(false);
+    expect(fruitDiy?.recipe.some((r) => r.id === "fish_hydrolysate")).toBe(
+      false,
+    );
+  });
+
+  it("never puts chloride products in the recipe and warns against KCl and chlorinated water", () => {
+    const result = buildFoliarProgram(
+      base({ brix: 5, growthStage: "fruiting_ripening" }),
+    );
+    expect(result).not.toBeNull();
+    if (!result) return;
+    expect(recipeMentionsChloride(result.recipe)).toBe(false);
+    expect(result.warnings.join(" ")).toMatch(/chloride ban/i);
+    expect(result.warnings.join(" ")).toMatch(/chlorinated water/i);
+    expect(result.recipe.map((r) => r.label).join(" ")).not.toMatch(
+      /muriate|KCl|potassium chloride/i,
+    );
+  });
+
+  it("never combines hardwood ash tea with vinegar extracts", () => {
+    const result = buildFoliarProgram(
+      base({
+        brix: 3,
+        growthStage: "fruiting_ripening",
+        mode: "homemade_diy",
+        soilState: "acidic",
+      }),
+    );
+    expect(result).not.toBeNull();
+    if (!result) return;
+    const ids = result.recipe.map((r) => r.id);
+    expect(ids.includes("ash_tea")).toBe(true);
+    expect(ids.includes("wca") || ids.includes("wcap")).toBe(false);
+    expect(result.warnings.join(" ")).toMatch(/acid\/base lock/i);
+  });
+
+  it("halves doses when more than 3 active concentrate inputs are present", () => {
+    const result = buildFoliarProgram(
+      base({
+        brix: 5,
+        growthStage: "pre_bloom",
+        soilState: "alkaline",
+        mode: "generic_commercial",
+      }),
+    );
+    expect(result?.dilutionHalved).toBe(true);
+    const phosphate = result?.recipe.find((r) => r.id === "liquid_phosphate");
+    expect(phosphate?.amountValue).toBe(0.75);
+    expect(result?.notes.join(" ")).toMatch(/dilution cap/i);
+  });
+
+  it("lets the boron season cap override the corrective boron schedule", () => {
+    const open = buildFoliarProgram(
+      base({
+        brix: 5,
+        growthStage: "pre_bloom",
+        boronApplicationsThisSeason: 1,
+      }),
+    );
+    expect(open?.recipe.some((r) => r.id === "borax")).toBe(true);
+    expect(open?.boronCapped).toBe(false);
+
+    const capped = buildFoliarProgram(
+      base({
+        brix: 5,
+        growthStage: "pre_bloom",
+        boronApplicationsThisSeason: 2,
+      }),
+    );
+    expect(capped?.recipe.some((r) => r.id === "borax")).toBe(false);
+    expect(capped?.boronCapped).toBe(true);
+    expect(capped?.frequency).toMatch(/boron/i);
+    expect(capped?.warnings.join(" ")).toMatch(/maximum 2/i);
+  });
+
+  it("requires calcium-first tank order when calcium and phosphate share a mix", () => {
+    const result = buildFoliarProgram(
+      base({ brix: 5, growthStage: "pre_bloom", mode: "generic_commercial" }),
+    );
+    expect(result?.tankOrder.join(" ")).toMatch(/dilute calcium/i);
+    expect(result?.tankOrder.join(" ")).toMatch(/then add phosphate/i);
+    expect(result?.warnings.join(" ")).toMatch(/fill to 90%/i);
+  });
+});
+
+describe("soil_state auto-fill from soil pH", () => {
+  it("maps pH below 6.2 to acidic, 6.2–6.8 to balanced, and above 6.8 to alkaline", () => {
+    expect(soilStateFromPh(6.1)).toBe("acidic");
+    expect(soilStateFromPh(6.2)).toBe("balanced");
+    expect(soilStateFromPh(6.8)).toBe("balanced");
+    expect(soilStateFromPh(6.9)).toBe("alkaline");
+  });
+
+  it("uses auto-filled acidic state to keep water-soluble calcium on Poor Brix", () => {
+    const soilState = soilStateFromPh(5.8);
+    const result = buildFoliarProgram(
+      base({
+        brix: 3,
+        growthStage: "fruiting_ripening",
+        soilState,
+        mode: "generic_commercial",
+      }),
+    );
+    expect(soilState).toBe("acidic");
+    expect(result?.recipe.some((r) => r.id === "water_soluble_calcium")).toBe(
+      true,
+    );
+  });
+});
+
+describe("alkaline DIY fruiting potassium", () => {
+  it("blocks ash tea and substitutes banana peel extract", () => {
+    const result = buildFoliarProgram(
+      base({
+        brix: 5,
+        growthStage: "fruiting_ripening",
+        mode: "homemade_diy",
+        soilState: "alkaline",
+      }),
+    );
+    expect(result?.recipe.some((r) => r.id === "ash_tea")).toBe(false);
+    expect(result?.recipe.some((r) => r.id === "banana_peel")).toBe(true);
+    expect(result?.warnings.join(" ")).toMatch(/mild organic potassium/i);
+  });
+});
