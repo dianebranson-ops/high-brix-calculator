@@ -483,8 +483,8 @@ export function FoliarAdvisor() {
                   : "Ready-made inputs only."}
               </p>
               <ul className="space-y-2 text-sm text-[var(--ink-muted)]">
-                {program.recipe.map((entry) => (
-                  <li key={entry.id}>
+                {program.recipe.map((entry, index) => (
+                  <li key={`${entry.id}-${index}`}>
                     <strong className="text-[var(--ink)]">{entry.label}</strong>
                     {" — "}
                     {entry.amount}
@@ -506,11 +506,11 @@ export function FoliarAdvisor() {
                   : "Root drench delivery for this program."}
               </p>
               <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-                {mixApply.always.map((line) => (
-                  <li key={line}>{line}</li>
+                {mixApply.always.map((line, index) => (
+                  <li key={`always-${index}-${line}`}>{line}</li>
                 ))}
-                {mixApply.methodSteps.map((line) => (
-                  <li key={line}>{line}</li>
+                {mixApply.methodSteps.map((line, index) => (
+                  <li key={`method-${index}-${line}`}>{line}</li>
                 ))}
               </ul>
             </section>
@@ -520,8 +520,8 @@ export function FoliarAdvisor() {
             <div className="panel p-4 sm:p-5">
               <h2 className="display mb-2 text-xl">Tank order</h2>
               <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-                {[...new Set(program.tankOrder)].map((line) => (
-                  <li key={line}>{line}</li>
+                {[...new Set(program.tankOrder)].map((line, index) => (
+                  <li key={`tank-${index}-${line}`}>{line}</li>
                 ))}
               </ul>
             </div>
@@ -531,8 +531,8 @@ export function FoliarAdvisor() {
             <div className="panel p-4 sm:p-5">
               <h2 className="display mb-2 text-xl">Blocked inputs</h2>
               <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-                {[...new Set(program.blocked)].map((line) => (
-                  <li key={line}>{line}</li>
+                {[...new Set(program.blocked)].map((line, index) => (
+                  <li key={`blocked-${index}-${line}`}>{line}</li>
                 ))}
               </ul>
             </div>
@@ -541,8 +541,8 @@ export function FoliarAdvisor() {
           <div className="panel p-4 sm:p-5">
             <h2 className="display mb-2 text-xl">Safety warnings</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-              {[...new Set(program.warnings)].map((line) => (
-                <li key={line}>{line}</li>
+              {[...new Set(program.warnings)].map((line, index) => (
+                <li key={`warn-${index}-${line}`}>{line}</li>
               ))}
             </ul>
           </div>
@@ -550,8 +550,8 @@ export function FoliarAdvisor() {
           <div className="panel p-4 sm:p-5">
             <h2 className="display mb-2 text-xl">Notes</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-              {[...new Set(program.notes)].map((line) => (
-                <li key={line}>{line}</li>
+              {[...new Set(program.notes)].map((line, index) => (
+                <li key={`note-${index}-${line}`}>{line}</li>
               ))}
             </ul>
           </div>

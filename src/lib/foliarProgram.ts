@@ -374,9 +374,9 @@ function ensureCalcium(
     hasId(recipe, "wcap");
   if (hasCalcium) return recipe;
   if (hasId(recipe, "ash_tea")) {
-    notes.push(
-      "Acid/base lock: water-soluble calcium / vinegar extracts are kept out of the hardwood ash tea tank. Apply calcium as a separate mix.",
-    );
+    const ashLockNote =
+      "Acid/base lock: water-soluble calcium / vinegar extracts are kept out of the hardwood ash tea tank. Apply calcium as a separate mix.";
+    if (!notes.includes(ashLockNote)) notes.push(ashLockNote);
     return recipe;
   }
   if (mode === "homemade_diy") {

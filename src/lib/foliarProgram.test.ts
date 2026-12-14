@@ -288,6 +288,23 @@ describe("alkaline DIY fruiting potassium", () => {
   });
 });
 
+describe("display notes stay unique for list keys", () => {
+  it("adds the acidic DIY ash-lock calcium note only once", () => {
+    const result = buildFoliarProgram(
+      base({
+        cropKey: "Cucumbers",
+        brix: 5,
+        growthStage: "fruiting_ripening",
+        mode: "homemade_diy",
+        soilState: "acidic",
+      }),
+    );
+    const ashLock =
+      "Acid/base lock: water-soluble calcium / vinegar extracts are kept out of the hardwood ash tea tank. Apply calcium as a separate mix.";
+    expect(result?.notes.filter((line) => line === ashLock)).toHaveLength(1);
+  });
+});
+
 describe("plain-language result reasons (display only)", () => {
   it("explains Cucumbers Brix 8 as maintenance root drench", () => {
     const result = buildFoliarProgram(
