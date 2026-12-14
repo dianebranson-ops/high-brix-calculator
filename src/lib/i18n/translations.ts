@@ -6,6 +6,259 @@ export const translations = {
       brix: "Brix",
       foliar: "Foliar & Drench",
     },
+    foliar: {
+      page: {
+        chip: "Foliar & Drench Program",
+        title: "Foliar & Drench Program",
+        subtitle:
+          "Match sap °Brix to the Reams crop table or a general crop category, then follow a maintenance root drench or a corrective foliar or drench mix with RBTI safety guardrails. Uses standard ready-made or homemade DIY inputs — no proprietary brands.",
+      },
+      howTo: {
+        summary: "How to use Foliar & Drench Program",
+        needTitle: "What you need",
+        cropStrong: "Crop",
+        cropRest:
+          " — pick a Reams table crop, or a General Crop Category if the plant is not listed.",
+        brixStrong: "Sap °Brix",
+        brixRest:
+          " — required. The program stays blank until a numeric reading is entered.",
+        stageStrong: "Growth stage",
+        stageRest:
+          " — vegetative, pre-bloom, or fruiting / ripening. The seedling / low leaf area option appears only in vegetative growth.",
+        soilStrong: "Soil state",
+        soilRest:
+          " — balanced, acidic, alkaline, or unknown. If a soil report was just balanced in this browser tab, pH can fill this field.",
+        modeStrong: "Input mode",
+        modeRest: " — Ready-made concentrates, or homemade DIY extracts.",
+        getTitle: "What you get",
+        getBody:
+          "A maintenance root drench when Brix is at or above Good, or a corrective mix when Brix is below Good, with a plain-language reason, coverage, schedule, tank order, and safety warnings.",
+        notTitle: "Not a soil-test substitute",
+        notBody:
+          "This program uses sap Brix and an optional soil-state choice. It does not pull ERGS or mineral deficits. For lime, gypsum, phosphate, and potash rates, use Soil Balancing.",
+      },
+      diyHowTo: {
+        summary: "How to make the DIY extracts",
+        wcaTitle: "Water-Soluble Calcium (WCA)",
+        wcaSteps:
+          "Crush clean eggshells, cover with white vinegar in a jar (it will fizz), steep 24–48 hours until bubbling stops, strain; dilute before use (approx 1–2 tsp strained extract per gallon).",
+        wcapTitle: "Water-Soluble Calcium Phosphate (WCAP)",
+        wcapSteps:
+          "Char bones (barbecue/oven until black/charred, not gray ash), crush/powder, cover with white vinegar, steep 2–4 weeks until fizzing stops, strain; use ~1 tsp per gallon.",
+        fpjTitle: "Fermented Plant Juice (FPJ)",
+        fpjSteps:
+          "Chop fast-growing plant shoots/leaves, mix 1:1 by weight with brown sugar, pack in jar, ferment 5–7 days, strain liquid.",
+        compostTitle: "Compost extract / leachate",
+        compostSteps:
+          "Steep finished compost in non-chlorinated water (about 1 part compost to 5–10 parts water) for a few hours to 24h, stir occasionally, strain. Worm castings can be substituted.",
+        bananaTitle: "Banana peel extract",
+        bananaSteps:
+          "Soak chopped banana peels in non-chlorinated water 24–48h (or ferment lightly with a little molasses), strain.",
+        ashTitle: "Hardwood ash tea",
+        ashSteps:
+          "Steep clean hardwood ash in water (approx 1 cup ash per gallon), stir, let settle, strain through fine cloth. Caustic/alkaline (pH ~10–12). Handle with care, never mix with vinegar extracts in concentrate, and buffer final tank pH to 5.5–6.2.",
+      },
+      form: {
+        inputMode: "Input mode",
+        commercial: "Ready-made",
+        homemade: "Homemade DIY",
+        growthStage: "Growth stage",
+        vegetative: "Vegetative",
+        transition: "Pre-bloom",
+        fruiting: "Fruiting / ripening",
+        seedling: "Seedling / low leaf area",
+        seedlingHelper:
+          "Use for seedlings or very small plants with low leaf area. Forces a root drench during vegetative growth.",
+        crop: "Crop",
+        cropCategoryGroup: "General Crop Category",
+        cropTableGroup: "Reams 58-crop table",
+        brix: "Brix reading (required)",
+        brixHelper: "Leave blank and no program is generated.",
+        brixError:
+          "Enter a numeric Brix reading before generating a program.",
+        soilState: "Soil state",
+        unknown: "Unknown",
+        balanced: "Balanced",
+        acidic: "Acidic",
+        alkaline: "Alkaline",
+        soilHelper:
+          "Manual default. Optional pH fill uses <6.2 acidic, 6.2–6.8 balanced, >6.8 alkaline.",
+        activeReport: "Active soil report pH in this browser tab:",
+        autoFilled: " — soil state filled from that pH.",
+        fillFromPh: "Fill soil state from soil report pH",
+        noActiveReport:
+          "No active soil report in this browser tab. Balance a soil report first if you want optional pH auto-fill.",
+        boron: "Boron applications this season",
+        boronHelper:
+          "Cap is 2. At 2, borax is omitted and the boron spray is not scheduled.",
+        generate: "Build foliar & drench program",
+      },
+      result: {
+        program: "Program",
+        badgeFoliar: "FOLIAR SPRAY",
+        badgeDrench: "ROOT DRENCH",
+        corrective: "Corrective program",
+        maintenance: "Maintenance biological drench",
+        tier: "Tier",
+        poor: "Poor",
+        average: "Average",
+        good: "Good",
+        excellent: "Excellent",
+        cropAt:
+          "{crop} at {brix} °Brix (Poor {poor} / Avg {average} / Good {good} / Exc {excellent}).",
+        print: "Print program / Save as PDF",
+        printTip:
+          "Tip: Uncheck \"Headers and footers\" in your print dialog for a clean PDF.",
+        recipe: "Recipe per 1 gallon",
+        nonChlorinated: "Non-chlorinated water.",
+        diyInputs: "Homemade DIY inputs.",
+        commercialInputs: "Ready-made inputs.",
+        mixApply: "How to mix & apply",
+        mixFoliar: "Foliar spray delivery for this program.",
+        mixDrench: "Root drench delivery for this program.",
+        tankOrder: "Tank order",
+        blocked: "Blocked inputs",
+        warnings: "Safety warnings",
+        notes: "Notes",
+      },
+      reason: {
+        maintenance:
+          "Brix {reading} meets or exceeds Good ({good}) for {crop} → Maintenance Biological Drench (Root Drench).",
+        belowGood:
+          "Brix {reading} is below Good ({good}) for {crop} → Corrective program (10–14 day schedule).",
+        atOrBelowAverage:
+          "Brix {reading} is at/below Average → Corrective program (7 day schedule up to 3 weeks).",
+        methodMaintenance: "Application method: ROOT DRENCH (maintenance)",
+        methodSeedling:
+          "Application method: ROOT DRENCH (seedling/low leaf area)",
+        methodFoliar:
+          "Application method: FOLIAR SPRAY (corrective, established leaf area)",
+      },
+      schedule: {
+        maintenance:
+          "Maintenance drench every 14–21 days, or after heavy rain.",
+        boronPaused:
+          "Corrective schedule paused for boron: season cap of 2 applications is reached. Re-test Brix and continue the rest of the corrective mix without borax.",
+        poor:
+          "Poor Brix: apply every 7 days for up to 3 weeks. Re-test 24–48 hours after each application.",
+        average:
+          "Average Brix (including readings strictly between Average and Good): apply every 10–14 days. Re-test 24–48 hours after spray. Switch to the maintenance drench when Brix reaches Good.",
+      },
+      coverage: {
+        foliar: "Foliar: 1 gallon covers 500–1,000 sq ft. Mist leaves to drip.",
+        drench:
+          "Root drench: 1 gallon covers 50–100 sq ft, or 1 cup per plant, at the same 1× per-gallon concentration.",
+      },
+      recipe: {
+        shared:
+          "Same 1-gallon recipe for Foliar Spray and Root Drench. Only the delivery method and coverage change.",
+        compostTea: "Compost tea / worm castings",
+        liquidKelp: "Liquid kelp",
+        humicAcid: "Humic acid",
+        compostExtract: "Compost extract",
+        molasses: "Blackstrap molasses",
+        diluteFpj: "Dilute Fermented Plant Juice (FPJ)",
+        waterSolubleCalcium: "Water-soluble calcium",
+        fishHydrolysate: "Cold-processed fish hydrolysate",
+        wca: "Water-Soluble Calcium (WCA)",
+        fpj: "Fermented Plant Juice (FPJ)",
+        liquidPhosphate: "Liquid phosphate",
+        borax: "Pre-dissolved borax",
+        wcap: "Water-Soluble Calcium Phosphate (WCAP)",
+        potassiumOrKelp: "Soluble potassium sulfate or liquid kelp",
+        unsulfuredMolasses: "Unsulfured blackstrap molasses",
+        ashTea: "Hardwood ash tea",
+        fulvicAcid: "Fulvic acid",
+        chelatedTraces: "Chelated trace minerals",
+        bananaPeel: "Banana peel extract (mild organic potassium)",
+        noteWcaDose: "Use 1–2 tsp per gallon.",
+        noteFpjDose: "Use 1–2 tsp per gallon.",
+        noteBorax: "Dissolve borax in hot water before it enters the tank.",
+        noteAsh: "Use 1–2 tbsp per gallon. Caustic; buffer before foliage contact.",
+        noteFulvic: "Alkaline soil state: add fulvic acid as a mineral carrier.",
+        noteTraces: "Alkaline soil state: add chelated traces.",
+        noteBanana:
+          "Use 1–2 tbsp per gallon. Mild organic potassium alternative to hardwood ash tea.",
+        noteHalved: "Dose halved by the dilution cap (more than 3 active inputs).",
+      },
+      mix: {
+        nonChlorinated: "Use non-chlorinated water.",
+        oneByOne: "Add inputs one by one.",
+        tankPh: "Target tank pH 5.5–6.2.",
+        guardrails: "Follow the safety guardrails.",
+        sprayTiming: "Spray early morning or evening, below 80°F / 27°C.",
+        mist: "Mist leaves to drip, including the undersides.",
+        foliarCover: "1 gallon covers 500–1,000 sq ft.",
+        pourBase: "Pour at the base / feeder root zone.",
+        drenchCover: "1 gallon covers 50–100 sq ft, or 1 cup per plant.",
+        drySoil: "If the soil is bone dry, water lightly before drenching.",
+      },
+      warn: {
+        nitrogenRemoved:
+          "Nitrogen cutoff: do not add fish hydrolysate or FPJ at pre-bloom or fruiting / ripening.",
+        nitrogenNone:
+          "Nitrogen cutoff: no ammoniacal or nitrate nitrogen (including fish hydrolysate and FPJ) at pre-bloom or fruiting.",
+        alkalineAsh:
+          "Alkaline soil: hardwood ash tea is blocked. Use fulvic acid and chelated trace minerals.",
+        acidBase:
+          "Acid/base lock: never combine hardwood ash tea with vinegar extracts (WCA / WCAP).",
+        boronCap:
+          "Boron cap: maximum 2 borax applications per season. Pre-dissolve borax in hot water.",
+        dilution:
+          "Dilution cap: if more than 3 active concentrate inputs are used, halve doses so total concentrate stays at or below 1.5–2 tbsp per gallon.",
+        chloride:
+          "Chloride ban: do not use potassium chloride (muriate of potash) or chlorinated water.",
+        tankPh:
+          "Tank pH adjust: use vinegar or citric acid only. Do not use phosphoric or sulfuric acid in calcium mixes.",
+        calciumPhosphate:
+          "Calcium and phosphate: dilute calcium first in half the water, fill to 90%, then add phosphate.",
+        ashCaustic:
+          "Hardwood ash tea is caustic. Buffer the mix and keep it off foliage until diluted; do not combine with vinegar extracts.",
+        bananaMild:
+          "Banana peel extract is a mild organic potassium alternative to hardwood ash tea.",
+        boraxHot: "Pre-dissolve borax in hot water before adding it to the spray tank.",
+      },
+      blocked: {
+        nitrogen:
+          "Nitrogen cutoff: ammoniacal/nitrate nitrogen sources (fish hydrolysate, FPJ) are withheld at pre-bloom and fruiting.",
+        ashAlkaline: "Hardwood ash tea is blocked on alkaline soil.",
+        acidBaseFired:
+          "Acid/base lock fired: vinegar extracts removed from a hardwood ash tea tank.",
+        boronCap:
+          "Boron season cap reached (2 applications). Borax is omitted and the corrective boron spray is not scheduled.",
+      },
+      tank: {
+        calciumFirst:
+          "Ca + P tank order: dilute calcium in 50% water first, fill to 90%, then add phosphate.",
+        wcap:
+          "WCAP already pairs calcium and phosphate in one extract; still fill the tank 50% first and add the extract slowly.",
+      },
+      note: {
+        brixGate:
+          "Brix gate: readings at or above Good use the maintenance biological drench. Readings at or below Average use the corrective program. Readings strictly between Average and Good are still below Good, so they stay on the corrective program with the Average 10–14 day schedule.",
+        ashLock:
+          "Acid/base lock: water-soluble calcium / vinegar extracts are kept out of the hardwood ash tea tank. Apply calcium as a separate mix.",
+        acidicCalcium:
+          "Acidic soil state: include or maintain water-soluble calcium in the program.",
+        alkalineBanana:
+          "Alkaline DIY fruiting: banana peel extract replaces hardwood ash tea.",
+        calciumPriority:
+          "Calcium priority: Poor Brix on acidic soil forces water-soluble calcium regardless of growth stage.",
+        boronOverride:
+          "Boron cap overrides the corrective spray schedule until the next season.",
+        boronUsed: "Boron applications used this season: {count} of {cap}.",
+        dilution:
+          "Dilution cap: {count} active inputs. Doses halved. Concentrate total after halving is about {total} tbsp per gallon (target ≤ 1.5–2 tbsp).",
+        poorFollowup:
+          "If Brix fails to rise after 2-3 weekly applications, check soil moisture and address underlying dry soil mineral deficits.",
+        twelvePlus:
+          "12°+ Brix reaches the insect immunity threshold. This note is informational only. Crop-specific Good still decides maintenance versus corrective.",
+        seedlingVeg:
+          "Seedling / low leaf area: root drench is forced while leaf area is too small for an efficient foliar spray.",
+        seedlingOther:
+          "Seedling / low leaf area forces a root drench only in the vegetative stage. Pre-bloom and fruiting corrective programs stay foliar sprays.",
+      },
+    },
   },
   es: {
     nav: {
@@ -13,6 +266,263 @@ export const translations = {
       soil: "Suelo",
       brix: "Brix",
       foliar: "Foliar y Riego",
+    },
+    foliar: {
+      page: {
+        chip: "Programa Foliar y de Riego",
+        title: "Programa Foliar y de Riego",
+        subtitle:
+          "Compara el °Brix de la savia con la tabla de cultivos Reams o una categoría general, y sigue un riego de mantenimiento al pie o una mezcla correctiva foliar o de riego con las salvaguardas de seguridad RBTI. Usa insumos comerciales listos o extractos caseros (DIY), sin marcas propietarias.",
+      },
+      howTo: {
+        summary: "Cómo usar el Programa Foliar y de Riego",
+        needTitle: "Qué necesitas",
+        cropStrong: "Cultivo",
+        cropRest:
+          " — elige un cultivo de la tabla Reams, o una Categoría general si la planta no está en la lista.",
+        brixStrong: "°Brix de savia",
+        brixRest:
+          " — obligatorio. El programa queda en blanco hasta que ingreses una lectura numérica.",
+        stageStrong: "Etapa de crecimiento",
+        stageRest:
+          " — vegetativo, transición o fructificación. La opción plántula / poca área foliar aparece solo en crecimiento vegetativo.",
+        soilStrong: "Estado del suelo",
+        soilRest:
+          " — equilibrado, ácido, alcalino o desconocido. Si acabas de balancear un informe de suelo en esta pestaña del navegador, el pH puede completar este campo.",
+        modeStrong: "Modo de insumos",
+        modeRest: " — concentrados comerciales listos, o extractos caseros (DIY).",
+        getTitle: "Qué obtienes",
+        getBody:
+          "Un riego de mantenimiento al pie cuando el Brix está en Bueno o más alto, o una mezcla correctiva cuando el Brix está bajo Bueno, con un motivo en lenguaje simple, cobertura, calendario, orden del tanque y advertencias de seguridad.",
+        notTitle: "No reemplaza un análisis de suelo",
+        notBody:
+          "Este programa usa el Brix de savia y una elección opcional del estado del suelo. No toma ERGS ni déficits minerales. Para dosis de cal, yeso, fosfato y potasa, usa Balance de suelo.",
+      },
+      diyHowTo: {
+        summary: "Cómo preparar los extractos caseros",
+        wcaTitle: "Calcio hidrosoluble (WCA)",
+        wcaSteps:
+          "Tritura cáscaras de huevo limpias, cúbrelas con vinagre blanco en un frasco (va a efervescer), deja reposar 24–48 horas hasta que deje de burbujear y cuela; diluye antes de usar (aprox. 1–2 cdta de extracto colado por galón).",
+        wcapTitle: "Fosfato de calcio hidrosoluble (WCAP)",
+        wcapSteps:
+          "Carboniza huesos (parrilla u horno hasta que queden negros/carbonizados, no ceniza gris), tritura o pulveriza, cubre con vinagre blanco, deja reposar 2–4 semanas hasta que deje de efervescer y cuela; usa ~1 cdta por galón.",
+        fpjTitle: "Jugo de planta fermentado (FPJ)",
+        fpjSteps:
+          "Pica brotes u hojas de plantas de crecimiento rápido, mezcla 1:1 en peso con azúcar morena, empaca en un frasco, fermenta 5–7 días y cuela el líquido.",
+        compostTitle: "Extracto / lixiviado de compost",
+        compostSteps:
+          "Remoja compost maduro en agua no clorada (aprox. 1 parte de compost por 5–10 partes de agua) de unas horas a 24 h, revuelve de vez en cuando y cuela. Se puede sustituir por humus de lombriz.",
+        bananaTitle: "Extracto de cáscara de plátano",
+        bananaSteps:
+          "Remoja cáscaras de plátano picadas en agua no clorada 24–48 h (o fermenta ligeramente con un poco de melaza) y cuela.",
+        ashTitle: "Té de ceniza de madera dura",
+        ashSteps:
+          "Remoja ceniza limpia de madera dura en agua (aprox. 1 taza de ceniza por 1 gal), revuelve, deja asentar y cuela con un paño fino. Cáustico/alcalino (pH ~10–12). Manéjalo con cuidado, nunca lo mezcles con extractos de vinagre en concentrado, y ajusta el pH final del tanque a 5.5–6.2.",
+      },
+      form: {
+        inputMode: "Modo de insumos",
+        commercial: "Comercial",
+        homemade: "Casero (DIY)",
+        growthStage: "Etapa de crecimiento",
+        vegetative: "Vegetativo",
+        transition: "Transición",
+        fruiting: "Fructificación",
+        seedling: "Plántula / poca área foliar",
+        seedlingHelper:
+          "Úsalo en plántulas o plantas muy pequeñas con poca área foliar. Fuerza un riego al pie durante el crecimiento vegetativo.",
+        crop: "Cultivo",
+        cropCategoryGroup: "General Crop Category",
+        cropTableGroup: "Reams 58-crop table",
+        brix: "Lectura de Brix (obligatoria)",
+        brixHelper: "Si queda en blanco, no se genera un programa.",
+        brixError:
+          "Ingresa una lectura numérica de Brix antes de generar un programa.",
+        soilState: "Estado del suelo",
+        unknown: "Desconocido",
+        balanced: "Equilibrado",
+        acidic: "Ácido",
+        alkaline: "Alcalino",
+        soilHelper:
+          "Valor manual por defecto. El llenado opcional de pH usa <6.2 ácido, 6.2–6.8 equilibrado, >6.8 alcalino.",
+        activeReport: "pH del informe de suelo activo en esta pestaña:",
+        autoFilled: " — estado del suelo llenado desde ese pH.",
+        fillFromPh: "Llenar estado del suelo desde el pH del informe",
+        noActiveReport:
+          "No hay un informe de suelo activo en esta pestaña. Balancea un informe de suelo primero si quieres el llenado opcional de pH.",
+        boron: "Aplicaciones de boro esta temporada",
+        boronHelper:
+          "El tope es 2. En 2, se omite el bórax y no se programa la aspersión de boro.",
+        generate: "Generar programa foliar y de riego",
+      },
+      result: {
+        program: "Programa",
+        badgeFoliar: "ASPERSIÓN FOLIAR",
+        badgeDrench: "RIEGO AL PIE",
+        corrective: "Programa Correctivo",
+        maintenance: "Riego Biológico de Mantenimiento",
+        tier: "Nivel",
+        poor: "Pobre",
+        average: "Promedio",
+        good: "Bueno",
+        excellent: "Excelente",
+        cropAt:
+          "{crop} a {brix} °Brix (Pobre {poor} / Prom. {average} / Bueno {good} / Exc. {excellent}).",
+        print: "Imprimir programa / Guardar como PDF",
+        printTip:
+          "Consejo: desmarca \"Encabezados y pies de página\" en el diálogo de impresión para un PDF limpio.",
+        recipe: "Receta por 1 gal",
+        nonChlorinated: "Agua no clorada.",
+        diyInputs: "Insumos caseros (DIY).",
+        commercialInputs: "Insumos comerciales.",
+        mixApply: "Cómo mezclar y aplicar",
+        mixFoliar: "Entrega por aspersión foliar para este programa.",
+        mixDrench: "Entrega por riego al pie para este programa.",
+        tankOrder: "Orden del tanque",
+        blocked: "Insumos bloqueados",
+        warnings: "Advertencias de seguridad",
+        notes: "Notas",
+      },
+      reason: {
+        maintenance:
+          "Brix {reading} alcanza o supera Bueno ({good}) para {crop} → Riego Biológico de Mantenimiento (Riego al pie).",
+        belowGood:
+          "Brix {reading} está bajo Bueno ({good}) para {crop} → Programa Correctivo (calendario de 10–14 días).",
+        atOrBelowAverage:
+          "Brix {reading} está en/bajo Promedio → Programa Correctivo (calendario de 7 días hasta 3 semanas).",
+        methodMaintenance: "Método de aplicación: RIEGO AL PIE (mantenimiento)",
+        methodSeedling:
+          "Método de aplicación: RIEGO AL PIE (plántula / poca área foliar)",
+        methodFoliar:
+          "Método de aplicación: ASPERSIÓN FOLIAR (correctivo, área foliar establecida)",
+      },
+      schedule: {
+        maintenance:
+          "Riego de mantenimiento cada 14–21 días, o después de lluvia fuerte.",
+        boronPaused:
+          "Calendario correctivo pausado por boro: se alcanzó el tope de 2 aplicaciones de la temporada. Vuelve a medir el Brix y continúa el resto de la mezcla correctiva sin bórax.",
+        poor:
+          "Brix Pobre: aplica cada 7 días hasta 3 semanas. Vuelve a medir 24–48 horas después de cada aplicación.",
+        average:
+          "Brix Promedio (incluye lecturas estrictamente entre Promedio y Bueno): aplica cada 10–14 días. Vuelve a medir 24–48 horas después de la aspersión. Cambia al riego de mantenimiento cuando el Brix llegue a Bueno.",
+      },
+      coverage: {
+        foliar:
+          "Foliar: 1 gal cubre 500–1,000 pies². Aspersión hasta goteo en las hojas.",
+        drench:
+          "Riego al pie: 1 gal cubre 50–100 pies², o 1 taza por planta, a la misma concentración 1× por galón.",
+      },
+      recipe: {
+        shared:
+          "La misma receta de 1 gal sirve para aspersión foliar y riego al pie. Solo cambian el método de entrega y la cobertura.",
+        compostTea: "Té de compost / humus de lombriz",
+        liquidKelp: "Alga líquida (kelp)",
+        humicAcid: "Ácido húmico",
+        compostExtract: "Extracto de compost",
+        molasses: "Melaza de caña (blackstrap)",
+        diluteFpj: "Jugo de planta fermentado diluido (FPJ)",
+        waterSolubleCalcium: "Calcio hidrosoluble",
+        fishHydrolysate: "Hidrolizado de pescado en frío",
+        wca: "Calcio hidrosoluble (WCA)",
+        fpj: "Jugo de planta fermentado (FPJ)",
+        liquidPhosphate: "Fosfato líquido",
+        borax: "Bórax prediluido",
+        wcap: "Fosfato de calcio hidrosoluble (WCAP)",
+        potassiumOrKelp: "Sulfato de potasio soluble o alga líquida (kelp)",
+        unsulfuredMolasses: "Melaza de caña sin azufre",
+        ashTea: "Té de ceniza de madera dura",
+        fulvicAcid: "Ácido fúlvico",
+        chelatedTraces: "Minerales traza quelatados",
+        bananaPeel: "Extracto de cáscara de plátano (potasio orgánico suave)",
+        noteWcaDose: "Usa 1–2 cdta por galón.",
+        noteFpjDose: "Usa 1–2 cdta por galón.",
+        noteBorax: "Disuelve el bórax en agua caliente antes de que entre al tanque.",
+        noteAsh:
+          "Usa 1–2 cda por galón. Cáustico; ajusta el pH antes del contacto con el follaje.",
+        noteFulvic:
+          "Estado de suelo alcalino: agrega ácido fúlvico como portador de minerales.",
+        noteTraces: "Estado de suelo alcalino: agrega trazas quelatadas.",
+        noteBanana:
+          "Usa 1–2 cda por galón. Alternativa de potasio orgánico suave al té de ceniza de madera dura.",
+        noteHalved:
+          "Dosis reducida a la mitad por el tope de dilución (más de 3 insumos activos).",
+      },
+      mix: {
+        nonChlorinated: "Usa agua no clorada.",
+        oneByOne: "Agrega los insumos uno por uno.",
+        tankPh: "pH objetivo del tanque 5.5–6.2.",
+        guardrails: "Sigue las salvaguardas de seguridad.",
+        sprayTiming: "Aspersión temprano en la mañana o al atardecer, bajo 80°F / 27°C.",
+        mist: "Aspersión hasta goteo, incluyendo el envés de las hojas.",
+        foliarCover: "1 gal cubre 500–1,000 pies².",
+        pourBase: "Vierte en la base / zona de raíces alimentadoras.",
+        drenchCover: "1 gal cubre 50–100 pies², o 1 taza por planta.",
+        drySoil: "Si el suelo está muy seco, riega ligeramente antes del riego al pie.",
+      },
+      warn: {
+        nitrogenRemoved:
+          "Corte de nitrógeno: no agregues hidrolizado de pescado ni FPJ en transición o fructificación.",
+        nitrogenNone:
+          "Corte de nitrógeno: sin nitrógeno amoniacal ni nítrico (incluye hidrolizado de pescado y FPJ) en transición o fructificación.",
+        alkalineAsh:
+          "Suelo alcalino: el té de ceniza de madera dura está bloqueado. Usa ácido fúlvico y minerales traza quelatados.",
+        acidBase:
+          "Bloqueo ácido/base: nunca combines té de ceniza de madera dura con extractos de vinagre (WCA / WCAP).",
+        boronCap:
+          "Tope de boro: máximo 2 aplicaciones de bórax por temporada. Prediluye el bórax en agua caliente.",
+        dilution:
+          "Tope de dilución: si usas más de 3 concentrados activos, reduce las dosis a la mitad para que el concentrado total quede en o bajo 1.5–2 cda por galón.",
+        chloride:
+          "Prohibición de cloruro: no uses cloruro de potasio (muriato de potasa) ni agua clorada.",
+        tankPh:
+          "Ajuste de pH del tanque: usa solo vinagre o ácido cítrico. No uses ácido fosfórico ni sulfúrico en mezclas de calcio.",
+        calciumPhosphate:
+          "Calcio y fosfato: diluye primero el calcio en la mitad del agua, llena al 90% y luego agrega el fosfato.",
+        ashCaustic:
+          "El té de ceniza de madera dura es cáustico. Ajusta la mezcla y mantenla fuera del follaje hasta diluirla; no la combines con extractos de vinagre.",
+        bananaMild:
+          "El extracto de cáscara de plátano es una alternativa de potasio orgánico suave al té de ceniza de madera dura.",
+        boraxHot: "Prediluye el bórax en agua caliente antes de agregarlo al tanque de aspersión.",
+      },
+      blocked: {
+        nitrogen:
+          "Corte de nitrógeno: las fuentes de nitrógeno amoniacal/nítrico (hidrolizado de pescado, FPJ) se retienen en transición y fructificación.",
+        ashAlkaline: "El té de ceniza de madera dura está bloqueado en suelo alcalino.",
+        acidBaseFired:
+          "Bloqueo ácido/base activado: se quitaron los extractos de vinagre de un tanque con té de ceniza de madera dura.",
+        boronCap:
+          "Tope de boro de la temporada alcanzado (2 aplicaciones). Se omite el bórax y no se programa la aspersión correctiva de boro.",
+      },
+      tank: {
+        calciumFirst:
+          "Orden de tanque Ca + P: diluye primero el calcio en 50% de agua, llena al 90% y luego agrega el fosfato.",
+        wcap:
+          "El WCAP ya junta calcio y fosfato en un solo extracto; igual llena el tanque al 50% primero y agrega el extracto despacio.",
+      },
+      note: {
+        brixGate:
+          "Umbral de Brix: lecturas en o sobre Bueno usan el riego biológico de mantenimiento. Lecturas en o bajo Promedio usan el programa correctivo. Lecturas estrictamente entre Promedio y Bueno siguen bajo Bueno, así que permanecen en el programa correctivo con el calendario Promedio de 10–14 días.",
+        ashLock:
+          "Bloqueo ácido/base: el calcio hidrosoluble / extractos de vinagre se mantienen fuera del tanque de té de ceniza de madera dura. Aplica el calcio como mezcla aparte.",
+        acidicCalcium:
+          "Estado de suelo ácido: incluye o mantén calcio hidrosoluble en el programa.",
+        alkalineBanana:
+          "Fructificación casera en suelo alcalino: el extracto de cáscara de plátano reemplaza el té de ceniza de madera dura.",
+        calciumPriority:
+          "Prioridad de calcio: Brix Pobre en suelo ácido obliga calcio hidrosoluble sin importar la etapa de crecimiento.",
+        boronOverride:
+          "El tope de boro anula el calendario de aspersión correctiva hasta la próxima temporada.",
+        boronUsed: "Aplicaciones de boro usadas esta temporada: {count} de {cap}.",
+        dilution:
+          "Tope de dilución: {count} insumos activos. Dosis a la mitad. El concentrado total después de reducir queda cerca de {total} cda por galón (meta ≤ 1.5–2 cda).",
+        poorFollowup:
+          "Si el Brix no sube después de 2-3 aplicaciones semanales, revisa la humedad del suelo y atiende déficits minerales de suelo seco.",
+        twelvePlus:
+          "Brix 12°+ alcanza el umbral de inmunidad a insectos. Esta nota es solo informativa. El Bueno específico del cultivo sigue decidiendo mantenimiento versus correctivo.",
+        seedlingVeg:
+          "Plántula / poca área foliar: se fuerza el riego al pie mientras el área foliar es demasiado pequeña para una aspersión foliar eficiente.",
+        seedlingOther:
+          "Plántula / poca área foliar fuerza un riego al pie solo en la etapa vegetativa. Los programas correctivos de transición y fructificación siguen como aspersión foliar.",
+      },
     },
   },
 } as const;
@@ -33,4 +543,14 @@ export function lookupTranslation(dict: NestedDict, key: string): string | undef
   }
 
   return typeof current === "string" ? current : undefined;
+}
+
+export function interpolate(
+  template: string,
+  vars: Record<string, string>,
+): string {
+  return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (match, name: string) => {
+    const value = vars[name];
+    return value === undefined ? match : value;
+  });
 }
