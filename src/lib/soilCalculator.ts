@@ -237,8 +237,28 @@ export const PPM_TO_LBS_PER_ACRE = 2;
 export const LBS_ACRE_TO_1000_SQFT = 43.56;
 export const INSECT_IMMUNITY_BRIX = 12;
 
-export const TRACE_DEFERRED_MESSAGE =
-  "Trace minerals deferred. Stabilize primary macros (Ca, P) and ERGS first.";
+/**
+ * Grower-facing deferral text. Lists only the gates that actually fired:
+ * Ca deficit > 500, P deficit > 100, ERGS >= 1000.
+ */
+export function buildTraceDeferredMessage(
+  calciumDeficit: number,
+  phosphateDeficit: number,
+  ergs: number | null,
+): string {
+  const macros: string[] = [];
+  if (calciumDeficit > 500) macros.push("Calcium");
+  if (phosphateDeficit > 100) macros.push("Phosphorus");
+  const ergsDeferred = ergsTriggersLockout(ergs);
+
+  if (macros.length > 0 && ergsDeferred) {
+    return `Trace minerals deferred. Stabilize primary macros (${macros.join(", ")}) and ERGS first.`;
+  }
+  if (macros.length > 0) {
+    return `Trace minerals deferred. Stabilize primary macros (${macros.join(", ")}) first.`;
+  }
+  return "Trace minerals deferred. Stabilize ERGS first.";
+}
 
 /** Exact grower note when soil pH is above the RBTI window and Iron is deficient. */
 export const HIGH_PH_IRON_NOTE =
@@ -600,7 +620,13 @@ export function generateTraceRecommendations(
     !ergsTriggersLockout(input.ergs);
 
   if (!macrosReady) {
-    return { traceDeferredMessage: TRACE_DEFERRED_MESSAGE };
+    return {
+      traceDeferredMessage: buildTraceDeferredMessage(
+        calciumDeficit,
+        phosphateDeficit,
+        input.ergs,
+      ),
+    };
   }
 
   const traceAmendments: TraceAmendment[] = [];

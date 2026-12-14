@@ -373,8 +373,11 @@ describe("brix helpers", () => {
 });
 
 describe("optional trace minerals", () => {
-  const DEFER =
-    "Trace minerals deferred. Stabilize primary macros (Ca, P) and ERGS first.";
+  const DEFER_CALCIUM =
+    "Trace minerals deferred. Stabilize primary macros (Calcium) first.";
+  const DEFER_PHOSPHORUS =
+    "Trace minerals deferred. Stabilize primary macros (Phosphorus) first.";
+  const DEFER_ERGS = "Trace minerals deferred. Stabilize ERGS first.";
 
   it("suppresses trace recommendations on a severe Ca deficit and returns the defer message", () => {
     const result = calculateSoilBalance(
@@ -387,7 +390,46 @@ describe("optional trace minerals", () => {
     expect(4000 - 834).toBeGreaterThan(500);
     expect(result.deficitsLbsPerAcre.calcium).toBeGreaterThan(500);
     expect(result.traceAmendments ?? []).toHaveLength(0);
-    expect(result.traceDeferredMessage).toBe(DEFER);
+    expect(result.traceDeferredMessage).toBe(DEFER_CALCIUM);
+  });
+
+  it("defers traces with a Calcium-only message when Ca deficit exceeds 500 and ERGS is 200", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 834,
+        phosphateP2o5: 400,
+        ergs: 200,
+        zinc: 0.5,
+      }),
+    );
+
+    expect(4000 - 834).toBeGreaterThan(500);
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBeLessThanOrEqual(100);
+    expect(result.traceAmendments ?? []).toHaveLength(0);
+    expect(result.traceDeferredMessage).toBe(DEFER_CALCIUM);
+    expect(result.traceDeferredMessage).toContain("Calcium");
+    expect(result.traceDeferredMessage).not.toContain("Phosphorus");
+    expect(result.traceDeferredMessage).not.toMatch(/\bERGS\b/);
+  });
+
+  it("defers traces with an ERGS-only message when ERGS is at least 1000 and Ca and P are adequate", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 4000,
+        phosphateP2o5: 400,
+        ergs: 1000,
+        zinc: 0.5,
+      }),
+    );
+
+    expect(result.deficitsLbsPerAcre.calcium).toBeLessThanOrEqual(500);
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBeLessThanOrEqual(100);
+    expect(result.traceAmendments ?? []).toHaveLength(0);
+    expect(result.traceDeferredMessage).toBe(DEFER_ERGS);
+    expect(result.traceDeferredMessage).toContain("ERGS");
+    expect(result.traceDeferredMessage).not.toContain("Calcium");
+    expect(result.traceDeferredMessage).not.toContain("Phosphorus");
+    expect(result.traceDeferredMessage).not.toMatch(/primary macros/i);
   });
 
   it("recommends Zinc when Ca is balanced and Zinc is 0.5 ppm", () => {
@@ -501,7 +543,7 @@ describe("optional trace minerals", () => {
 
     expect(result.deficitsLbsPerAcre.phosphateP2o5).toBeGreaterThan(100);
     expect(result.traceAmendments ?? []).toHaveLength(0);
-    expect(result.traceDeferredMessage).toBe(DEFER);
+    expect(result.traceDeferredMessage).toBe(DEFER_PHOSPHORUS);
   });
 });
 
@@ -644,7 +686,7 @@ describe("unmeasured ERGS", () => {
 
     expect(result.traceAmendments ?? []).toHaveLength(0);
     expect(result.traceDeferredMessage).toBe(
-      "Trace minerals deferred. Stabilize primary macros (Ca, P) and ERGS first.",
+      "Trace minerals deferred. Stabilize primary macros (Calcium) first.",
     );
   });
 });
