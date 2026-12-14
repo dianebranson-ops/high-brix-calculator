@@ -298,6 +298,34 @@ function formatWhatIfAmount(lbsPerAcre: number, unit: OutputUnit): string {
   return `${formattedDisplay} lbs/acre`;
 }
 
+function formatWhatIfRatio(value: number | null): string {
+  return `${value ?? "—"}:1`;
+}
+
+function WhatIfRatioBox({
+  name,
+  current,
+  after,
+}: {
+  name: string;
+  current: number | null;
+  after: number | null;
+}) {
+  return (
+    <div className="min-h-[4.75rem]">
+      <dt className="text-[var(--ink-muted)]">{name}</dt>
+      {/*
+        Reserve two lines so a wrap caused by an extra digit cannot change
+        the box height while a slider is moving.
+      */}
+      <dd className="mt-1 min-h-[2.5rem] text-sm leading-5 tabular-nums text-[var(--ink)]">
+        Current: {formatWhatIfRatio(current)} → After amendment:{" "}
+        <span className="font-bold">{formatWhatIfRatio(after)}</span>
+      </dd>
+    </div>
+  );
+}
+
 function WhatIfSimulator({
   baseInputs,
   amendments,
@@ -312,6 +340,7 @@ function WhatIfSimulator({
     () => recommendedAppliedLbs(sliders),
   );
 
+  const current = simulateAmendments(baseInputs, {});
   const projected = simulateAmendments(baseInputs, appliedLbs);
 
   return (
@@ -322,7 +351,11 @@ function WhatIfSimulator({
       <p className="mt-4 text-sm text-[var(--ink-muted)]">
         {WHAT_IF_PLANNING_NOTE}
       </p>
-      <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_12rem]">
+      {/*
+        Keep sliders full width so the reserved ratio boxes cannot resize the
+        slider track when the current or after-amendment numbers change.
+      */}
+      <div className="mt-4 space-y-4">
         <div className="space-y-4">
           {sliders.length === 0 ? (
             <p className="text-sm text-[var(--ink-muted)]">
@@ -373,19 +406,17 @@ function WhatIfSimulator({
             })
           )}
         </div>
-        <dl className="grid w-full grid-cols-2 gap-3 rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.04)] p-3 text-sm md:w-[12rem] md:shrink-0 md:grid-cols-1">
-          <div className="min-h-[3.75rem] min-w-[150px]">
-            <dt className="text-[var(--ink-muted)]">Projected Ca:Mg</dt>
-            <dd className="h-7 whitespace-nowrap text-lg font-semibold tabular-nums">
-              {projected.caToMg ?? "—"}:1
-            </dd>
-          </div>
-          <div className="min-h-[3.75rem] min-w-[150px]">
-            <dt className="text-[var(--ink-muted)]">Projected P:K</dt>
-            <dd className="h-7 whitespace-nowrap text-lg font-semibold tabular-nums">
-              {projected.pToK ?? "—"}:1
-            </dd>
-          </div>
+        <dl className="grid w-full gap-3 rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.04)] p-3 text-sm sm:grid-cols-2">
+          <WhatIfRatioBox
+            name="Ca:Mg"
+            current={current.caToMg}
+            after={projected.caToMg}
+          />
+          <WhatIfRatioBox
+            name="P:K"
+            current={current.pToK}
+            after={projected.pToK}
+          />
         </dl>
       </div>
     </details>
