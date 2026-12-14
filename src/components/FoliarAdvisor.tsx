@@ -21,17 +21,17 @@ const SEEDLING_HELPER =
 
 const DIY_EXTRACT_HOWTO: { title: string; steps: string }[] = [
   {
-    title: "WCA (Water-Soluble Calcium)",
+    title: "Water-Soluble Calcium (WCA)",
     steps:
       "Crush clean eggshells, cover with white vinegar in a jar (it will fizz), steep 24–48 hours until bubbling stops, strain; dilute before use (approx 1–2 tsp strained extract per gallon).",
   },
   {
-    title: "WCAP (Water-Soluble Calcium Phosphate)",
+    title: "Water-Soluble Calcium Phosphate (WCAP)",
     steps:
       "Char bones (barbecue/oven until black/charred, not gray ash), crush/powder, cover with white vinegar, steep 2–4 weeks until fizzing stops, strain; use ~1 tsp per gallon.",
   },
   {
-    title: "FPJ (Fermented Plant Juice)",
+    title: "Fermented Plant Juice (FPJ)",
     steps:
       "Chop fast-growing plant shoots/leaves, mix 1:1 by weight with brown sugar, pack in jar, ferment 5–7 days, strain liquid.",
   },
