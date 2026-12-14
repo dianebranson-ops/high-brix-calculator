@@ -442,7 +442,7 @@ export function SoilBalancer() {
   const [diyFields, setDiyFields] = useState(diyEmpty);
   const [diyEcUnit, setDiyEcUnit] = useState<DiyEcUnit>("uS/cm");
   const [diyErgsSource, setDiyErgsSource] =
-    useState<DiyErgsSource>("not_measured");
+    useState<DiyErgsSource>("ec_pen");
   const [diyNutrientUnit, setDiyNutrientUnit] =
     useState<InputUnit>("lbs_per_acre");
   const [diySoilType, setDiySoilType] = useState<DiySoilType>("standard");
@@ -912,9 +912,9 @@ export function SoilBalancer() {
                       setReportGeneratedAt("");
                     }}
                   >
-                    <option value="not_measured">Not measured</option>
-                    <option value="ec_pen">EC pen</option>
-                    <option value="direct_ergs">Direct ERGS</option>
+                    <option value="ec_pen">Pocket EC Pen</option>
+                    <option value="direct_ergs">Professional ERGS Reading</option>
+                    <option value="not_measured">No ERGS Reading (Skip)</option>
                   </select>
                 </label>
 
