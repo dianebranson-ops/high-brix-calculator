@@ -8,6 +8,8 @@ import {
   classifyErgsReading,
   convertAmendmentWeights,
   fromLbsPerAcre,
+  magnesiumTarget,
+  phosphateTarget,
   potashTarget,
   searchCropBrix,
   simulateAmendments,
@@ -264,7 +266,7 @@ describe("sample case: NH4 deficit", () => {
 });
 
 describe("sample case: P adequate and K excessive", () => {
-  it("warns not to add phosphate when P:K is low because potassium is excessive", () => {
+  it("raises the phosphate target when potash is excessive and still withholds potash", () => {
     const result = calculateSoilBalance(
       baseInput({
         phosphateP2o5: 576,
@@ -272,15 +274,151 @@ describe("sample case: P adequate and K excessive", () => {
       }),
     );
 
-    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(0);
+    // K2O 400 → row-crop P2O5 target 800, so 576 is no longer adequate.
+    expect(result.targetsLbsPerAcre.phosphateP2o5).toBe(800);
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(224);
+    expect(result.deficitsLbsPerAcre.potashK2o).toBe(0);
     expect(result.ratios.pToK).toBeCloseTo(1.4, 1);
     const pkWarning = result.warnings.find((w) => w.code === "pk_ratio_low");
     expect(pkWarning).toBeDefined();
-    expect(pkWarning!.message).toContain("Do not add phosphate");
-    expect(pkWarning!.message).not.toMatch(/Favor phosphate before potash/);
+    expect(pkWarning!.message).toMatch(/Favor phosphate before potash/);
+    expect(
+      result.amendments.some((a) => a.product.includes("Soft Rock Phosphate")),
+    ).toBe(true);
+    expect(
+      result.amendments.some((a) => a.product.includes("Potassium Sulfate")),
+    ).toBe(false);
+  });
+
+  it("does not add phosphate when P2O5 already meets the dynamic target and K2O is excessive", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        phosphateP2o5: 900,
+        potashK2o: 400,
+      }),
+    );
+
+    expect(result.targetsLbsPerAcre.phosphateP2o5).toBe(800);
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(0);
+    expect(result.deficitsLbsPerAcre.potashK2o).toBe(0);
     expect(
       result.amendments.some((a) => a.product.includes("Soft Rock Phosphate")),
     ).toBe(false);
+    expect(
+      result.amendments.some((a) => a.product.includes("Potassium Sulfate")),
+    ).toBe(false);
+  });
+});
+
+describe("dynamic Ca:Mg and P:K targets", () => {
+  it("sets target Mg to 500 when Ca is 3500, recommends calcium, and withholds magnesium", () => {
+    expect(magnesiumTarget(3500)).toBe(500);
+
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 3500,
+        magnesium: 200,
+      }),
+    );
+
+    expect(result.targetsLbsPerAcre.magnesium).toBe(500);
+    expect(result.deficitsLbsPerAcre.calcium).toBeGreaterThan(0);
+    expect(
+      result.amendments.some(
+        (a) =>
+          a.product.includes("Calcitic Lime") || a.product.includes("Gypsum"),
+      ),
+    ).toBe(true);
+    expect(
+      result.amendments.some((a) =>
+        /epsom|dolomitic|magnesium/i.test(a.product),
+      ),
+    ).toBe(false);
+  });
+
+  it("uses target Mg 428 when calcium is below 2000", () => {
+    expect(magnesiumTarget(1800)).toBe(428);
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 1800,
+        magnesium: 400,
+      }),
+    );
+    expect(result.targetsLbsPerAcre.magnesium).toBe(428);
+  });
+
+  it("sets row-crop target P2O5 to 600 when K2O is 300 and recommends no potash", () => {
+    expect(phosphateTarget(300, "row_crop")).toBe(600);
+
+    const result = calculateSoilBalance(
+      baseInput({
+        cropType: "row_crop",
+        phosphateP2o5: 400,
+        potashK2o: 300,
+      }),
+    );
+
+    expect(result.targetsLbsPerAcre.phosphateP2o5).toBe(600);
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(200);
+    expect(result.deficitsLbsPerAcre.potashK2o).toBe(0);
+    expect(
+      result.amendments.some((a) => a.product.includes("Potassium Sulfate")),
+    ).toBe(false);
+  });
+
+  it("sets forage target P2O5 to K2O × 4 when K2O is above 200", () => {
+    expect(phosphateTarget(300, "forage")).toBe(1200);
+    const result = calculateSoilBalance(
+      baseInput({
+        cropType: "forage",
+        phosphateP2o5: 400,
+        potashK2o: 300,
+      }),
+    );
+    expect(result.targetsLbsPerAcre.phosphateP2o5).toBe(1200);
+    expect(result.deficitsLbsPerAcre.potashK2o).toBe(0);
+    expect(
+      result.amendments.some((a) => a.product.includes("Potassium Sulfate")),
+    ).toBe(false);
+  });
+
+  it("withholds magnesium amendments and sizes calcium to restore 7:1 when Ca:Mg is tight", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 4000,
+        magnesium: 800,
+        pH: 6.4,
+      }),
+    );
+
+    expect(result.ratios.caToMg).toBe(5);
+    expect(result.dolomiticLimeAllowed).toBe(false);
+    expect(result.deficitsLbsPerAcre.calcium).toBe(1600);
+    const gypsum = result.amendments.find((a) => a.product.includes("Gypsum"));
+    expect(gypsum).toBeDefined();
+    expect(gypsum!.lbsPerAcre).toBeCloseTo(1600 / 0.22, 0);
+    expect(
+      result.amendments.some((a) =>
+        /epsom|dolomitic|magnesium/i.test(a.product),
+      ),
+    ).toBe(false);
+    expect(
+      result.warnings.some((w) => w.code === "ca_mg_ratio_tight"),
+    ).toBe(true);
+  });
+
+  it("keeps nitrate and ammonium deficits independent of each other", () => {
+    const nitrateOnly = calculateSoilBalance(
+      baseInput({ nitrateNo3: 10, ammoniumNh4: 40 }),
+    );
+    const ammoniumOnly = calculateSoilBalance(
+      baseInput({ nitrateNo3: 40, ammoniumNh4: 10 }),
+    );
+
+    expect(nitrateOnly.deficitsLbsPerAcre.nitrateNo3).toBe(30);
+    expect(nitrateOnly.deficitsLbsPerAcre.ammoniumNh4).toBe(0);
+    expect(ammoniumOnly.deficitsLbsPerAcre.nitrateNo3).toBe(0);
+    expect(ammoniumOnly.deficitsLbsPerAcre.ammoniumNh4).toBe(30);
   });
 });
 

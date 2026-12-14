@@ -116,6 +116,7 @@ export interface SoilBalanceResult {
   };
   targetsLbsPerAcre: {
     calcium: number;
+    magnesium: number;
     magnesiumMin: number;
     magnesiumMax: number;
     phosphateP2o5: number;
@@ -204,10 +205,14 @@ export const MG_MIN = 285;
 export const MG_MAX = 570;
 export const CA_MG_RATIO_IDEAL = 7;
 export const CA_MG_RATIO_WARN = 6.5;
+/** Magnesium target when calcium is below the 2,000 lbs/acre minimum. */
+export const MG_TARGET_BELOW_CA_MIN = 428;
 export const P2O5_IDEAL = 400;
 export const P2O5_MIN = 200;
 export const K2O_ROW_CROP = 200;
 export const K2O_FORAGE = 100;
+/** Products that raise magnesium. Withheld when Ca:Mg is tighter than 7:1. */
+export const MAGNESIUM_AMENDMENT_PATTERN = /epsom|dolomitic|magnesium/i;
 export const NO3_IDEAL = 40;
 export const NH4_IDEAL = 40;
 /** Elemental N fraction in ammonium sulfate (21-0-0). */
@@ -563,6 +568,34 @@ export function targetPToKRatio(cropType: CropType): number {
   return cropType === "forage" ? 4 : 2;
 }
 
+/**
+ * Magnesium target from the 7:1 Ca:Mg ratio.
+ * Calcium at or above 2,000 lbs/acre: Ca / 7.
+ * Calcium below 2,000 lbs/acre: fixed 428 lbs/acre.
+ */
+export function magnesiumTarget(currentCa: number): number {
+  if (currentCa >= CA_MIN) return currentCa / CA_MG_RATIO_IDEAL;
+  return MG_TARGET_BELOW_CA_MIN;
+}
+
+/**
+ * Phosphate target from oxide K₂O and crop type.
+ * K₂O at or below 200: 400 lbs/acre P₂O₅.
+ * K₂O above 200: K₂O × 2 (row crops) or K₂O × 4 (forage).
+ * Call only after P and K are in oxide form.
+ */
+export function phosphateTarget(
+  currentK2o: number,
+  cropType: CropType,
+): number {
+  if (currentK2o <= K2O_ROW_CROP) return P2O5_IDEAL;
+  return currentK2o * targetPToKRatio(cropType);
+}
+
+function isMagnesiumAmendment(product: string): boolean {
+  return MAGNESIUM_AMENDMENT_PATTERN.test(product);
+}
+
 function mergePurities(partial?: Partial<AmendmentPurities>): AmendmentPurities {
   return { ...DEFAULT_PURITIES, ...partial };
 }
@@ -697,6 +730,9 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     });
   }
 
+  // Ratio math runs only after unit conversion. Lab P and K already arrive
+  // in oxide form from fromLab; the engine treats phosphateP2o5 / potashK2o
+  // as P₂O₅ / K₂O.
   const calcium = toLbsPerAcre(input.calcium, input.unit);
   const magnesium = toLbsPerAcre(input.magnesium, input.unit);
   const phosphateP2o5 = toLbsPerAcre(input.phosphateP2o5, input.unit);
@@ -705,6 +741,8 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
   const ammoniumNh4 = toLbsPerAcre(input.ammoniumNh4, input.unit);
 
   const calciumTarget = input.calciumTarget ?? CA_IDEAL;
+  const magnesiumTargetLbs = magnesiumTarget(calcium);
+  const phosphateTargetLbs = phosphateTarget(potashK2o, input.cropType);
   const kTarget = potashTarget(input.cropType);
   const pToKTarget = targetPToKRatio(input.cropType);
 
@@ -725,9 +763,15 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     });
   }
 
+  const caMgRatioTight =
+    caToMg !== null &&
+    caToMg !== Infinity &&
+    caToMg < CA_MG_RATIO_IDEAL;
+
   const dolomiticLimeAllowed = !(
     magnesium >= MG_MIN ||
-    (caToMg !== null && caToMg !== Infinity && caToMg < CA_MG_RATIO_WARN)
+    (caToMg !== null && caToMg !== Infinity && caToMg < CA_MG_RATIO_WARN) ||
+    caMgRatioTight
   );
 
   if (!dolomiticLimeAllowed) {
@@ -782,9 +826,17 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
       "Never apply Potassium Chloride (muriate of potash, 0-0-60). Use Potassium Sulfate (0-0-50), composted manure, or kelp when potash is needed.",
   });
 
-  // Deficits (floored at 0)
-  let calciumDeficit = flooredDeficit(calciumTarget, calcium);
-  const phosphateDeficit = flooredDeficit(P2O5_IDEAL, phosphateP2o5);
+  // Deficits (floored at 0). Nitrate and ammonium stay independent.
+  const calciumNeededForRatio =
+    caMgRatioTight && magnesium > 0
+      ? magnesium * CA_MG_RATIO_IDEAL
+      : 0;
+  const calciumAmendmentTarget = Math.max(
+    calciumTarget,
+    calciumNeededForRatio,
+  );
+  let calciumDeficit = flooredDeficit(calciumAmendmentTarget, calcium);
+  const phosphateDeficit = flooredDeficit(phosphateTargetLbs, phosphateP2o5);
   const potashDeficitRaw = flooredDeficit(kTarget, potashK2o);
   const nitrateDeficit = flooredDeficit(NO3_IDEAL, nitrateNo3);
   const ammoniumDeficit = flooredDeficit(NH4_IDEAL, ammoniumNh4);
@@ -824,7 +876,10 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
         lbsPerAcre: round1(limeLbs),
         thisSeasonLbsPerAcre: round1(split.thisSeason),
         followUpLbsPerAcre: round1(split.followUp),
-        reason: `pH ${input.pH} < ${IDEAL_PH}: raise calcium with calcitic lime (≈${Math.round(purities.calciticLimeCa * 100)}% Ca). Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`,
+        reason:
+          caMgRatioTight
+            ? `Ca:Mg is ${round1(caToMg ?? 0)}:1 (below ${CA_MG_RATIO_IDEAL}:1). Raise calcium to ${round1(calciumAmendmentTarget)} lbs/acre with calcitic lime (≈${Math.round(purities.calciticLimeCa * 100)}% Ca) to widen the ratio. Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`
+            : `pH ${input.pH} < ${IDEAL_PH}: raise calcium with calcitic lime (≈${Math.round(purities.calciticLimeCa * 100)}% Ca). Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`,
       });
     } else {
       const gypsumLbs = calciumDeficit / purities.gypsumCa;
@@ -834,7 +889,10 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
         lbsPerAcre: round1(gypsumLbs),
         thisSeasonLbsPerAcre: round1(split.thisSeason),
         followUpLbsPerAcre: round1(split.followUp),
-        reason: `pH ${input.pH} ≥ ${IDEAL_PH}: add calcium without raising pH further (≈${Math.round(purities.gypsumCa * 100)}% Ca). Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`,
+        reason:
+          caMgRatioTight
+            ? `Ca:Mg is ${round1(caToMg ?? 0)}:1 (below ${CA_MG_RATIO_IDEAL}:1). Add calcium to ${round1(calciumAmendmentTarget)} lbs/acre with gypsum (≈${Math.round(purities.gypsumCa * 100)}% Ca) to widen the ratio. Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`
+            : `pH ${input.pH} ≥ ${IDEAL_PH}: add calcium without raising pH further (≈${Math.round(purities.gypsumCa * 100)}% Ca). Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`,
       });
     }
   } else if (calciumDeficit > 0 && haltSoluble) {
@@ -851,9 +909,11 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
   const maxKFromRatio = projectedP / pToKTarget;
   const allowedKTarget = Math.min(kTarget, maxKFromRatio);
   const potashDeficit =
-    potashK2o < allowedKTarget
-      ? flooredDeficit(allowedKTarget, potashK2o)
-      : 0;
+    potashK2o > K2O_ROW_CROP
+      ? 0
+      : potashK2o < allowedKTarget
+        ? flooredDeficit(allowedKTarget, potashK2o)
+        : 0;
 
   if (potashDeficitRaw > 0 && potashDeficit === 0 && potashDeficitRaw !== potashDeficit) {
     warnings.push({
@@ -949,6 +1009,19 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     });
   }
 
+  if (caMgRatioTight) {
+    for (let i = amendments.length - 1; i >= 0; i -= 1) {
+      if (isMagnesiumAmendment(amendments[i].product)) {
+        amendments.splice(i, 1);
+      }
+    }
+    warnings.push({
+      code: "ca_mg_ratio_tight",
+      severity: "warning",
+      message: `Ca:Mg is ${round1(caToMg ?? 0)}:1, below the ${CA_MG_RATIO_IDEAL}:1 target. Magnesium amendments, including Epsom salt and dolomitic lime, are withheld. Raise calcium with high-calcium lime or gypsum to widen the ratio.`,
+    });
+  }
+
   const coreResult: SoilBalanceResult = {
     extractionSupported,
     valuesLbsPerAcre: {
@@ -961,9 +1034,10 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     },
     targetsLbsPerAcre: {
       calcium: calciumTarget,
+      magnesium: round1(magnesiumTargetLbs),
       magnesiumMin: MG_MIN,
       magnesiumMax: MG_MAX,
-      phosphateP2o5: P2O5_IDEAL,
+      phosphateP2o5: round1(phosphateTargetLbs),
       potashK2o: kTarget,
       nitrateNo3: NO3_IDEAL,
       ammoniumNh4: NH4_IDEAL,
@@ -978,7 +1052,7 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
       calcium: round1(
         Math.max(
           0,
-          flooredDeficit(calciumTarget, calcium) -
+          flooredDeficit(calciumAmendmentTarget, calcium) -
             (haltSoluble
               ? 0
               : (phosphateDeficit / purities.softRockPhosphateP2o5) *
