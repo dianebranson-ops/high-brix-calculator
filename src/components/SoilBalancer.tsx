@@ -15,6 +15,11 @@ import {
   type DiySoilType,
 } from "@/lib/diyAdapter";
 import {
+  PK_REPORTING_FORM_NOTE,
+  fromLab,
+  type PkReportingForm,
+} from "@/lib/labAdapter";
+import {
   calculateSoilBalance,
   convertAmendmentWeights,
   fromLbsPerAcre,
@@ -428,6 +433,8 @@ export function SoilBalancer() {
 
   const [extraction, setExtraction] = useState<ExtractionMethod>("morgan");
   const [unit, setUnit] = useState<InputUnit>("lbs_per_acre");
+  const [pkReportingForm, setPkReportingForm] =
+    useState<PkReportingForm>("oxide");
   const [labFields, setLabFields] = useState(labEmpty);
 
   const [diyFields, setDiyFields] = useState(diyEmpty);
@@ -468,24 +475,27 @@ export function SoilBalancer() {
 
     setFormError(null);
     setReportNonce((n) => n + 1);
-    setEngineInput({
-      extraction,
-      unit,
-      cropType,
-      pH,
-      calcium: num(labFields.calcium),
-      magnesium: num(labFields.magnesium),
-      phosphateP2o5: num(labFields.phosphateP2o5),
-      potashK2o: num(labFields.potashK2o),
-      nitrateNo3: num(labFields.nitrateNo3),
-      ammoniumNh4: num(labFields.ammoniumNh4),
-      ergs: num(labFields.ergs),
-      boron: optionalTrace(labFields.boron),
-      copper: optionalTrace(labFields.copper),
-      iron: optionalTrace(labFields.iron),
-      manganese: optionalTrace(labFields.manganese),
-      zinc: optionalTrace(labFields.zinc),
-    });
+    setEngineInput(
+      fromLab({
+        extraction,
+        unit,
+        cropType,
+        pH,
+        calcium: num(labFields.calcium),
+        magnesium: num(labFields.magnesium),
+        phosphate: num(labFields.phosphateP2o5),
+        potash: num(labFields.potashK2o),
+        nitrateNo3: num(labFields.nitrateNo3),
+        ammoniumNh4: num(labFields.ammoniumNh4),
+        ergs: num(labFields.ergs),
+        pkReportingForm,
+        boron: optionalTrace(labFields.boron),
+        copper: optionalTrace(labFields.copper),
+        iron: optionalTrace(labFields.iron),
+        manganese: optionalTrace(labFields.manganese),
+        zinc: optionalTrace(labFields.zinc),
+      }),
+    );
     setSubmittedMode("lab");
   }
 
@@ -687,6 +697,26 @@ export function SoilBalancer() {
                 </select>
               </label>
             </div>
+
+            <label className="block">
+              <span className="label">P / K Reporting Form</span>
+              <select
+                className="field"
+                value={pkReportingForm}
+                onChange={(e) => {
+                  setPkReportingForm(e.target.value as PkReportingForm);
+                  setEngineInput(null);
+                  setSubmittedMode(null);
+                  setReportGeneratedAt("");
+                }}
+              >
+                <option value="oxide">Oxide (P₂O₅ / K₂O)</option>
+                <option value="elemental">Elemental (P / K)</option>
+              </select>
+              <span className="mt-1 block text-xs text-[var(--ink-muted)]">
+                {PK_REPORTING_FORM_NOTE}
+              </span>
+            </label>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {(
