@@ -93,6 +93,10 @@ export interface FoliarProgramResult {
   blocked: string[];
   dilutionHalved: boolean;
   boronCapped: boolean;
+  /** Plain-language Brix gate reason for the result summary. */
+  programReason: string;
+  /** Plain-language application-method reason for the result summary. */
+  methodReason: string;
 }
 
 export const GENERAL_CROP_CATEGORIES: FoliarCropCategory[] = [
@@ -623,6 +627,79 @@ function frequencyFor(
   return "Average Brix (including readings strictly between Average and Good): apply every 10–14 days. Re-test 24–48 hours after spray. Switch to the maintenance drench when Brix reaches Good.";
 }
 
+/** Display-only. Does not change the Brix gate or schedule. */
+export function foliarProgramReason(
+  brix: number,
+  cropLabel: string,
+  good: number,
+  average: number,
+  kind: FoliarProgramKind,
+): string {
+  const reading = String(brix);
+  if (kind === "maintenance") {
+    return `Brix ${reading} meets or exceeds Good (${good}) for ${cropLabel} → Maintenance Biological Drench (Root Drench).`;
+  }
+  if (brix >= average) {
+    return `Brix ${reading} is below Good (${good}) for ${cropLabel} → Corrective program (10–14 day schedule).`;
+  }
+  return `Brix ${reading} is at/below Average → Corrective program (7 day schedule up to 3 weeks).`;
+}
+
+/** Display-only. Does not change the chosen application method. */
+export function foliarMethodReason(
+  kind: FoliarProgramKind,
+  method: FoliarApplicationMethod,
+): string {
+  if (kind === "maintenance") {
+    return "Application method: ROOT DRENCH (maintenance)";
+  }
+  if (method === "root_drench") {
+    return "Application method: ROOT DRENCH (seedling/low leaf area)";
+  }
+  return "Application method: FOLIAR SPRAY (corrective, established leaf area)";
+}
+
+export interface MixApplyBasics {
+  sharedRecipeLine: string;
+  always: string[];
+  methodSteps: string[];
+}
+
+export const MIX_APPLY_SHARED_RECIPE_LINE =
+  "Same 1-gallon recipe for Foliar Spray and Root Drench. Only the delivery method and coverage change.";
+
+/** Display-only mix/apply bullets. Guardrails themselves are unchanged. */
+export function mixApplyBasics(
+  method: FoliarApplicationMethod,
+): MixApplyBasics {
+  const always = [
+    "Use non-chlorinated water.",
+    "Add inputs one by one.",
+    "Target tank pH 5.5–6.2.",
+    "Follow the safety guardrails.",
+  ];
+  if (method === "foliar_spray") {
+    return {
+      sharedRecipeLine: MIX_APPLY_SHARED_RECIPE_LINE,
+      always,
+      methodSteps: [
+        "Spray early morning or evening, below 80°F / 27°C.",
+        "Mist leaves to drip, including the undersides.",
+        "1 gallon covers 500–1,000 sq ft.",
+      ],
+    };
+  }
+  return {
+    sharedRecipeLine: MIX_APPLY_SHARED_RECIPE_LINE,
+    always,
+    methodSteps: [
+      "Pour at the base / feeder root zone.",
+      "1 gallon covers 50–100 sq ft, or 1 cup per plant.",
+      "If the soil is bone dry, water lightly before drenching.",
+    ],
+  };
+}
+
 export function buildFoliarProgram(
   input: FoliarProgramInput,
 ): FoliarProgramResult | null {
@@ -709,6 +786,14 @@ export function buildFoliarProgram(
     blocked,
     dilutionHalved: dilution.dilutionHalved,
     boronCapped: boron.boronCapped,
+    programReason: foliarProgramReason(
+      input.brix,
+      crop.label,
+      crop.benchmarks.good,
+      crop.benchmarks.average,
+      kind,
+    ),
+    methodReason: foliarMethodReason(kind, method),
   };
 }
 

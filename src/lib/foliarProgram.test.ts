@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   buildFoliarProgram,
   classifyFoliarBrix,
+  foliarMethodReason,
+  foliarProgramReason,
+  mixApplyBasics,
+  MIX_APPLY_SHARED_RECIPE_LINE,
   recipeMentionsChloride,
   soilStateFromPh,
   type FoliarProgramInput,
@@ -281,5 +285,83 @@ describe("alkaline DIY fruiting potassium", () => {
     expect(result?.recipe.some((r) => r.id === "ash_tea")).toBe(false);
     expect(result?.recipe.some((r) => r.id === "banana_peel")).toBe(true);
     expect(result?.warnings.join(" ")).toMatch(/mild organic potassium/i);
+  });
+});
+
+describe("plain-language result reasons (display only)", () => {
+  it("explains Cucumbers Brix 8 as maintenance root drench", () => {
+    const result = buildFoliarProgram(
+      base({
+        cropKey: "Cucumbers",
+        brix: 8,
+        growthStage: "fruiting_ripening",
+        soilState: "acidic",
+      }),
+    );
+    expect(result?.kind).toBe("maintenance");
+    expect(result?.method).toBe("root_drench");
+    expect(result?.programReason).toBe(
+      "Brix 8 meets or exceeds Good (8) for Cucumbers → Maintenance Biological Drench (Root Drench).",
+    );
+    expect(result?.methodReason).toBe(
+      "Application method: ROOT DRENCH (maintenance)",
+    );
+    expect(result?.recipe.some((r) => r.id === "water_soluble_calcium")).toBe(
+      true,
+    );
+  });
+
+  it("explains Average-band Brix as corrective on the 10–14 day schedule", () => {
+    expect(
+      foliarProgramReason(7, "Tomatoes", 8, 6, "corrective"),
+    ).toBe(
+      "Brix 7 is below Good (8) for Tomatoes → Corrective program (10–14 day schedule).",
+    );
+  });
+
+  it("explains Poor Brix as corrective on the 7-day schedule", () => {
+    expect(foliarProgramReason(3, "Tomatoes", 8, 6, "corrective")).toBe(
+      "Brix 3 is at/below Average → Corrective program (7 day schedule up to 3 weeks).",
+    );
+  });
+
+  it("names foliar spray and seedling drench methods without changing the gate", () => {
+    const foliar = buildFoliarProgram(
+      base({ cropKey: "Cucumbers", brix: 5, growthStage: "vegetative" }),
+    );
+    expect(foliar?.method).toBe("foliar_spray");
+    expect(foliar?.methodReason).toBe(
+      "Application method: FOLIAR SPRAY (corrective, established leaf area)",
+    );
+
+    const seedling = buildFoliarProgram(
+      base({
+        cropKey: "Cucumbers",
+        brix: 5,
+        growthStage: "vegetative",
+        seedlingLowLeafArea: true,
+      }),
+    );
+    expect(seedling?.method).toBe("root_drench");
+    expect(seedling?.methodReason).toBe(
+      "Application method: ROOT DRENCH (seedling/low leaf area)",
+    );
+
+    expect(foliarMethodReason("corrective", "foliar_spray")).toBe(
+      "Application method: FOLIAR SPRAY (corrective, established leaf area)",
+    );
+  });
+
+  it("adapts mix-and-apply bullets to foliar spray versus root drench", () => {
+    const foliar = mixApplyBasics("foliar_spray");
+    const drench = mixApplyBasics("root_drench");
+    expect(foliar.sharedRecipeLine).toBe(MIX_APPLY_SHARED_RECIPE_LINE);
+    expect(drench.sharedRecipeLine).toBe(MIX_APPLY_SHARED_RECIPE_LINE);
+    expect(foliar.always).toEqual(drench.always);
+    expect(foliar.methodSteps.join(" ")).toMatch(/early morning/i);
+    expect(foliar.methodSteps.join(" ")).toMatch(/undersides/i);
+    expect(drench.methodSteps.join(" ")).toMatch(/feeder root zone/i);
+    expect(drench.methodSteps.join(" ")).toMatch(/bone dry/i);
+    expect(drench.methodSteps.join(" ")).not.toMatch(/Mist leaves/i);
   });
 });
