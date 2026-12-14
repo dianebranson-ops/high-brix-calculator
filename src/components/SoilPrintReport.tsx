@@ -1,6 +1,10 @@
 import {
+  cropTypePkLabel,
+  displayTargetPToK,
+  type PkReportingForm,
+} from "@/lib/labAdapter";
+import {
   fromLbsPerAcre,
-  type CropType,
   type ExtractionMethod,
   type InputUnit,
   type SoilBalanceResult,
@@ -15,11 +19,6 @@ const EXTRACTION_LABEL: Record<ExtractionMethod, string> = {
   mehlich3: "Mehlich-3",
   bray: "Bray",
   olsen: "Olsen",
-};
-
-const CROP_LABEL: Record<CropType, string> = {
-  row_crop: "Row crops / veg / fruit (2:1 P:K)",
-  forage: "Forage / pasture / hay (4:1 P:K)",
 };
 
 function inputUnitLabel(unit: InputUnit): string {
@@ -48,12 +47,17 @@ export function SoilPrintReport({
   mode,
   input,
   result,
+  pkReportingForm = "oxide",
 }: {
   generatedAt: string;
   mode: InputMode;
   input: SoilTestInput;
   result: SoilBalanceResult;
+  pkReportingForm?: PkReportingForm;
 }) {
+  const displayForm: PkReportingForm =
+    mode === "lab" ? pkReportingForm : "oxide";
+  const printedTargetPToK = displayTargetPToK(input.cropType, displayForm);
   const nutrientUnit = inputUnitLabel(input.unit);
   const inputs: ReadonlyArray<readonly [string, string, string]> = [
     ["pH", formatNumber(input.pH), "pH"],
@@ -125,7 +129,7 @@ export function SoilPrintReport({
           </div>
           <div>
             <dt>Crop type</dt>
-            <dd>{CROP_LABEL[input.cropType]}</dd>
+            <dd>{cropTypePkLabel(input.cropType, displayForm)}</dd>
           </div>
           <div>
             <dt>Extraction method</dt>
@@ -179,7 +183,7 @@ export function SoilPrintReport({
             </tr>
             <tr>
               <th>Target P:K</th>
-              <td>{result.ratios.targetPToK}:1</td>
+              <td>{printedTargetPToK}:1</td>
             </tr>
             <tr>
               <th>Dolomitic lime</th>
