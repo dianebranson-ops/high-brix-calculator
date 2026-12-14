@@ -178,7 +178,21 @@ export function FoliarAdvisor() {
   const [reportPh, setReportPh] = useState<number | null>(null);
   const [autoFilled, setAutoFilled] = useState(false);
   const [reportGeneratedAt, setReportGeneratedAt] = useState("");
+  const generatedAtRef = useRef("");
   const resultsRef = useRef<HTMLDivElement | null>(null);
+
+  function captureGeneratedAt(): string {
+    if (generatedAtRef.current) {
+      return generatedAtRef.current;
+    }
+    const formatted = new Intl.DateTimeFormat("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date());
+    generatedAtRef.current = formatted;
+    setReportGeneratedAt(formatted);
+    return formatted;
+  }
 
   const seedlingVisible = growthStage === "vegetative";
 
@@ -214,6 +228,12 @@ export function FoliarAdvisor() {
   ]);
 
   const mixApply = program ? mixApplyBasics(program.method) : null;
+  const programSnapshot = program
+    ? {
+        program,
+        generatedAt: generatedAtRef.current || reportGeneratedAt,
+      }
+    : null;
 
   function applyReportPh() {
     if (reportPh === null) return;
@@ -223,12 +243,7 @@ export function FoliarAdvisor() {
 
   function printProgram() {
     flushSync(() => {
-      setReportGeneratedAt(
-        new Intl.DateTimeFormat("en-US", {
-          dateStyle: "medium",
-          timeStyle: "short",
-        }).format(new Date()),
-      );
+      captureGeneratedAt();
     });
     window.print();
   }
@@ -248,6 +263,9 @@ export function FoliarAdvisor() {
               return;
             }
             setBrixError(false);
+            generatedAtRef.current = "";
+            setReportGeneratedAt("");
+            captureGeneratedAt();
             setReady(true);
             window.setTimeout(() => {
               resultsRef.current?.scrollIntoView({
@@ -425,20 +443,20 @@ export function FoliarAdvisor() {
         </form>
       </div>
 
-      {program && mixApply && (
+      {program && programSnapshot && mixApply && (
         <div
           ref={resultsRef}
           className="space-y-4 fade-up"
           key={`${cropKey}-${growthStage}-${sapBrix}-${soilState}-${mode}-${seedlingLowLeafArea}-${boronApplications}`}
         >
           <FoliarPrintReport
-            generatedAt={reportGeneratedAt}
+            generatedAt={programSnapshot.generatedAt}
             mode={mode}
             growthStage={growthStage}
             seedlingLowLeafArea={seedlingVisible && seedlingLowLeafArea}
             soilState={soilState}
             boronApplications={boronApplications}
-            program={program}
+            program={programSnapshot.program}
           />
           <div className="space-y-4 screen-results">
           <div className="panel p-4 sm:p-5">
