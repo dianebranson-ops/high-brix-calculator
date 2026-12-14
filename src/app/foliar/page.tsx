@@ -19,7 +19,7 @@ export default function FoliarPage() {
         <p className="mt-3 max-w-2xl text-[var(--ink-muted)]">
           Match sap °Brix to the Reams crop table or a general crop category,
           then follow a maintenance root drench or a corrective foliar or drench
-          mix with RBTI safety guardrails. Ready-made inputs only.
+          mix with RBTI safety guardrails. Uses standard ready-made or homemade DIY inputs — no proprietary brands.
         </p>
 
         <div className="mt-6">

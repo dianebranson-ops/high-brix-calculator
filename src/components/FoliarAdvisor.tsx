@@ -19,17 +19,17 @@ const SEEDLING_HELPER =
 
 const DIY_EXTRACT_HOWTO: { title: string; steps: string }[] = [
   {
-    title: "WCA",
+    title: "WCA (Water-Soluble Calcium)",
     steps:
       "Crush clean eggshells, cover with white vinegar in a jar (it will fizz), steep 24–48 hours until bubbling stops, strain; dilute before use (approx 1–2 tsp strained extract per gallon).",
   },
   {
-    title: "WCAP",
+    title: "WCAP (Water-Soluble Calcium Phosphate)",
     steps:
       "Char bones (barbecue/oven until black/charred, not gray ash), crush/powder, cover with white vinegar, steep 2–4 weeks until fizzing stops, strain; use ~1 tsp per gallon.",
   },
   {
-    title: "FPJ",
+    title: "FPJ (Fermented Plant Juice)",
     steps:
       "Chop fast-growing plant shoots/leaves, mix 1:1 by weight with brown sugar, pack in jar, ferment 5–7 days, strain liquid.",
   },
@@ -479,8 +479,8 @@ export function FoliarAdvisor() {
               <p className="mb-3 text-xs text-[var(--ink-muted)]">
                 Non-chlorinated water.{" "}
                 {mode === "homemade_diy"
-                  ? "Homemade DIY extracts."
-                  : "Ready-made inputs only."}
+                  ? "Homemade DIY inputs."
+                  : "Ready-made inputs."}
               </p>
               <ul className="space-y-2 text-sm text-[var(--ink-muted)]">
                 {program.recipe.map((entry, index) => (
