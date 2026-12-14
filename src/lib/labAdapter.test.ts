@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import {
+  ELEMENTAL_K_TO_K2O,
+  ELEMENTAL_P_TO_P2O5,
+  fromLab,
+  normalizeLabPkToOxide,
+} from "./labAdapter";
+import { calculateSoilBalance } from "./soilCalculator";
+
+function labForm(
+  overrides: Partial<Parameters<typeof fromLab>[0]> = {},
+): Parameters<typeof fromLab>[0] {
+  return {
+    extraction: "morgan",
+    unit: "lbs_per_acre",
+    cropType: "row_crop",
+    pH: 6.4,
+    calcium: 4000,
+    magnesium: 570,
+    phosphate: 400,
+    potash: 200,
+    nitrateNo3: 40,
+    ammoniumNh4: 40,
+    ergs: 400,
+    ...overrides,
+  };
+}
+
+describe("normalizeLabPkToOxide", () => {
+  it("passes oxide phosphorus and potassium through unchanged", () => {
+    expect(normalizeLabPkToOxide(175, 80, "oxide")).toEqual({
+      phosphateP2o5: 175,
+      potashK2o: 80,
+    });
+  });
+
+  it("converts elemental phosphorus and potassium to oxide form", () => {
+    expect(normalizeLabPkToOxide(175, 80, "elemental")).toEqual({
+      phosphateP2o5: 175 * ELEMENTAL_P_TO_P2O5,
+      potashK2o: 80 * ELEMENTAL_K_TO_K2O,
+    });
+  });
+});
+
+describe("fromLab elemental phosphorus", () => {
+  it("normalizes 175 lbs elemental P to 400 lbs P₂O₅ before the engine calculates the deficit", () => {
+    const elementalP = 175;
+    const normalizedP2o5 = elementalP * 2.29;
+
+    const engineInput = fromLab(
+      labForm({
+        phosphate: elementalP,
+        potash: 200,
+        pkReportingForm: "elemental",
+      }),
+    );
+
+    expect(ELEMENTAL_P_TO_P2O5).toBe(2.29);
+    expect(normalizedP2o5).toBe(175 * 2.29);
+    expect(engineInput.phosphateP2o5).toBe(normalizedP2o5);
+
+    const result = calculateSoilBalance(engineInput);
+    expect(result.valuesLbsPerAcre.phosphateP2o5).toBe(
+      Math.round(normalizedP2o5 * 10) / 10,
+    );
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(0);
+    expect(result.targetsLbsPerAcre.phosphateP2o5).toBe(400);
+  });
+
+  it("leaves oxide lab phosphorus unchanged for the engine", () => {
+    const engineInput = fromLab(
+      labForm({
+        phosphate: 175,
+        pkReportingForm: "oxide",
+      }),
+    );
+
+    expect(engineInput.phosphateP2o5).toBe(175);
+    const result = calculateSoilBalance(engineInput);
+    expect(result.valuesLbsPerAcre.phosphateP2o5).toBe(175);
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(225);
+  });
+});
