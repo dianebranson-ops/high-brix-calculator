@@ -21,7 +21,7 @@ export const ELEMENTAL_K_TO_K2O = 1.205;
 
 /** Exact grower note shown under the lab P / K Reporting Form select. */
 export const PK_REPORTING_FORM_NOTE =
-  "Check your lab report. AG Labs reports Elemental P and K. LaMotte kits report Oxide.";
+  "Check your lab report for the correct form. If it lists P or K, choose Elemental. If it lists P₂O₅ or K₂O, choose Oxide.";
 
 export interface NormalizedLabPk {
   phosphateP2o5: number;

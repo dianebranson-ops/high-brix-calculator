@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ELEMENTAL_K_TO_K2O,
   ELEMENTAL_P_TO_P2O5,
+  PK_REPORTING_FORM_NOTE,
   fromLab,
   normalizeLabPkToOxide,
 } from "./labAdapter";
@@ -25,6 +26,14 @@ function labForm(
     ...overrides,
   };
 }
+
+describe("PK_REPORTING_FORM_NOTE", () => {
+  it("tells the grower how to choose Elemental or Oxide from the lab report", () => {
+    expect(PK_REPORTING_FORM_NOTE).toBe(
+      "Check your lab report for the correct form. If it lists P or K, choose Elemental. If it lists P₂O₅ or K₂O, choose Oxide.",
+    );
+  });
+});
 
 describe("normalizeLabPkToOxide", () => {
   it("passes oxide phosphorus and potassium through unchanged", () => {
