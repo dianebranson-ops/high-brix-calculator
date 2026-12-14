@@ -16,6 +16,8 @@ import {
 } from "@/lib/diyAdapter";
 import {
   PK_REPORTING_FORM_NOTE,
+  cropTypePkLabel,
+  displayTargetPToK,
   fromLab,
   type PkReportingForm,
 } from "@/lib/labAdapter";
@@ -449,6 +451,8 @@ export function SoilBalancer() {
   const [outputUnit, setOutputUnit] = useState<OutputUnit>("lbs_per_1000_sqft");
 
   const [submittedMode, setSubmittedMode] = useState<InputMode | null>(null);
+  const [submittedPkReportingForm, setSubmittedPkReportingForm] =
+    useState<PkReportingForm>("oxide");
   const [engineInput, setEngineInput] = useState<SoilTestInput | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [reportGeneratedAt, setReportGeneratedAt] = useState("");
@@ -465,6 +469,14 @@ export function SoilBalancer() {
 
   const unitLabel =
     outputUnit === "lbs_per_acre" ? "lbs/acre" : "lbs/1,000 sq ft";
+
+  const cropPkForm: PkReportingForm =
+    mode === "lab" ? pkReportingForm : "oxide";
+  const displayedPkForm: PkReportingForm =
+    submittedMode === "lab" ? submittedPkReportingForm : "oxide";
+  const displayedTargetPToK = engineInput
+    ? displayTargetPToK(engineInput.cropType, displayedPkForm)
+    : null;
 
   function submitLab() {
     const pH = parseNum(labFields.pH);
@@ -496,6 +508,7 @@ export function SoilBalancer() {
         zinc: optionalTrace(labFields.zinc),
       }),
     );
+    setSubmittedPkReportingForm(pkReportingForm);
     setSubmittedMode("lab");
   }
 
@@ -557,6 +570,7 @@ export function SoilBalancer() {
         soilType: diySoilType,
       }),
     );
+    setSubmittedPkReportingForm("oxide");
     setSubmittedMode("diy");
   }
 
@@ -650,8 +664,12 @@ export function SoilBalancer() {
               value={cropType}
               onChange={(e) => setCropType(e.target.value as CropType)}
             >
-              <option value="row_crop">Row crops / veg / fruit (2:1 P:K)</option>
-              <option value="forage">Forage / pasture / hay (4:1 P:K)</option>
+              <option value="row_crop">
+                {cropTypePkLabel("row_crop", cropPkForm)}
+              </option>
+              <option value="forage">
+                {cropTypePkLabel("forage", cropPkForm)}
+              </option>
             </select>
           </label>
           <label>
@@ -1083,6 +1101,7 @@ export function SoilBalancer() {
             mode={submittedMode}
             input={engineInput}
             result={result}
+            pkReportingForm={displayedPkForm}
           />
         <div className="space-y-4 fade-up screen-results">
           {submittedMode === "diy" && (
@@ -1144,7 +1163,7 @@ export function SoilBalancer() {
               <div>
                 <dt className="text-[var(--ink-muted)]">Target P:K</dt>
                 <dd className="text-lg font-semibold">
-                  {result.ratios.targetPToK}:1
+                  {displayedTargetPToK}:1
                 </dd>
               </div>
               <div>

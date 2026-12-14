@@ -23,6 +23,31 @@ export const ELEMENTAL_K_TO_K2O = 1.205;
 export const PK_REPORTING_FORM_NOTE =
   "Check your lab report for the correct form. If it lists P or K, choose Elemental. If it lists P₂O₅ or K₂O, choose Oxide.";
 
+/**
+ * Target P:K shown to the grower for the chosen reporting form.
+ * Engine math stays on oxide targets (2:1 row crops, 4:1 forage).
+ * Elemental P:K is half the oxide ratio: 1:1 row crops, 2:1 forage.
+ * DIY has no elemental toggle and always uses the oxide display targets.
+ */
+export function displayTargetPToK(
+  cropType: CropType,
+  pkReportingForm: PkReportingForm = "oxide",
+): number {
+  const oxideTarget = cropType === "forage" ? 4 : 2;
+  return pkReportingForm === "elemental" ? oxideTarget / 2 : oxideTarget;
+}
+
+/** Crop-type option / print label using the grower-facing Target P:K. */
+export function cropTypePkLabel(
+  cropType: CropType,
+  pkReportingForm: PkReportingForm = "oxide",
+): string {
+  const ratio = displayTargetPToK(cropType, pkReportingForm);
+  return cropType === "forage"
+    ? `Forage / pasture / hay (${ratio}:1 P:K)`
+    : `Row crops / veg / fruit (${ratio}:1 P:K)`;
+}
+
 export interface NormalizedLabPk {
   phosphateP2o5: number;
   potashK2o: number;

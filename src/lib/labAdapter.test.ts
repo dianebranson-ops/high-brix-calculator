@@ -3,6 +3,8 @@ import {
   ELEMENTAL_K_TO_K2O,
   ELEMENTAL_P_TO_P2O5,
   PK_REPORTING_FORM_NOTE,
+  cropTypePkLabel,
+  displayTargetPToK,
   fromLab,
   normalizeLabPkToOxide,
 } from "./labAdapter";
@@ -31,6 +33,54 @@ describe("PK_REPORTING_FORM_NOTE", () => {
   it("tells the grower how to choose Elemental or Oxide from the lab report", () => {
     expect(PK_REPORTING_FORM_NOTE).toBe(
       "Check your lab report for the correct form. If it lists P or K, choose Elemental. If it lists P₂O₅ or K₂O, choose Oxide.",
+    );
+  });
+});
+
+describe("displayTargetPToK", () => {
+  it("shows oxide crop targets when the lab reports Oxide", () => {
+    expect(displayTargetPToK("row_crop", "oxide")).toBe(2);
+    expect(displayTargetPToK("forage", "oxide")).toBe(4);
+  });
+
+  it("halves the oxide targets when the lab reports Elemental", () => {
+    expect(displayTargetPToK("row_crop", "elemental")).toBe(1);
+    expect(displayTargetPToK("forage", "elemental")).toBe(2);
+  });
+
+  it("defaults to oxide targets, matching DIY with no elemental toggle", () => {
+    expect(displayTargetPToK("row_crop")).toBe(2);
+    expect(displayTargetPToK("forage")).toBe(4);
+  });
+
+  it("keeps engine oxide targets unchanged after elemental conversion", () => {
+    const engineInput = fromLab(
+      labForm({
+        phosphate: 175,
+        potash: 80,
+        cropType: "row_crop",
+        pkReportingForm: "elemental",
+      }),
+    );
+    const result = calculateSoilBalance(engineInput);
+    expect(result.ratios.targetPToK).toBe(2);
+    expect(displayTargetPToK("row_crop", "elemental")).toBe(1);
+  });
+});
+
+describe("cropTypePkLabel", () => {
+  it("names the oxide ratios for Oxide and the elemental ratios for Elemental", () => {
+    expect(cropTypePkLabel("row_crop", "oxide")).toBe(
+      "Row crops / veg / fruit (2:1 P:K)",
+    );
+    expect(cropTypePkLabel("forage", "oxide")).toBe(
+      "Forage / pasture / hay (4:1 P:K)",
+    );
+    expect(cropTypePkLabel("row_crop", "elemental")).toBe(
+      "Row crops / veg / fruit (1:1 P:K)",
+    );
+    expect(cropTypePkLabel("forage", "elemental")).toBe(
+      "Forage / pasture / hay (2:1 P:K)",
     );
   });
 });
