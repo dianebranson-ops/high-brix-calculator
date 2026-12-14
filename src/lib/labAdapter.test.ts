@@ -72,8 +72,11 @@ describe("fromLab elemental phosphorus", () => {
     expect(result.valuesLbsPerAcre.phosphateP2o5).toBe(
       Math.round(normalizedP2o5 * 10) / 10,
     );
-    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(0);
-    expect(result.targetsLbsPerAcre.phosphateP2o5).toBe(400);
+    // Elemental K 200 becomes 241 K₂O, which raises the row-crop P₂O₅ target
+    // to 241 × 2 = 482.
+    expect(engineInput.potashK2o).toBe(200 * ELEMENTAL_K_TO_K2O);
+    expect(result.targetsLbsPerAcre.phosphateP2o5).toBe(482);
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(81.3);
   });
 
   it("leaves oxide lab phosphorus unchanged for the engine", () => {
