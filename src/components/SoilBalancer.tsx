@@ -631,7 +631,7 @@ export function SoilBalancer() {
         >
           <button
             type="button"
-            className={`btn ${mode === "lab" ? "btn-primary" : ""}`}
+            className={`btn max-w-full whitespace-normal text-center ${mode === "lab" ? "btn-primary" : ""}`}
             aria-pressed={mode === "lab"}
             onClick={() => switchMode("lab")}
           >
@@ -639,11 +639,11 @@ export function SoilBalancer() {
           </button>
           <button
             type="button"
-            className={`btn ${mode === "diy" ? "btn-primary" : ""}`}
+            className={`btn max-w-full whitespace-normal text-center ${mode === "diy" ? "btn-primary" : ""}`}
             aria-pressed={mode === "diy"}
             onClick={() => switchMode("diy")}
           >
-            DIY kit (LaMotte)
+            DIY kit (LaMotte STH-14)
           </button>
         </div>
 
@@ -805,10 +805,11 @@ export function SoilBalancer() {
           </>
         ) : (
           <>
-            <div className="rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.08)] p-3 text-sm text-[var(--ink-muted)]">
-              <strong className="text-[var(--ink)]">LaMotte kits only (v1).</strong>{" "}
-              Other DIY brands are not calibrated for these Reams targets yet.
-              Choose ppm or lbs/acre for the nutrient readings below.
+            <div className="rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.08)] p-3 text-sm leading-relaxed break-words text-[var(--ink-muted)]">
+              Supports the LaMotte STH-14 Combination Soil Testing Outfit
+              (Morgan Extract). Other DIY kit brands do not use Morgan extract
+              and are not calibrated for these Reams targets. Choose ppm or
+              lbs/acre for the nutrient readings below.
             </div>
 
             <div className="space-y-2 text-sm text-[var(--ink-muted)]">
