@@ -5,12 +5,50 @@ import { CROP_BRIX_TABLE } from "@/lib/soilCalculator";
 import { readActiveSoilPh } from "@/lib/activeSoilReport";
 import {
   GENERAL_CROP_CATEGORIES,
+  MIX_APPLY_SHARED_RECIPE_LINE,
   buildFoliarProgram,
+  mixApplyBasics,
   soilStateFromPh,
   type FoliarGrowthStage,
   type FoliarInputMode,
   type FoliarSoilState,
 } from "@/lib/foliarProgram";
+
+const SEEDLING_HELPER =
+  "Use for seedlings or very small plants with low leaf area. Forces a root drench during vegetative growth.";
+
+const DIY_EXTRACT_HOWTO: { title: string; steps: string }[] = [
+  {
+    title: "WCA",
+    steps:
+      "Crush clean eggshells, cover with white vinegar in a jar (it will fizz), steep 24–48 hours until bubbling stops, strain; dilute before use (approx 1–2 tsp strained extract per gallon).",
+  },
+  {
+    title: "WCAP",
+    steps:
+      "Char bones (barbecue/oven until black/charred, not gray ash), crush/powder, cover with white vinegar, steep 2–4 weeks until fizzing stops, strain; use ~1 tsp per gallon.",
+  },
+  {
+    title: "FPJ",
+    steps:
+      "Chop fast-growing plant shoots/leaves, mix 1:1 by weight with brown sugar, pack in jar, ferment 5–7 days, strain liquid.",
+  },
+  {
+    title: "Compost extract / leachate",
+    steps:
+      "Steep finished compost in non-chlorinated water (about 1 part compost to 5–10 parts water) for a few hours to 24h, stir occasionally, strain. Worm castings can be substituted.",
+  },
+  {
+    title: "Banana peel extract",
+    steps:
+      "Soak chopped banana peels in non-chlorinated water 24–48h (or ferment lightly with a little molasses), strain.",
+  },
+  {
+    title: "Hardwood ash tea",
+    steps:
+      "Steep clean hardwood ash in water (approx 1 cup ash per gallon), stir, let settle, strain through fine cloth. Caustic/alkaline (pH ~10–12). Handle with care, never mix with vinegar extracts in concentrate, and buffer final tank pH to 5.5–6.2.",
+  },
+];
 
 function FoliarHowTo() {
   return (
@@ -38,7 +76,8 @@ function FoliarHowTo() {
             </li>
             <li>
               <strong className="text-[var(--ink)]">Growth stage</strong> —
-              vegetative, pre-bloom, or fruiting / ripening.
+              vegetative, pre-bloom, or fruiting / ripening. The seedling / low
+              leaf area option appears only in vegetative growth.
             </li>
             <li>
               <strong className="text-[var(--ink)]">Soil state</strong> —
@@ -55,8 +94,8 @@ function FoliarHowTo() {
           <h3 className="font-semibold text-[var(--ink)]">What you get</h3>
           <p className="mt-2 text-[var(--ink-muted)]">
             A maintenance root drench when Brix is at or above Good, or a
-            corrective mix when Brix is below Good, with coverage, schedule,
-            tank order, and safety warnings. Recipes are Ready-made inputs only.
+            corrective mix when Brix is below Good, with a plain-language reason,
+            coverage, schedule, tank order, and safety warnings.
           </p>
         </div>
         <div>
@@ -71,6 +110,69 @@ function FoliarHowTo() {
         </div>
       </div>
     </details>
+  );
+}
+
+function DiyExtractHowTo() {
+  return (
+    <details className="group rounded-xl border border-[var(--line)] bg-white/70 p-3">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+        <span>How to make the DIY extracts</span>
+        <span aria-hidden className="text-[var(--ink-muted)] group-open:hidden">
+          +
+        </span>
+        <span
+          aria-hidden
+          className="hidden text-[var(--ink-muted)] group-open:inline"
+        >
+          −
+        </span>
+      </summary>
+      <ul className="mt-3 space-y-3 border-t border-[var(--line)] pt-3 text-sm text-[var(--ink-muted)]">
+        {DIY_EXTRACT_HOWTO.map((item) => (
+          <li key={item.title}>
+            <strong className="text-[var(--ink)]">{item.title}</strong>
+            <span className="mt-0.5 block">{item.steps}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function SeedlingToggle({
+  visible,
+  checked,
+  onChange,
+}: {
+  visible: boolean;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <div className="min-h-[4.75rem]">
+      <label
+        className={`flex items-start gap-2 text-sm text-[var(--ink)] ${
+          visible ? "" : "invisible pointer-events-none"
+        }`}
+        aria-hidden={visible ? undefined : true}
+      >
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={checked}
+          disabled={!visible}
+          tabIndex={visible ? 0 : -1}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <span>
+          Seedling / low leaf area
+          <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
+            {SEEDLING_HELPER}
+          </span>
+        </span>
+      </label>
+    </div>
   );
 }
 
@@ -96,6 +198,8 @@ export function FoliarAdvisor() {
   const [autoFilled, setAutoFilled] = useState(false);
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
+  const seedlingVisible = growthStage === "vegetative";
+
   useEffect(() => {
     const pH = readActiveSoilPh();
     setReportPh(pH);
@@ -110,7 +214,7 @@ export function FoliarAdvisor() {
       cropKey,
       brix,
       growthStage,
-      seedlingLowLeafArea,
+      seedlingLowLeafArea: seedlingVisible && seedlingLowLeafArea,
       soilState,
       mode,
       boronApplicationsThisSeason: Number.isFinite(boron) ? boron : 0,
@@ -121,10 +225,13 @@ export function FoliarAdvisor() {
     cropKey,
     growthStage,
     seedlingLowLeafArea,
+    seedlingVisible,
     soilState,
     mode,
     boronApplications,
   ]);
+
+  const mixApply = program ? mixApplyBasics(program.method) : null;
 
   function applyReportPh() {
     if (reportPh === null) return;
@@ -195,20 +302,11 @@ export function FoliarAdvisor() {
             </select>
           </label>
 
-          <label className="flex items-start gap-2 text-sm text-[var(--ink)]">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={seedlingLowLeafArea}
-              onChange={(e) => setSeedlingLowLeafArea(e.target.checked)}
-            />
-            <span>
-              Seedling / low leaf area
-              <span className="mt-0.5 block text-xs text-[var(--ink-muted)]">
-                Forces a root drench while the crop is vegetative.
-              </span>
-            </span>
-          </label>
+          <SeedlingToggle
+            visible={seedlingVisible}
+            checked={seedlingVisible && seedlingLowLeafArea}
+            onChange={setSeedlingLowLeafArea}
+          />
 
           <label>
             <span className="label">Crop</span>
@@ -330,29 +428,20 @@ export function FoliarAdvisor() {
           <button type="submit" className="btn btn-primary w-full sm:w-auto">
             Build foliar &amp; drench program
           </button>
+
+          {mode === "homemade_diy" ? <DiyExtractHowTo /> : null}
         </form>
       </div>
 
-      {program && (
+      {program && mixApply && (
         <div
           ref={resultsRef}
           className="space-y-4 fade-up"
           key={`${cropKey}-${growthStage}-${sapBrix}-${soilState}-${mode}-${seedlingLowLeafArea}-${boronApplications}`}
         >
-          <div
-            className="panel border-[var(--warn)]/40 bg-[rgba(240,226,176,0.35)] p-4 sm:p-5"
-            role="status"
-          >
-            <h2 className="display text-xl">Mixing &amp; spraying basics</h2>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--ink)]">
-              {program.banner.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </div>
-
           <div className="panel p-4 sm:p-5">
-            <div className="flex flex-wrap items-center gap-2">
+            <h2 className="display text-xl">Program</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <span
                 className={`chip ${
                   program.method === "root_drench" ? "chip-ok" : "chip-warn"
@@ -367,6 +456,8 @@ export function FoliarAdvisor() {
               </span>
               <span className="chip capitalize">Tier · {program.tier}</span>
             </div>
+            <p className="mt-3 text-sm text-[var(--ink)]">{program.programReason}</p>
+            <p className="mt-2 text-sm text-[var(--ink)]">{program.methodReason}</p>
             <p className="mt-3 text-sm text-[var(--ink-muted)]">
               {program.cropLabel} at {program.brix} °Brix (Poor{" "}
               {program.benchmarks.poor} / Avg {program.benchmarks.average} /
@@ -379,33 +470,58 @@ export function FoliarAdvisor() {
             <p className="mt-2 text-sm text-[var(--ink)]">{program.frequency}</p>
           </div>
 
-          <div className="panel p-4 sm:p-5">
-            <h2 className="display mb-2 text-xl">Recipe per 1 gallon</h2>
-            <p className="mb-3 text-xs text-[var(--ink-muted)]">
-              Non-chlorinated water. Ready-made inputs only.
-            </p>
-            <ul className="space-y-2 text-sm text-[var(--ink-muted)]">
-              {program.recipe.map((entry) => (
-                <li key={entry.id}>
-                  <strong className="text-[var(--ink)]">{entry.label}</strong>
-                  {" — "}
-                  {entry.amount}
-                  {entry.notes.length > 0 && (
-                    <span className="mt-0.5 block text-xs">
-                      {entry.notes.join(" ")}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+          <div className="grid items-stretch gap-4 sm:grid-cols-2">
+            <section className="panel flex h-full flex-col p-4 sm:p-5">
+              <h2 className="display mb-2 text-xl">Recipe per 1 gallon</h2>
+              <p className="mb-2 text-sm text-[var(--ink)]">
+                {MIX_APPLY_SHARED_RECIPE_LINE}
+              </p>
+              <p className="mb-3 text-xs text-[var(--ink-muted)]">
+                Non-chlorinated water.{" "}
+                {mode === "homemade_diy"
+                  ? "Homemade DIY extracts."
+                  : "Ready-made inputs only."}
+              </p>
+              <ul className="space-y-2 text-sm text-[var(--ink-muted)]">
+                {program.recipe.map((entry, index) => (
+                  <li key={`${entry.id}-${index}`}>
+                    <strong className="text-[var(--ink)]">{entry.label}</strong>
+                    {" — "}
+                    {entry.amount}
+                    {entry.notes.length > 0 && (
+                      <span className="mt-0.5 block text-xs">
+                        {entry.notes.join(" ")}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="panel flex h-full flex-col p-4 sm:p-5">
+              <h2 className="display mb-2 text-xl">How to mix &amp; apply</h2>
+              <p className="mb-3 text-sm text-[var(--ink)]">
+                {program.methodBadge === "FOLIAR SPRAY"
+                  ? "Foliar spray delivery for this program."
+                  : "Root drench delivery for this program."}
+              </p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
+                {mixApply.always.map((line, index) => (
+                  <li key={`always-${index}-${line}`}>{line}</li>
+                ))}
+                {mixApply.methodSteps.map((line, index) => (
+                  <li key={`method-${index}-${line}`}>{line}</li>
+                ))}
+              </ul>
+            </section>
           </div>
 
           {program.tankOrder.length > 0 && (
             <div className="panel p-4 sm:p-5">
               <h2 className="display mb-2 text-xl">Tank order</h2>
               <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-                {program.tankOrder.map((line) => (
-                  <li key={line}>{line}</li>
+                {[...new Set(program.tankOrder)].map((line, index) => (
+                  <li key={`tank-${index}-${line}`}>{line}</li>
                 ))}
               </ul>
             </div>
@@ -415,8 +531,8 @@ export function FoliarAdvisor() {
             <div className="panel p-4 sm:p-5">
               <h2 className="display mb-2 text-xl">Blocked inputs</h2>
               <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-                {program.blocked.map((line) => (
-                  <li key={line}>{line}</li>
+                {[...new Set(program.blocked)].map((line, index) => (
+                  <li key={`blocked-${index}-${line}`}>{line}</li>
                 ))}
               </ul>
             </div>
@@ -425,8 +541,8 @@ export function FoliarAdvisor() {
           <div className="panel p-4 sm:p-5">
             <h2 className="display mb-2 text-xl">Safety warnings</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-              {program.warnings.map((line) => (
-                <li key={line}>{line}</li>
+              {[...new Set(program.warnings)].map((line, index) => (
+                <li key={`warn-${index}-${line}`}>{line}</li>
               ))}
             </ul>
           </div>
@@ -434,8 +550,8 @@ export function FoliarAdvisor() {
           <div className="panel p-4 sm:p-5">
             <h2 className="display mb-2 text-xl">Notes</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm text-[var(--ink-muted)]">
-              {program.notes.map((line) => (
-                <li key={line}>{line}</li>
+              {[...new Set(program.notes)].map((line, index) => (
+                <li key={`note-${index}-${line}`}>{line}</li>
               ))}
             </ul>
           </div>
