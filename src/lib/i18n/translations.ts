@@ -233,6 +233,17 @@ export const translations = {
         wcap:
           "WCAP already pairs calcium and phosphate in one extract; still fill the tank 50% first and add the extract slowly.",
       },
+      print: {
+        title: "Foliar & drench program",
+        dateGenerated: "Date generated",
+        brixReading: "Brix reading",
+        seedlingChecked: "Checked",
+        programType: "Program type",
+        corrective: "Corrective Program",
+        maintenance: "Maintenance Biological Drench",
+        cropBenchmarks:
+          "(Poor {poor} / Avg {average} / Good {good} / Exc {excellent})",
+      },
       note: {
         brixGate:
           "Brix gate: readings at or above Good use the maintenance biological drench. Readings at or below Average use the corrective program. Readings strictly between Average and Good are still below Good, so they stay on the corrective program with the Average 10–14 day schedule.",
@@ -497,6 +508,17 @@ export const translations = {
           "Orden de tanque Ca + P: diluye primero el calcio en 50% de agua, llena al 90% y luego agrega el fosfato.",
         wcap:
           "El WCAP ya junta calcio y fosfato en un solo extracto; igual llena el tanque al 50% primero y agrega el extracto despacio.",
+      },
+      print: {
+        title: "Programa foliar y de riego",
+        dateGenerated: "Fecha de generación",
+        brixReading: "Lectura de Brix",
+        seedlingChecked: "Marcado",
+        programType: "Tipo de programa",
+        corrective: "Programa Correctivo",
+        maintenance: "Riego Biológico de Mantenimiento",
+        cropBenchmarks:
+          "(Pobre {poor} / Prom. {average} / Bueno {good} / Exc. {excellent})",
       },
       note: {
         brixGate:
