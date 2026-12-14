@@ -273,7 +273,7 @@ function buildBaseRecipe(
       item("molasses", "Blackstrap molasses", 0.5, "tsp"),
     ];
     if (stage !== "fruiting_ripening") {
-      diy.push(item("fpj", "Dilute FPJ (Fermented Plant Juice)", 0.5, "tsp"));
+      diy.push(item("fpj", "Dilute Fermented Plant Juice (FPJ)", 0.5, "tsp"));
     }
     return diy;
   }
@@ -292,10 +292,10 @@ function buildBaseRecipe(
       ];
     }
     return [
-      item("wca", "WCA (Water-Soluble Calcium)", 2, "tsp", [
+      item("wca", "Water-Soluble Calcium (WCA)", 2, "tsp", [
         "Use 1–2 tsp per gallon.",
       ], "1–2 tsp"),
-      item("fpj", "FPJ (Fermented Plant Juice)", 2, "tsp", [
+      item("fpj", "Fermented Plant Juice (FPJ)", 2, "tsp", [
         "Use 1–2 tsp per gallon.",
       ], "1–2 tsp"),
     ];
@@ -312,7 +312,7 @@ function buildBaseRecipe(
       ];
     }
     return [
-      item("wcap", "WCAP (Water-Soluble Calcium Phosphate)", 1, "tsp"),
+      item("wcap", "Water-Soluble Calcium Phosphate (WCAP)", 1, "tsp"),
       item("borax", "Pre-dissolved borax", 0.125, "tsp", [
         "Dissolve borax in hot water before it enters the tank.",
       ]),
@@ -381,7 +381,7 @@ function ensureCalcium(
   }
   if (mode === "homemade_diy") {
     return [
-      item("wca", "WCA (Water-Soluble Calcium)", 1, "tsp"),
+      item("wca", "Water-Soluble Calcium (WCA)", 1, "tsp"),
       ...recipe,
     ];
   }
