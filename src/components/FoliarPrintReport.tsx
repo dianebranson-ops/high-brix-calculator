@@ -55,8 +55,6 @@ export function FoliarPrintReport({
   program: FoliarProgramResult;
 }) {
   const mixApply = mixApplyBasics(program.method);
-  const methodLabel =
-    program.method === "root_drench" ? "Root drench" : "Foliar spray";
 
   return (
     <article className="print-report" aria-hidden="true">
@@ -107,7 +105,6 @@ export function FoliarPrintReport({
 
       <section className="print-block">
         <h2>Program</h2>
-        <p>Application method: {methodLabel}</p>
         <p>Program type: {programTypeLabel(program.kind)}</p>
         <p>Tier: {TIER_LABEL[program.tier]}</p>
         <p>{program.programReason}</p>
@@ -120,8 +117,8 @@ export function FoliarPrintReport({
         <p>
           Non-chlorinated water.{" "}
           {mode === "homemade_diy"
-            ? "Homemade DIY extracts."
-            : "Ready-made inputs only."}
+            ? "Homemade DIY inputs."
+            : "Ready-made inputs."}
         </p>
         <ul className="print-alerts">
           {program.recipe.map((entry, index) => (
