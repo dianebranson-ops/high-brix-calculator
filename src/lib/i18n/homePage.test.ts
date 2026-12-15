@@ -50,14 +50,14 @@ describe("Home page body i18n", () => {
     expect(home.subtitle).toContain("LaMotte");
     expect(home.subtitle).toContain("°Brix");
     expect(home.ctaSoil).toBe("Equilibrar suelo");
-    expect(home.ctaBrix).toBe("Brix del cultivo");
-    expect(home.ctaFoliar).toBe("Programa foliar");
+    expect(home.ctaBrix).toBe("Brix de la planta");
+    expect(home.ctaFoliar).toBe("Foliar y riego");
     expect(home.toolsTitle).toBe("Tres herramientas de campo");
     expect(home.soilTitle).toBe("Equilibrio del suelo");
     expect(home.soilBody).toContain("ERGS");
     expect(home.soilBody).toContain("Morgan");
     expect(home.soilBody).toContain("LaMotte");
-    expect(home.brixTitle).toBe("Brix del cultivo");
+    expect(home.brixTitle).toBe("Brix de la planta");
     expect(home.foliarTitle).toBe("Foliar y riego");
     expect(home.plansTitle).toBe("Planes (próximamente)");
     expect(home.planFree).toBe("Gratis");
@@ -74,9 +74,12 @@ describe("Home page body i18n", () => {
 
     expect(home.chip).toBe("Reams / Morgan Method");
     expect(home.ctaSoil).toBe("Balance soil");
+    expect(home.ctaBrix).toBe("Plant Brix");
+    expect(home.ctaFoliar).toBe("Foliar & Drench");
     expect(home.toolsTitle).toBe("Three field tools");
     expect(home.soilTitle).toBe("Soil balancing");
-    expect(home.foliarTitle).toBe("Foliar & drench");
+    expect(home.brixTitle).toBe("Plant Brix");
+    expect(home.foliarTitle).toBe("Foliar & Drench");
     expect(home.plansTitle).toBe("Plans (coming soon)");
   });
 
