@@ -44,12 +44,13 @@ describe("Home page body i18n", () => {
     expect(home.title).toBe("High Brix Calc");
     expect(home.subtitle).toContain("Morgan");
     expect(home.subtitle).toContain("LaMotte");
-    expect(home.subtitle).toContain("°Brix");
+    expect(home.subtitle).toContain("objetivos de °Brix de la planta");
     expect(home.subtitle).toContain("consejo foliar y de riego");
     expect(home.ctaSoil).toBe("Equilibrar suelo");
     expect(home.ctaBrix).toBe("Brix de la planta");
     expect(home.ctaFoliar).toBe("Foliar y riego");
     expect(home.toolsTitle).toBe("Tres herramientas de campo");
+    expect(home.toolsSubtitle).toContain("objetivos de °Brix de la planta");
     expect(home.toolsSubtitle).toContain("consejo foliar y de riego");
     expect(home.soilTitle).toBe("Equilibrio del suelo");
     expect(home.soilBody).toContain("ERGS");
@@ -72,8 +73,10 @@ describe("Home page body i18n", () => {
     expect(home.ctaSoil).toBe("Balance soil");
     expect(home.ctaBrix).toBe("Plant Brix");
     expect(home.ctaFoliar).toBe("Foliar & Drench");
+    expect(home.subtitle).toContain("plant °Brix targets");
     expect(home.subtitle).toContain("foliar & drench advice");
     expect(home.toolsTitle).toBe("Three field tools");
+    expect(home.toolsSubtitle).toContain("plant °Brix targets");
     expect(home.toolsSubtitle).toContain("foliar & drench advice");
     expect(home.soilTitle).toBe("Soil balancing");
     expect(home.brixTitle).toBe("Plant Brix");
