@@ -20,6 +20,7 @@ import {
   pestPressureMessageKey,
   type PestPressureStatus,
 } from "@/lib/brixPestPressure";
+import { BrixHistoryLog } from "@/components/BrixHistoryLog";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   formatCategoryOptionLabel,
@@ -393,6 +394,12 @@ export function BrixGrader() {
           ))}
         </ul>
       </details>
+
+      <BrixHistoryLog
+        graderCropKey={cropKey}
+        graderBrixRaw={brixRaw}
+        graderLineQuality={lineQuality}
+      />
     </div>
   );
 }
