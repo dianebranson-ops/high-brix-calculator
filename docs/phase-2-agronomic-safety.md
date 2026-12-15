@@ -5,6 +5,8 @@
 ## 1. Maximum Application Rates (Caps)
 *Prevent salt stress and root burn by capping single-season applications.*
 - **Ammonium Sulfate:** Max 100 lbs/acre per application.
+- **Calcium Nitrate (for NO₃ deficit):** Max 100 lbs/acre per application (same split rule as ammonium sulfate). Rate = NO₃ deficit / 0.145 (≈14.5% NO₃-N); credits ≈19% Ca and ≈1% NH₄-N before lime/gypsum and ammonium sulfate.
+- **Epsom Salts (MgSO₄·7H₂O):** Max 10 lbs/1,000 sq ft (≈435.6 lbs/acre) per application. Recommended only when Mg is below the dynamic target (Ca/7 when Ca ≥ 2000, else 428) **and** Ca:Mg > 7. When Ca < 2000, suppress or cap so projected Ca:Mg stays ≥ ~6.5 (prefer raising Ca first). Withhold Mg entirely when Ca:Mg < 7.
 - **Calcitic Lime:** Max 2,000 lbs/acre per season (already implemented).
 - **Soft Rock Phosphate:** Max 1,000 lbs/acre per application.
 

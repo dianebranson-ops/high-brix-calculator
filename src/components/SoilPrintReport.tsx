@@ -7,6 +7,7 @@ import {
   type PkReportingForm,
 } from "@/lib/labAdapter";
 import {
+  CA_MIN,
   fromLbsPerAcre,
   type ExtractionMethod,
   type InputUnit,
@@ -195,10 +196,13 @@ export function SoilPrintReport({
     ],
     [
       t("soil.form.magnesium"),
-      interpolate(t("soil.print.magnesiumRange"), {
-        min: formatNumber(result.targetsLbsPerAcre.magnesiumMin),
-        max: formatNumber(result.targetsLbsPerAcre.magnesiumMax),
-      }),
+      result.valuesLbsPerAcre.calcium >= CA_MIN
+        ? interpolate(t("soil.print.magnesiumDynamic"), {
+            amount: formatNumber(result.targetsLbsPerAcre.magnesium),
+          })
+        : interpolate(t("soil.print.magnesiumFixedTarget"), {
+            amount: formatNumber(result.targetsLbsPerAcre.magnesium),
+          }),
     ],
     [
       t("soil.print.phosphateP2o5"),
@@ -229,6 +233,7 @@ export function SoilPrintReport({
 
   const deficits: ReadonlyArray<readonly [string, number]> = [
     [t("soil.form.calcium"), result.deficitsLbsPerAcre.calcium],
+    [t("soil.form.magnesium"), result.deficitsLbsPerAcre.magnesium],
     [t("soil.print.phosphateP2o5"), result.deficitsLbsPerAcre.phosphateP2o5],
     [t("soil.print.potashK2o"), result.deficitsLbsPerAcre.potashK2o],
     [t("soil.print.nitrateNo3"), result.deficitsLbsPerAcre.nitrateNo3],
@@ -314,7 +319,9 @@ export function SoilPrintReport({
               <th>{t("soil.result.dolomiticLime")}</th>
               <td>
                 {result.dolomiticLimeAllowed
-                  ? t("soil.result.allowed")
+                  ? result.amendments.some((a) => a.productId === "epsomSalts")
+                    ? t("soil.result.allowedEpsomPreferred")
+                    : t("soil.result.allowed")
                   : t("soil.result.forbidden")}
               </td>
             </tr>

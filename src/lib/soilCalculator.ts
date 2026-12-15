@@ -108,7 +108,8 @@ export type AmendmentProductId =
   | "gypsum"
   | "potassiumSulfate"
   | "calciumNitrate"
-  | "ammoniumSulfate";
+  | "ammoniumSulfate"
+  | "epsomSalts";
 
 export interface AmendmentRecommendation {
   /** Stable id; display name is localized in `product`. */
@@ -151,6 +152,7 @@ export interface SoilBalanceResult {
   };
   deficitsLbsPerAcre: {
     calcium: number;
+    magnesium: number;
     phosphateP2o5: number;
     potashK2o: number;
     nitrateNo3: number;
@@ -237,12 +239,27 @@ export const NO3_IDEAL = 40;
 export const NH4_IDEAL = 40;
 /** Elemental N fraction in ammonium sulfate (21-0-0). */
 export const AMMONIUM_SULFATE_N = 0.21;
-/** Elemental N fraction in calcium nitrate (15.5-0-0). */
+/** Total N fraction in calcium nitrate (15.5-0-0) — used for NH₄ substitution at low pH. */
 export const CALCIUM_NITRATE_N = 0.155;
+/** NO₃-N fraction in calcium nitrate (≈14.5% NO₃-N, 1% NH₄-N). */
+export const CALCIUM_NITRATE_NO3_N = 0.145;
+/** Elemental Ca fraction in calcium nitrate (≈19% Ca). */
+export const CALCIUM_NITRATE_CA = 0.19;
+/** NH₄-N fraction contributed by calcium nitrate (≈1%). */
+export const CALCIUM_NITRATE_NH4_N = 0.01;
+/** Elemental Mg fraction in Epsom salts (MgSO₄·7H₂O ≈ 9.8% Mg). */
+export const EPSOM_SALTS_MG = 0.098;
 /** Ammonium sulfate is withheld below this pH because it acidifies soil. */
 export const PH_AMMONIUM_SULFATE_MIN = 6.0;
 /** Max ammonium sulfate per application (lbs/acre). */
 export const AMMONIUM_SULFATE_APPLICATION_CAP = 100;
+/** Max calcium nitrate per application (lbs/acre) — same safety split as ammonium sulfate. */
+export const CALCIUM_NITRATE_APPLICATION_CAP = AMMONIUM_SULFATE_APPLICATION_CAP;
+/**
+ * Max Epsom salts per application: 10 lbs/1,000 sq ft ≈ 435.6 lbs/acre.
+ * (10 × LBS_ACRE_TO_1000_SQFT once that constant is in scope below.)
+ */
+export const EPSOM_SALTS_CAP_LBS_PER_1000_SQFT = 10;
 export const LIME_GYPSUM_SEASON_CAP = 2000;
 /** ERGS at or above this value lock out all soluble/mineral amendments. */
 export const ERGS_LOCKOUT = 1000;
@@ -257,11 +274,15 @@ export const SOLUBLE_FERTILIZER_PRODUCTS = [
   "Potassium Sulfate (0-0-50)",
   "Ammonium Sulfate",
   "Calcium Nitrate",
+  "Epsom Salts",
 ] as const;
 export const PPM_TO_LBS_PER_ACRE = 2;
 export const LBS_ACRE_TO_1000_SQFT = 43.56;
 /** Display-only: lbs/acre → kg/ha (1 acre ≈ 0.404686 ha; 1 lb ≈ 0.453592 kg). */
 export const LBS_ACRE_TO_KG_HA = 1.12085;
+/** Max Epsom salts per application in lbs/acre (10 lbs/1,000 sq ft). */
+export const EPSOM_SALTS_APPLICATION_CAP =
+  EPSOM_SALTS_CAP_LBS_PER_1000_SQFT * LBS_ACRE_TO_1000_SQFT;
 export const INSECT_IMMUNITY_BRIX = 12;
 
 /**
@@ -371,6 +392,7 @@ const PRODUCT_MSG_KEY: Record<AmendmentProductId, string> = {
   potassiumSulfate: "soil.engine.product.potassiumSulfate",
   calciumNitrate: "soil.engine.product.calciumNitrate",
   ammoniumSulfate: "soil.engine.product.ammoniumSulfate",
+  epsomSalts: "soil.engine.product.epsomSalts",
 };
 
 const TRACE_PRODUCT_MSG_KEY: Record<TraceMineral, string> = {
@@ -933,7 +955,8 @@ export function calculateSoilBalance(
     message: soilEngineMsg(lang, "soil.engine.warn.noMuriate"),
   });
 
-  // Deficits (floored at 0). Nitrate and ammonium stay independent.
+  // Deficits (floored at 0). Nitrate and ammonium stay independent at input;
+  // calcium nitrate for NO₃ may credit a small NH₄ amount before ammonium sulfate.
   const calciumNeededForRatio =
     caMgRatioTight && magnesium > 0
       ? magnesium * CA_MG_RATIO_IDEAL
@@ -946,17 +969,30 @@ export function calculateSoilBalance(
   const phosphateDeficit = flooredDeficit(phosphateTargetLbs, phosphateP2o5);
   const potashDeficitRaw = flooredDeficit(kTarget, potashK2o);
   const nitrateDeficit = flooredDeficit(NO3_IDEAL, nitrateNo3);
-  const ammoniumDeficit = flooredDeficit(NH4_IDEAL, ammoniumNh4);
+  let ammoniumDeficit = flooredDeficit(NH4_IDEAL, ammoniumNh4);
+  /**
+   * Mg deficit toward the dynamic 7:1 target only when the ratio is wide
+   * (Ca:Mg > 7). Tight or ideal ratios keep magnesium deficit at 0 (withheld).
+   */
+  const caMgRatioWide =
+    caToMg !== null && caToMg !== Infinity && caToMg > CA_MG_RATIO_IDEAL;
+  const magnesiumDeficit =
+    caMgRatioWide && magnesium < magnesiumTargetLbs
+      ? flooredDeficit(magnesiumTargetLbs, magnesium)
+      : 0;
 
-  // Soft rock phosphate first so Ca credit reduces lime/gypsum
+  // Order: SRP (Ca credit) → Calcium Nitrate for NO₃ (Ca + NH₄ credits) →
+  // lime/gypsum → SOP → Ammonium Sulfate / low-pH Calcium Nitrate → Epsom.
   const amendments: AmendmentRecommendation[] = [];
   const haltSoluble = ergsTriggersLockout(input.ergs);
+  const solubleFactor = solubleRateFactor(input.ergs);
 
   let softRockLbs = 0;
+  let softRockCaCredit = 0;
   if (phosphateDeficit > 0 && !haltSoluble) {
     softRockLbs = phosphateDeficit / purities.softRockPhosphateP2o5;
-    const caCredit = softRockLbs * purities.softRockPhosphateCa;
-    calciumDeficit = Math.max(0, calciumDeficit - caCredit);
+    softRockCaCredit = softRockLbs * purities.softRockPhosphateCa;
+    calciumDeficit = Math.max(0, calciumDeficit - softRockCaCredit);
     amendments.push({
       productId: "softRockPhosphate",
       product: localizedProduct(lang, "softRockPhosphate"),
@@ -973,6 +1009,53 @@ export function calculateSoilBalance(
       code: "halt_phosphate",
       severity: "critical",
       message: soilEngineMsg(lang, "soil.engine.warn.haltPhosphate"),
+    });
+  }
+
+  // Calcium Nitrate for NO₃ deficit — before lime/gypsum so Ca/NH₄ credits apply.
+  let calciumNitrateLbs = 0;
+  let calciumNitrateCaCredit = 0;
+  let calciumNitrateAmendmentIndex = -1;
+  const calciumNitrateReasons: string[] = [];
+
+  if (nitrateDeficit > 0 && !haltSoluble) {
+    const cnForNo3 = (nitrateDeficit / CALCIUM_NITRATE_NO3_N) * solubleFactor;
+    calciumNitrateLbs += cnForNo3;
+    calciumNitrateCaCredit = cnForNo3 * CALCIUM_NITRATE_CA;
+    calciumDeficit = Math.max(0, calciumDeficit - calciumNitrateCaCredit);
+    const nh4Credit = cnForNo3 * CALCIUM_NITRATE_NH4_N;
+    ammoniumDeficit = Math.max(0, ammoniumDeficit - nh4Credit);
+    const no3Reason = soilEngineMsg(lang, "soil.engine.reason.calciumNitrateNo3", {
+      deficit: String(round1(nitrateDeficit)),
+      no3Pct: String(CALCIUM_NITRATE_NO3_N * 100),
+      caPct: String(Math.round(CALCIUM_NITRATE_CA * 100)),
+    });
+    calciumNitrateReasons.push(no3Reason);
+    const split = splitSeasonCap(
+      calciumNitrateLbs,
+      CALCIUM_NITRATE_APPLICATION_CAP,
+    );
+    calciumNitrateAmendmentIndex = amendments.length;
+    amendments.push({
+      productId: "calciumNitrate",
+      product: localizedProduct(lang, "calciumNitrate"),
+      lbsPerAcre: round1(calciumNitrateLbs),
+      thisSeasonLbsPerAcre: round1(split.thisSeason),
+      followUpLbsPerAcre: round1(split.followUp),
+      reason: unmeasuredSolubleReason(no3Reason, input.ergs, lang),
+    });
+    if (calciumNitrateLbs > CALCIUM_NITRATE_APPLICATION_CAP) {
+      warnings.push({
+        code: "calcium_nitrate_cap",
+        severity: "warning",
+        message: soilEngineMsg(lang, "soil.engine.warn.calciumNitrateCap"),
+      });
+    }
+  } else if (nitrateDeficit > 0 && haltSoluble) {
+    warnings.push({
+      code: "halt_nitrate",
+      severity: "critical",
+      message: soilEngineMsg(lang, "soil.engine.warn.haltNitrate"),
     });
   }
 
@@ -1063,8 +1146,7 @@ export function calculateSoilBalance(
 
   if (potashDeficit > 0 && !haltSoluble) {
     const kSulfateLbs =
-      (potashDeficit / purities.potassiumSulfateK2o) *
-      solubleRateFactor(input.ergs);
+      (potashDeficit / purities.potassiumSulfateK2o) * solubleFactor;
     const potashReason = soilEngineMsg(lang, "soil.engine.reason.potash", {
       deficit: String(round1(potashDeficit)),
       pk: soilEngineMsg(
@@ -1091,10 +1173,9 @@ export function calculateSoilBalance(
   }
 
   if (ammoniumDeficit > 0 && !haltSoluble) {
-    const solubleFactor = solubleRateFactor(input.ergs);
     if (input.pH < PH_AMMONIUM_SULFATE_MIN) {
-      const calciumNitrateLbs =
-        (ammoniumDeficit / CALCIUM_NITRATE_N) * solubleFactor;
+      const cnForNh4 = (ammoniumDeficit / CALCIUM_NITRATE_N) * solubleFactor;
+      calciumNitrateLbs += cnForNh4;
       const calciumNitrateReason = soilEngineMsg(
         lang,
         "soil.engine.reason.calciumNitrate",
@@ -1105,14 +1186,46 @@ export function calculateSoilBalance(
           pct: String(CALCIUM_NITRATE_N * 100),
         },
       );
-      amendments.push({
-        productId: "calciumNitrate",
-        product: localizedProduct(lang, "calciumNitrate"),
-        lbsPerAcre: round1(calciumNitrateLbs),
-        thisSeasonLbsPerAcre: round1(calciumNitrateLbs),
-        followUpLbsPerAcre: 0,
-        reason: unmeasuredSolubleReason(calciumNitrateReason, input.ergs, lang),
-      });
+      calciumNitrateReasons.push(calciumNitrateReason);
+      const split = splitSeasonCap(
+        calciumNitrateLbs,
+        CALCIUM_NITRATE_APPLICATION_CAP,
+      );
+      const combinedReason = unmeasuredSolubleReason(
+        calciumNitrateReasons.join(" "),
+        input.ergs,
+        lang,
+      );
+      if (calciumNitrateAmendmentIndex >= 0) {
+        amendments[calciumNitrateAmendmentIndex] = {
+          productId: "calciumNitrate",
+          product: localizedProduct(lang, "calciumNitrate"),
+          lbsPerAcre: round1(calciumNitrateLbs),
+          thisSeasonLbsPerAcre: round1(split.thisSeason),
+          followUpLbsPerAcre: round1(split.followUp),
+          reason: combinedReason,
+        };
+      } else {
+        calciumNitrateAmendmentIndex = amendments.length;
+        amendments.push({
+          productId: "calciumNitrate",
+          product: localizedProduct(lang, "calciumNitrate"),
+          lbsPerAcre: round1(calciumNitrateLbs),
+          thisSeasonLbsPerAcre: round1(split.thisSeason),
+          followUpLbsPerAcre: round1(split.followUp),
+          reason: combinedReason,
+        });
+      }
+      if (
+        calciumNitrateLbs > CALCIUM_NITRATE_APPLICATION_CAP &&
+        !warnings.some((w) => w.code === "calcium_nitrate_cap")
+      ) {
+        warnings.push({
+          code: "calcium_nitrate_cap",
+          severity: "warning",
+          message: soilEngineMsg(lang, "soil.engine.warn.calciumNitrateCap"),
+        });
+      }
     } else {
       const ammoniumSulfateLbs =
         (ammoniumDeficit / AMMONIUM_SULFATE_N) * solubleFactor;
@@ -1150,6 +1263,69 @@ export function calculateSoilBalance(
       code: "halt_ammonium",
       severity: "critical",
       message: soilEngineMsg(lang, "soil.engine.warn.haltAmmonium"),
+    });
+  }
+
+  // Epsom salts when Mg is below the dynamic target and Ca:Mg is wide (> 7).
+  // Ca < 2000: cap or suppress so projected Ca:Mg stays ≥ ~6.5 — prefer Ca first.
+  // Deficit row still shows the full shortfall to the dynamic target.
+  if (magnesiumDeficit > 0 && !haltSoluble) {
+    let mgToSupply = magnesiumDeficit;
+    if (calcium < CA_MIN) {
+      const maxMgForRatio = calcium / CA_MG_RATIO_WARN;
+      const maxAdd = Math.max(0, maxMgForRatio - magnesium);
+      if (maxAdd <= 0) {
+        mgToSupply = 0;
+        warnings.push({
+          code: "epsom_suppressed_low_ca",
+          severity: "info",
+          message: soilEngineMsg(lang, "soil.engine.warn.epsomSuppressedLowCa", {
+            warn: String(CA_MG_RATIO_WARN),
+          }),
+        });
+      } else if (maxAdd < mgToSupply) {
+        mgToSupply = maxAdd;
+        warnings.push({
+          code: "epsom_capped_low_ca",
+          severity: "info",
+          message: soilEngineMsg(lang, "soil.engine.warn.epsomCappedLowCa", {
+            warn: String(CA_MG_RATIO_WARN),
+          }),
+        });
+      }
+    }
+    if (mgToSupply > 0) {
+      const epsomLbs = (mgToSupply / EPSOM_SALTS_MG) * solubleFactor;
+      const split = splitSeasonCap(epsomLbs, EPSOM_SALTS_APPLICATION_CAP);
+      const epsomReason = soilEngineMsg(lang, "soil.engine.reason.epsomSalts", {
+        deficit: String(round1(mgToSupply)),
+        pct: String(EPSOM_SALTS_MG * 100),
+        ideal: String(CA_MG_RATIO_IDEAL),
+      });
+      amendments.push({
+        productId: "epsomSalts",
+        product: localizedProduct(lang, "epsomSalts"),
+        lbsPerAcre: round1(epsomLbs),
+        thisSeasonLbsPerAcre: round1(split.thisSeason),
+        followUpLbsPerAcre: round1(split.followUp),
+        reason: unmeasuredSolubleReason(epsomReason, input.ergs, lang),
+      });
+      if (epsomLbs > EPSOM_SALTS_APPLICATION_CAP) {
+        warnings.push({
+          code: "epsom_salts_cap",
+          severity: "warning",
+          message: soilEngineMsg(lang, "soil.engine.warn.epsomCap", {
+            capGarden: String(EPSOM_SALTS_CAP_LBS_PER_1000_SQFT),
+            capAcre: String(round1(EPSOM_SALTS_APPLICATION_CAP)),
+          }),
+        });
+      }
+    }
+  } else if (magnesiumDeficit > 0 && haltSoluble) {
+    warnings.push({
+      code: "halt_magnesium",
+      severity: "critical",
+      message: soilEngineMsg(lang, "soil.engine.warn.haltMagnesium"),
     });
   }
 
@@ -1224,12 +1400,10 @@ export function calculateSoilBalance(
         Math.max(
           0,
           flooredDeficit(calciumAmendmentTarget, calcium) -
-            (haltSoluble
-              ? 0
-              : (phosphateDeficit / purities.softRockPhosphateP2o5) *
-                purities.softRockPhosphateCa),
+            (haltSoluble ? 0 : softRockCaCredit + calciumNitrateCaCredit),
         ),
       ),
+      magnesium: round1(magnesiumDeficit),
       phosphateP2o5: round1(phosphateDeficit),
       potashK2o: round1(potashDeficit),
       nitrateNo3: round1(nitrateDeficit),
@@ -1319,9 +1493,10 @@ export function adviseFoliar(input: FoliarAdviceInput): FoliarAdviceResult {
 
   switch (input.growthStage) {
     case "vegetative":
-      goal = "Drive anionic/growth energy — build leaves, roots, and frame.";
+      goal =
+        "Drive cationic / vegetative energy (NH₄⁺) — build leaves, roots, and frame.";
       focusInputs = [
-        "Mild nitrogen (ammonium/nitrate balanced)",
+        "Mild nitrogen favoring ammonium for leaf/stem growth (keep NO₃:NH₄ near 1:1)",
         "Calcium nitrate or fish hydrolysate",
         "Kelp / seaweed extract",
         "Humic / fulvic acid",

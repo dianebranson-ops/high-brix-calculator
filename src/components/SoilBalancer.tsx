@@ -1272,7 +1272,9 @@ export function SoilBalancer() {
                 <dt className="text-[var(--ink-muted)]">{t("soil.result.dolomiticLime")}</dt>
                 <dd className="text-lg font-semibold">
                   {result.dolomiticLimeAllowed
-                    ? t("soil.result.allowed")
+                    ? result.amendments.some((a) => a.productId === "epsomSalts")
+                      ? t("soil.result.allowedEpsomPreferred")
+                      : t("soil.result.allowed")
                     : t("soil.result.forbidden")}
                 </dd>
               </div>
@@ -1281,10 +1283,11 @@ export function SoilBalancer() {
 
           <div className="panel p-4 sm:p-5">
             <h2 className="display mb-3 text-xl">{t("soil.result.deficits")}</h2>
-            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+            <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
               {(
                 [
                   ["Ca", result.deficitsLbsPerAcre.calcium],
+                  ["Mg", result.deficitsLbsPerAcre.magnesium],
                   ["P₂O₅", result.deficitsLbsPerAcre.phosphateP2o5],
                   ["K₂O", result.deficitsLbsPerAcre.potashK2o],
                   ["NO₃", result.deficitsLbsPerAcre.nitrateNo3],

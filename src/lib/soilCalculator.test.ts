@@ -145,6 +145,28 @@ describe("sample case: high ERGS salt", () => {
       ),
     ).toBe(true);
   });
+
+  it("locks out Calcium Nitrate and Epsom salts when ERGS >= 1000", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        pH: 7.2,
+        calcium: 5346,
+        magnesium: 282,
+        nitrateNo3: 30,
+        ammoniumNh4: 4,
+        ergs: 1000,
+      }),
+    );
+    expect(result.amendments).toEqual([]);
+    expect(result.warnings.some((w) => w.code === "halt_nitrate")).toBe(true);
+    expect(result.warnings.some((w) => w.code === "halt_magnesium")).toBe(true);
+    expect(
+      result.amendments.some(
+        (a) =>
+          a.productId === "calciumNitrate" || a.productId === "epsomSalts",
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("sample case: forage 4:1 P:K", () => {
@@ -196,6 +218,151 @@ describe("sample case: row crop 2:1 P:K", () => {
     // 120 / 0.50 = 240
     expect(k!.lbsPerAcre).toBeCloseTo(240, 0);
     expect(k!.reason).toMatch(/2:1 row crop/i);
+  });
+});
+
+describe("sample case: NO3 deficit → Calcium Nitrate", () => {
+  it("recommends Calcium Nitrate for NO₃ deficit with Ca and NH₄ credits", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        nitrateNo3: 30,
+        ammoniumNh4: 4,
+        // Keep Ca/Mg balanced so Epsom does not confound AS credit checks
+        calcium: 4000,
+        magnesium: 570,
+      }),
+    );
+
+    expect(result.deficitsLbsPerAcre.nitrateNo3).toBe(10);
+    const cn = result.amendments.find((a) => a.productId === "calciumNitrate");
+    expect(cn).toBeDefined();
+    // 10 / 0.145 ≈ 69.0 lbs/acre
+    expect(cn!.lbsPerAcre).toBeCloseTo(10 / 0.145, 1);
+    expect(cn!.product).toMatch(/15\.5-0-0/);
+    expect(cn!.reason).toMatch(/reproductive|fruiting/i);
+
+    const caCredit = (10 / 0.145) * 0.19;
+    const nh4Credit = (10 / 0.145) * 0.01;
+    expect(caCredit).toBeCloseTo(13.1, 1);
+    expect(nh4Credit).toBeCloseTo(0.7, 1);
+
+    // NH₄ remaining after credit: 36 - ~0.7 → AS uses credited deficit
+    const remainingNh4 = 36 - nh4Credit;
+    expect(result.deficitsLbsPerAcre.ammoniumNh4).toBeCloseTo(remainingNh4, 1);
+    const ammoniumSulfate = result.amendments.find(
+      (a) => a.productId === "ammoniumSulfate",
+    );
+    expect(ammoniumSulfate).toBeDefined();
+    expect(ammoniumSulfate!.lbsPerAcre).toBeCloseTo(remainingNh4 / 0.21, 1);
+  });
+
+  it("scales Calcium Nitrate across output units", () => {
+    const result = calculateSoilBalance(baseInput({ nitrateNo3: 30 }));
+    const cn = result.amendments.find((a) => a.productId === "calciumNitrate");
+    expect(cn).toBeDefined();
+    const display = convertAmendmentWeights(result.amendments, "lbs_per_1000_sqft");
+    const cnDisplay = display.find((a) => a.productId === "calciumNitrate");
+    expect(cnDisplay!.displayAmount).toBeCloseTo(cn!.lbsPerAcre / 43.56, 1);
+    const kgHa = convertAmendmentWeights(result.amendments, "kg_per_ha");
+    expect(
+      kgHa.find((a) => a.productId === "calciumNitrate")!.displayAmount,
+    ).toBeCloseTo(cn!.lbsPerAcre * 1.12085, 1);
+    const kg100 = convertAmendmentWeights(result.amendments, "kg_per_100_m2");
+    expect(
+      kg100.find((a) => a.productId === "calciumNitrate")!.displayAmount,
+    ).toBeCloseTo((cn!.lbsPerAcre * 1.12085) / 100, 1);
+  });
+});
+
+describe("sample case: Mg wide ratio → Epsom Salts", () => {
+  it("recommends capped Epsom salts for Ca 5346 / Mg 282 (pH 7.2 AG Labs pattern)", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        pH: 7.2,
+        calcium: 5346,
+        magnesium: 282,
+        nitrateNo3: 30,
+        ammoniumNh4: 40,
+        phosphateP2o5: 400,
+        potashK2o: 200,
+      }),
+    );
+
+    expect(result.targetsLbsPerAcre.magnesium).toBeCloseTo(5346 / 7, 1);
+    expect(result.deficitsLbsPerAcre.magnesium).toBeCloseTo(5346 / 7 - 282, 1);
+    expect(result.ratios.caToMg).toBeCloseTo(5346 / 282, 1);
+
+    const epsom = result.amendments.find((a) => a.productId === "epsomSalts");
+    expect(epsom).toBeDefined();
+    const fullEpsom = (5346 / 7 - 282) / 0.098;
+    expect(epsom!.lbsPerAcre).toBeCloseTo(fullEpsom, 0);
+    expect(epsom!.thisSeasonLbsPerAcre).toBe(435.6);
+    expect(epsom!.followUpLbsPerAcre).toBeCloseTo(fullEpsom - 435.6, 0);
+    expect(epsom!.product).toMatch(/Epsom/i);
+    expect(epsom!.reason).toMatch(/7:1|Mg deficit/i);
+    expect(result.warnings.some((w) => w.code === "epsom_salts_cap")).toBe(true);
+
+    const cn = result.amendments.find((a) => a.productId === "calciumNitrate");
+    expect(cn).toBeDefined();
+    expect(cn!.lbsPerAcre).toBeCloseTo(10 / 0.145, 1);
+  });
+
+  it("does not recommend Epsom when Ca:Mg < 7", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 4000,
+        magnesium: 800,
+        pH: 6.4,
+      }),
+    );
+    expect(result.ratios.caToMg).toBe(5);
+    expect(result.deficitsLbsPerAcre.magnesium).toBe(0);
+    expect(
+      result.amendments.some((a) => a.productId === "epsomSalts"),
+    ).toBe(false);
+  });
+
+  it("suppresses Epsom when Ca < 2000 would flip Ca:Mg below 6.5", () => {
+    const result = calculateSoilBalance(
+      baseInput({
+        calcium: 1500,
+        magnesium: 150,
+        // ratio 10:1 wide, but Ca low — raising Mg to 428 would collapse ratio
+        phosphateP2o5: 400,
+        potashK2o: 200,
+      }),
+    );
+    expect(result.ratios.caToMg).toBe(10);
+    expect(result.targetsLbsPerAcre.magnesium).toBe(428);
+    expect(result.deficitsLbsPerAcre.magnesium).toBe(278);
+    const maxMg = 1500 / 6.5;
+    const maxAdd = maxMg - 150;
+    expect(maxAdd).toBeGreaterThan(0);
+    const epsom = result.amendments.find((a) => a.productId === "epsomSalts");
+    // Capped so projected ratio stays ≥ 6.5
+    expect(epsom).toBeDefined();
+    expect(epsom!.lbsPerAcre).toBeCloseTo(maxAdd / 0.098, 0);
+    expect(
+      result.warnings.some((w) => w.code === "epsom_capped_low_ca"),
+    ).toBe(true);
+  });
+
+  it("localizes Epsom and Calcium Nitrate product names in Spanish", () => {
+    const es = calculateSoilBalance(
+      baseInput({
+        pH: 7.2,
+        calcium: 5346,
+        magnesium: 282,
+        nitrateNo3: 30,
+      }),
+      "es",
+    );
+    const cn = es.amendments.find((a) => a.productId === "calciumNitrate");
+    const epsom = es.amendments.find((a) => a.productId === "epsomSalts");
+    expect(cn!.product).toMatch(/Nitrato de calcio \(15\.5-0-0\)/);
+    expect(cn!.reason).toMatch(/reproductiva|fructificación/i);
+    expect(epsom!.product).toMatch(/Sal de Epsom/i);
+    expect(epsom!.reason).toMatch(/déficit de Mg|Ca:Mg/i);
   });
 });
 
@@ -317,7 +484,7 @@ describe("sample case: P adequate and K excessive", () => {
 });
 
 describe("dynamic Ca:Mg and P:K targets", () => {
-  it("sets target Mg to 500 when Ca is 3500, recommends calcium, and withholds magnesium", () => {
+  it("sets target Mg to 500 when Ca is 3500 and recommends Epsom when Ca:Mg is wide", () => {
     expect(magnesiumTarget(3500)).toBe(500);
 
     const result = calculateSoilBalance(
@@ -329,6 +496,7 @@ describe("dynamic Ca:Mg and P:K targets", () => {
 
     expect(result.targetsLbsPerAcre.magnesium).toBe(500);
     expect(result.deficitsLbsPerAcre.calcium).toBeGreaterThan(0);
+    expect(result.deficitsLbsPerAcre.magnesium).toBe(300);
     expect(
       result.amendments.some(
         (a) =>
@@ -336,10 +504,8 @@ describe("dynamic Ca:Mg and P:K targets", () => {
       ),
     ).toBe(true);
     expect(
-      result.amendments.some((a) =>
-        /epsom|dolomitic|magnesium/i.test(a.product),
-      ),
-    ).toBe(false);
+      result.amendments.some((a) => a.productId === "epsomSalts"),
+    ).toBe(true);
   });
 
   it("uses target Mg 428 when calcium is below 2000", () => {
