@@ -1,4 +1,5 @@
 import { interpolate } from "./translations";
+import { localizeCropLabel } from "./cropNames";
 import type { FoliarProgramResult } from "@/lib/foliarProgram";
 
 export type Translate = (key: string) => string;
@@ -173,18 +174,19 @@ export function localizeProgramReason(
   t: Translate,
   program: FoliarProgramResult,
 ): string {
+  const crop = localizeCropLabel(t, program.cropLabel);
   if (program.kind === "maintenance") {
     return interpolate(tLine(t, "foliar.reason.maintenance", program.programReason), {
       reading: String(program.brix),
       good: String(program.benchmarks.good),
-      crop: program.cropLabel,
+      crop,
     });
   }
   if (program.brix >= program.benchmarks.average) {
     return interpolate(tLine(t, "foliar.reason.belowGood", program.programReason), {
       reading: String(program.brix),
       good: String(program.benchmarks.good),
-      crop: program.cropLabel,
+      crop,
     });
   }
   return interpolate(

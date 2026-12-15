@@ -8,6 +8,11 @@ import { readActiveSoilPh } from "@/lib/activeSoilReport";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { interpolate } from "@/lib/i18n/translations";
 import {
+  formatCategoryOptionLabel,
+  formatCropOptionLabel,
+  localizeCropLabel,
+} from "@/lib/i18n/cropNames";
+import {
   localizeFoliarAmount,
   localizeFoliarLine,
   localizeProgramReason,
@@ -334,14 +339,18 @@ export function FoliarAdvisor() {
                     key={category.id}
                     value={`category:${category.id}`}
                   >
-                    {category.label}
+                    {formatCategoryOptionLabel(
+                      t,
+                      category.id,
+                      category.benchmarks,
+                    )}
                   </option>
                 ))}
               </optgroup>
               <optgroup label={t("foliar.form.cropTableGroup")}>
                 {CROP_BRIX_TABLE.map((c) => (
                   <option key={c.name} value={c.name}>
-                    {c.name}
+                    {formatCropOptionLabel(t, c.name, c)}
                   </option>
                 ))}
               </optgroup>
@@ -486,7 +495,7 @@ export function FoliarAdvisor() {
             </p>
             <p className="mt-3 text-sm text-[var(--ink-muted)]">
               {interpolate(t("foliar.result.cropAt"), {
-                crop: program.cropLabel,
+                crop: localizeCropLabel(t, program.cropLabel),
                 brix: String(program.brix),
                 poor: String(program.benchmarks.poor),
                 average: String(program.benchmarks.average),

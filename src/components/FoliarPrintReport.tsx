@@ -2,6 +2,7 @@
 
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { interpolate } from "@/lib/i18n/translations";
+import { localizeCropLabel } from "@/lib/i18n/cropNames";
 import {
   localizeFoliarAmount,
   localizeFoliarLine,
@@ -104,7 +105,7 @@ export function FoliarPrintReport({
           <div>
             <dt>{t("foliar.form.crop")}</dt>
             <dd>
-              {program.cropLabel}{" "}
+              {localizeCropLabel(t, program.cropLabel)}{" "}
               {interpolate(t("foliar.print.cropBenchmarks"), {
                 poor: String(program.benchmarks.poor),
                 average: String(program.benchmarks.average),
