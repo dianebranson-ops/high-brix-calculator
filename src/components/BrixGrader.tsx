@@ -95,10 +95,22 @@ function BrixProgressBar({
           />
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-[var(--ink-muted)] sm:grid-cols-4">
+      {/*
+        Labels are layout-independent of tick left% so wider ES strings
+        (Pobre / Prom. / Bueno / Exc.) never collide. Ticks above still
+        map to crop Poor/Avg/Good/Exc values.
+      */}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--ink-muted)]">
         {markers.map((m) => (
-          <span key={m.key} className="whitespace-nowrap">
-            {t(m.labelKey)} {m.at}
+          <span
+            key={m.key}
+            className="inline-flex shrink-0 items-baseline gap-1 whitespace-nowrap"
+            data-testid={`brix-marker-${m.key}`}
+          >
+            <span>{t(m.labelKey)}</span>
+            <span className="tabular-nums font-medium text-[var(--ink)]">
+              {m.at}
+            </span>
           </span>
         ))}
       </div>
