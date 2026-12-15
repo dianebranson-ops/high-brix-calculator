@@ -76,6 +76,60 @@ export const translations = {
         good: "Good",
         excellent: "Excellent",
       },
+      grader: {
+        title: "Interactive Brix grader",
+        crop: "Crop",
+        brix: "Sap °Brix reading",
+        brixHint: "Enter 0–40 °Bx. Comma decimals are OK (e.g. 10,5).",
+        emptyPrompt:
+          "Enter a °Brix reading to see tier, progress, and pest-pressure guidance.",
+        invalid:
+          "Enter a valid °Brix reading between 0 and 40 (numbers only).",
+        cropCategoryGroup: "General Crop Category",
+        cropTableGroup: "Reams 58-crop table",
+        progressAria: "Brix progress against crop thresholds",
+        markerPoor: "Poor",
+        markerAvg: "Avg",
+        markerGood: "Good",
+        markerExc: "Exc",
+        pestLabel: "Pest pressure",
+        readingSummary:
+          "{value} °Bx · {threshold} °Bx insect immunity threshold",
+      },
+      pest: {
+        elevated:
+          "Below crop target ({good} °Bx) and below the 12 °Bx insect immunity threshold: Elevated vulnerability to piercing/sucking insects and fungal pressure.",
+        moderate_floor_met:
+          "Meets the 12 °Bx insect immunity threshold but is still below crop target ({good} °Bx): Moderate pest resistance; continue building sugar density.",
+        moderate_target_met:
+          "At/above crop target ({good} °Bx) but below the 12 °Bx insect immunity threshold: Good plant vigor; chewing insects may still feed until 12+ °Bx.",
+        low_pressure:
+          "At/above crop target ({good} °Bx) and the 12 °Bx insect immunity threshold: Complex sugars and complete proteins significantly deter insect feeding.",
+      },
+      lineQuality: {
+        title: "Line-quality interpreter",
+        subtitle:
+          "Classic High Brix guidance from the refractometer shadow line — not a lab measurement.",
+        unsure: "Not sure — choose a line appearance if you can see one.",
+        sharp:
+          "Sharp line: Indicates lower mineral/calcium density — simple, watery sugars.",
+        fuzzy:
+          "Fuzzy / blurry line: Classic High Brix indicator of complex sugars and calcium/mineral integration.",
+        optionUnsure: "Not sure",
+        optionSharp: "Sharp",
+        optionFuzzy: "Fuzzy / Blurry",
+        caveat:
+          "Verify the prism is clean and sap is settled/filtered — particulates or cloudy sap can mimic a fuzzy line.",
+      },
+      checklist: {
+        title: "Before You Test",
+        calibrate: "Calibrate to 0 with distilled water.",
+        clean: "Clean and dry the prism.",
+        sample: "Sample the most recently matured leaf.",
+        sameTime: "Test at the same time of day (peak 12:00–15:00).",
+        avoidRain: "Avoid testing right after rain or irrigation.",
+        median: "Take 2–3 drops and read the median.",
+      },
     },
     cropNames: {
       Apples: "Apples",
@@ -774,6 +828,60 @@ export const translations = {
         average: "Promedio",
         good: "Bueno",
         excellent: "Excelente",
+      },
+      grader: {
+        title: "Calificador interactivo de Brix",
+        crop: "Cultivo",
+        brix: "Lectura de °Brix de savia",
+        brixHint: "Ingresa 0–40 °Bx. Se aceptan decimales con coma (p. ej. 10,5).",
+        emptyPrompt:
+          "Ingresa una lectura de °Brix para ver el nivel, el progreso y la guía de presión de plagas.",
+        invalid:
+          "Ingresa una lectura de °Brix válida entre 0 y 40 (solo números).",
+        cropCategoryGroup: "Categoría general de cultivo",
+        cropTableGroup: "Tabla Reams de 58 cultivos",
+        progressAria: "Progreso de Brix respecto a los umbrales del cultivo",
+        markerPoor: "Pobre",
+        markerAvg: "Prom.",
+        markerGood: "Bueno",
+        markerExc: "Exc.",
+        pestLabel: "Presión de plagas",
+        readingSummary:
+          "{value} °Bx · umbral de inmunidad a insectos de {threshold} °Bx",
+      },
+      pest: {
+        elevated:
+          "Por debajo del objetivo del cultivo ({good} °Bx) y por debajo del umbral de inmunidad a insectos de 12 °Bx: Vulnerabilidad elevada a insectos chupadores/picadores y presión fúngica.",
+        moderate_floor_met:
+          "Cumple el umbral de inmunidad a insectos de 12 °Bx pero sigue por debajo del objetivo del cultivo ({good} °Bx): Resistencia moderada a plagas; continúa aumentando la densidad de azúcares.",
+        moderate_target_met:
+          "En o por encima del objetivo del cultivo ({good} °Bx) pero por debajo del umbral de inmunidad a insectos de 12 °Bx: Buen vigor vegetal; los insectos masticadores aún pueden alimentarse hasta 12+ °Bx.",
+        low_pressure:
+          "En o por encima del objetivo del cultivo ({good} °Bx) y del umbral de inmunidad a insectos de 12 °Bx: Azúcares complejos y proteínas completas disuaden significativamente la alimentación de insectos.",
+      },
+      lineQuality: {
+        title: "Intérprete de calidad de línea",
+        subtitle:
+          "Guía clásica de High Brix a partir de la línea de sombra del refractómetro — no es una medición de laboratorio.",
+        unsure: "No estoy seguro — elige una apariencia si puedes verla.",
+        sharp:
+          "Línea nítida: Indica menor densidad mineral/calcio — azúcares simples y aguados.",
+        fuzzy:
+          "Línea borrosa / difusa: Indicador clásico de High Brix de azúcares complejos e integración de calcio/minerales.",
+        optionUnsure: "No estoy seguro",
+        optionSharp: "Nítida",
+        optionFuzzy: "Borrosa / Difusa",
+        caveat:
+          "Verifica que el prisma esté limpio y la savia reposada/filtrada — las partículas o la savia turbia pueden simular una línea borrosa.",
+      },
+      checklist: {
+        title: "Antes de medir",
+        calibrate: "Calibra a 0 con agua destilada.",
+        clean: "Limpia y seca el prisma.",
+        sample: "Muestra la hoja madura más reciente.",
+        sameTime: "Prueba a la misma hora del día (pico 12:00–15:00).",
+        avoidRain: "Evita probar justo después de lluvia o riego.",
+        median: "Toma 2–3 gotas y lee la mediana.",
       },
     },
     cropNames: {

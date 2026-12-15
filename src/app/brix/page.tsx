@@ -1,5 +1,6 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { BrixPageIntro } from "@/components/BrixPageIntro";
+import { BrixGrader } from "@/components/BrixGrader";
 import { BrixReference } from "@/components/BrixReference";
 
 export const metadata = {
@@ -15,6 +16,9 @@ export default function BrixPage() {
       <main className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
         <BrixPageIntro />
         <div className="mt-6">
+          <BrixGrader />
+        </div>
+        <div className="mt-8">
           <BrixReference />
         </div>
       </main>

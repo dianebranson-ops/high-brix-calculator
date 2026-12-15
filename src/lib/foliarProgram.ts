@@ -204,6 +204,21 @@ export function classifyFoliarBrix(
   return { tier: "poor", betweenAverageAndGood: false };
 }
 
+/**
+ * Shared tier classifier for Brix tab and Foliar tab.
+ * Uses the same 58-crop table + 5 fallback categories via resolveCropBenchmarks.
+ * Returns null when cropKey is unknown or brix is non-finite.
+ */
+export function getBrixTier(
+  cropKey: string,
+  brix: number,
+): FoliarBrixTier | null {
+  if (!Number.isFinite(brix)) return null;
+  const crop = resolveCropBenchmarks(cropKey);
+  if (!crop) return null;
+  return classifyFoliarBrix(brix, crop.benchmarks).tier;
+}
+
 function item(
   id: string,
   label: string,
@@ -710,7 +725,9 @@ export function buildFoliarProgram(
   const crop = resolveCropBenchmarks(input.cropKey);
   if (!crop) return null;
 
-  const { tier, betweenAverageAndGood } = classifyFoliarBrix(
+  const tier = getBrixTier(input.cropKey, input.brix);
+  if (tier === null) return null;
+  const { betweenAverageAndGood } = classifyFoliarBrix(
     input.brix,
     crop.benchmarks,
   );
