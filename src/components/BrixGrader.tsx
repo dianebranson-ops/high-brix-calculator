@@ -95,13 +95,9 @@ function BrixProgressBar({
           />
         ))}
       </div>
-      <div className="relative h-5 text-[10px] text-[var(--ink-muted)] sm:text-xs">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-[var(--ink-muted)] sm:grid-cols-4">
         {markers.map((m) => (
-          <span
-            key={m.key}
-            className="absolute -translate-x-1/2 whitespace-nowrap"
-            style={{ left: pct(m.at) }}
-          >
+          <span key={m.key} className="whitespace-nowrap">
             {t(m.labelKey)} {m.at}
           </span>
         ))}
