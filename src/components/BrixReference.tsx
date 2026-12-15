@@ -25,17 +25,15 @@ function CropCard({
   index: number;
   t: (key: string) => string;
 }) {
-  const immuneAtGood = crop.good >= INSECT_IMMUNITY_BRIX;
   return (
     <article
-      className="panel fade-up p-4"
+      className="panel fade-up px-3 py-2.5"
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="display text-xl">{localizeCropName(t, crop.name)}</h2>
-        <span className="chip">{t(`brix.categories.${crop.category}`)}</span>
-      </div>
-      <div className="mt-3 grid grid-cols-4 gap-2 text-center text-sm">
+      <h3 className="display text-base leading-tight">
+        {localizeCropName(t, crop.name)}
+      </h3>
+      <div className="mt-1.5 grid grid-cols-4 gap-1 text-center text-xs">
         {(
           [
             ["brix.tiers.poor", crop.poor],
@@ -44,10 +42,12 @@ function CropCard({
             ["brix.tiers.excShort", crop.excellent],
           ] as const
         ).map(([labelKey, value]) => (
-          <div key={labelKey}>
-            <div className="text-[var(--ink-muted)]">{t(labelKey)}</div>
+          <div key={labelKey} className="min-w-0">
+            <div className="truncate text-[0.65rem] leading-tight text-[var(--ink-muted)]">
+              {t(labelKey)}
+            </div>
             <div
-              className={`text-lg font-semibold ${
+              className={`text-base font-semibold leading-tight ${
                 value >= INSECT_IMMUNITY_BRIX ? "text-[var(--leaf-bright)]" : ""
               }`}
             >
@@ -56,14 +56,15 @@ function CropCard({
           </div>
         ))}
       </div>
-      {(immuneAtGood || crop.excellent >= INSECT_IMMUNITY_BRIX) && (
-        <p className="mt-3 text-xs text-[var(--leaf-bright)]">
-          {interpolate(t("brix.insectNote"), {
-            threshold: String(INSECT_IMMUNITY_BRIX),
-          })}
-        </p>
-      )}
     </article>
+  );
+}
+
+function categoryHasImmunityThreshold(crops: CropBrixEntry[]): boolean {
+  return crops.some(
+    (crop) =>
+      crop.good >= INSECT_IMMUNITY_BRIX ||
+      crop.excellent >= INSECT_IMMUNITY_BRIX,
   );
 }
 
@@ -132,15 +133,26 @@ export function BrixReference() {
       {crops.length === 0 ? (
         <p className="text-sm text-[var(--ink-muted)]">{t("brix.noMatch")}</p>
       ) : (
-        <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {grouped.map((group) => (
-            <section key={group.category} className="space-y-2">
-              <h2 className="display text-2xl">
-                {t(`brix.categories.${group.category}`)}
-              </h2>
-              {group.crops.map((crop, index) => (
-                <CropCard key={crop.name} crop={crop} index={index} t={t} />
-              ))}
+            <section key={group.category} className="min-w-0 space-y-2">
+              <div>
+                <h2 className="display text-xl sm:text-2xl">
+                  {t(`brix.categories.${group.category}`)}
+                </h2>
+                {categoryHasImmunityThreshold(group.crops) && (
+                  <p className="mt-0.5 text-xs text-[var(--leaf-bright)]">
+                    {interpolate(t("brix.insectNote"), {
+                      threshold: String(INSECT_IMMUNITY_BRIX),
+                    })}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                {group.crops.map((crop, index) => (
+                  <CropCard key={crop.name} crop={crop} index={index} t={t} />
+                ))}
+              </div>
             </section>
           ))}
         </div>
