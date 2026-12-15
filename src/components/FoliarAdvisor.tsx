@@ -8,6 +8,12 @@ import { readActiveSoilPh } from "@/lib/activeSoilReport";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { interpolate } from "@/lib/i18n/translations";
 import {
+  formatCategoryOptionLabel,
+  formatCropOptionLabel,
+  localizeCropLabel,
+} from "@/lib/i18n/cropNames";
+import { buildFoliarPrintCultivo } from "@/lib/i18n/foliarPrintCultivo";
+import {
   localizeFoliarAmount,
   localizeFoliarLine,
   localizeProgramReason,
@@ -334,14 +340,18 @@ export function FoliarAdvisor() {
                     key={category.id}
                     value={`category:${category.id}`}
                   >
-                    {category.label}
+                    {formatCategoryOptionLabel(
+                      t,
+                      category.id,
+                      category.benchmarks,
+                    )}
                   </option>
                 ))}
               </optgroup>
               <optgroup label={t("foliar.form.cropTableGroup")}>
                 {CROP_BRIX_TABLE.map((c) => (
                   <option key={c.name} value={c.name}>
-                    {c.name}
+                    {formatCropOptionLabel(t, c.name, c)}
                   </option>
                 ))}
               </optgroup>
@@ -447,9 +457,10 @@ export function FoliarAdvisor() {
         <div
           ref={resultsRef}
           className="space-y-4 fade-up"
-          key={`${cropKey}-${growthStage}-${sapBrix}-${soilState}-${mode}-${seedlingLowLeafArea}-${boronApplications}`}
+          key={`${cropKey}-${growthStage}-${sapBrix}-${soilState}-${mode}-${seedlingLowLeafArea}-${boronApplications}-${lang}`}
         >
           <FoliarPrintReport
+            key={`print-${lang}-${cropKey}-${program.brix}`}
             generatedAt={programSnapshot.generatedAt}
             mode={mode}
             growthStage={growthStage}
@@ -457,6 +468,14 @@ export function FoliarAdvisor() {
             soilState={soilState}
             boronApplications={boronApplications}
             program={programSnapshot.program}
+            cropLine={
+              buildFoliarPrintCultivo(
+                t,
+                cropKey,
+                program.benchmarks,
+                lang,
+              ).line
+            }
           />
           <div className="space-y-4 screen-results">
           <div className="panel p-4 sm:p-5">
@@ -486,7 +505,7 @@ export function FoliarAdvisor() {
             </p>
             <p className="mt-3 text-sm text-[var(--ink-muted)]">
               {interpolate(t("foliar.result.cropAt"), {
-                crop: program.cropLabel,
+                crop: localizeCropLabel(t, program.cropLabel),
                 brix: String(program.brix),
                 poor: String(program.benchmarks.poor),
                 average: String(program.benchmarks.average),

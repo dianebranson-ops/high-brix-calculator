@@ -1,7 +1,6 @@
 "use client";
 
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { interpolate } from "@/lib/i18n/translations";
 import {
   localizeFoliarAmount,
   localizeFoliarLine,
@@ -61,6 +60,7 @@ export function FoliarPrintReport({
   soilState,
   boronApplications,
   program,
+  cropLine,
 }: {
   generatedAt: string;
   mode: FoliarInputMode;
@@ -69,6 +69,13 @@ export function FoliarPrintReport({
   soilState: FoliarSoilState;
   boronApplications: string;
   program: FoliarProgramResult;
+  /**
+   * Precomputed by FoliarAdvisor via `buildFoliarPrintCultivo(...).line`
+   * (same helper path as the Cultivo dropdown). Do not rebuild from
+   * program.cropLabel — that English engine label caused CULTIVO to stay
+   * "Tomatoes" while tier labels were already Spanish.
+   */
+  cropLine: string;
 }) {
   const { lang, t } = useLanguage();
   const mixApply = mixApplyBasics(program.method);
@@ -78,7 +85,7 @@ export function FoliarPrintReport({
       : "foliar.print.corrective";
 
   return (
-    <article className="print-report" aria-hidden="true">
+    <article className="print-report" aria-hidden="true" data-lang={lang}>
       <header className="print-report-header">
         <p className="print-report-kicker">High Brix Calc</p>
         <h1>{t("foliar.print.title")}</h1>
@@ -103,15 +110,7 @@ export function FoliarPrintReport({
           ) : null}
           <div>
             <dt>{t("foliar.form.crop")}</dt>
-            <dd>
-              {program.cropLabel}{" "}
-              {interpolate(t("foliar.print.cropBenchmarks"), {
-                poor: String(program.benchmarks.poor),
-                average: String(program.benchmarks.average),
-                good: String(program.benchmarks.good),
-                excellent: String(program.benchmarks.excellent),
-              })}
-            </dd>
+            <dd data-testid="foliar-print-crop-line">{cropLine}</dd>
           </div>
           <div>
             <dt>{t("foliar.print.brixReading")}</dt>
