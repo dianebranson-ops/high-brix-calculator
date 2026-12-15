@@ -5,8 +5,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { SoilPrintReport } from "@/components/SoilPrintReport";
 import {
-  DIY_EC_MIX_NOTE,
-  DIY_SOIL_TYPE_NOTE,
   convertLbsPerAcreToDiyNutrient,
   formatDiyNutrientFieldValue,
   fromDiy,
@@ -15,12 +13,12 @@ import {
   type DiySoilType,
 } from "@/lib/diyAdapter";
 import {
-  PK_REPORTING_FORM_NOTE,
-  cropTypePkLabel,
   displayTargetPToK,
   fromLab,
   type PkReportingForm,
 } from "@/lib/labAdapter";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { interpolate } from "@/lib/i18n/translations";
 import {
   calculateSoilBalance,
   convertAmendmentWeights,
@@ -100,14 +98,16 @@ function optionalTrace(v: string): number | undefined {
 function TraceMineralsSection({
   children,
   note,
+  summary,
 }: {
   children: ReactNode;
   note?: string;
+  summary: string;
 }) {
   return (
     <details className="rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.04)] p-3">
       <summary className="cursor-pointer list-none text-sm font-semibold text-[var(--ink)] [&::-webkit-details-marker]:hidden">
-        Trace Minerals (Optional)
+        {summary}
       </summary>
       <div className="mt-3 space-y-3">
         {note ? (
@@ -122,9 +122,6 @@ function TraceMineralsSection({
 function inRange(n: number, min: number, max: number): boolean {
   return Number.isFinite(n) && n >= min && n <= max;
 }
-
-const DIY_WATER_QUALITY_NOTE =
-  "⚠️ Water Quality: Always use distilled or deionized water for your LaMotte tests. Tap or well water contains minerals that will skew your Calcium and ERGS readings.";
 
 const DIY_CHIP_BASE =
   "px-2 py-1 rounded text-xs font-medium cursor-pointer hover:opacity-80";
@@ -250,9 +247,6 @@ function DiyQuickPickChips({
 
 type WhatIfAmendmentKey = keyof AppliedAmendmentsLbsPerAcre;
 
-const WHAT_IF_PLANNING_NOTE =
-  "This is your planning sandbox. The sliders start at the recommended amounts. Drag them to see how applying more or less of each amendment will change your soil's Ca:Mg and P:K ratios before you buy or spread a single pound.";
-
 interface WhatIfSlider {
   key: WhatIfAmendmentKey;
   product: string;
@@ -317,10 +311,14 @@ function WhatIfRatioBox({
   name,
   current,
   after,
+  currentLabel,
+  afterLabel,
 }: {
   name: string;
   current: number | null;
   after: number | null;
+  currentLabel: string;
+  afterLabel: string;
 }) {
   return (
     <div className="min-h-[4.75rem]">
@@ -330,7 +328,7 @@ function WhatIfRatioBox({
         the box height while a slider is moving.
       */}
       <dd className="mt-1 min-h-[2.5rem] text-sm leading-5 tabular-nums text-[var(--ink)]">
-        Current: {formatWhatIfRatio(current)} → After amendment:{" "}
+        {currentLabel} {formatWhatIfRatio(current)} → {afterLabel}{" "}
         <span className="font-bold">{formatWhatIfRatio(after)}</span>
       </dd>
     </div>
@@ -346,6 +344,7 @@ function WhatIfSimulator({
   amendments: AmendmentRecommendation[];
   outputUnit: OutputUnit;
 }) {
+  const { t } = useLanguage();
   const sliders = whatIfSlidersFromAmendments(amendments);
   const [appliedLbs, setAppliedLbs] = useState<AppliedAmendmentsLbsPerAcre>(
     () => recommendedAppliedLbs(sliders),
@@ -357,10 +356,10 @@ function WhatIfSimulator({
   return (
     <details className="panel p-4 sm:p-5">
       <summary className="cursor-pointer list-none display text-xl [&::-webkit-details-marker]:hidden">
-        What-If Simulator
+        {t("soil.whatIf.title")}
       </summary>
       <p className="mt-4 text-sm text-[var(--ink-muted)]">
-        {WHAT_IF_PLANNING_NOTE}
+        {t("soil.whatIf.planningNote")}
       </p>
       {/*
         Keep sliders full width so the reserved ratio boxes cannot resize the
@@ -370,8 +369,7 @@ function WhatIfSimulator({
         <div className="space-y-4">
           {sliders.length === 0 ? (
             <p className="text-sm text-[var(--ink-muted)]">
-              No calcitic lime, gypsum, soft rock phosphate, or potassium
-              sulfate is recommended for this reading.
+              {t("soil.whatIf.noSliders")}
             </p>
           ) : (
             sliders.map((slider) => {
@@ -422,11 +420,15 @@ function WhatIfSimulator({
             name="Ca:Mg"
             current={current.caToMg}
             after={projected.caToMg}
+            currentLabel={t("soil.whatIf.current")}
+            afterLabel={t("soil.whatIf.afterAmendment")}
           />
           <WhatIfRatioBox
             name="P:K"
             current={current.pToK}
             after={projected.pToK}
+            currentLabel={t("soil.whatIf.current")}
+            afterLabel={t("soil.whatIf.afterAmendment")}
           />
         </dl>
       </div>
@@ -435,6 +437,7 @@ function WhatIfSimulator({
 }
 
 export function SoilBalancer() {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<InputMode>("lab");
 
   const [extraction, setExtraction] = useState<ExtractionMethod>("morgan");
@@ -472,7 +475,9 @@ export function SoilBalancer() {
     : [];
 
   const unitLabel =
-    outputUnit === "lbs_per_acre" ? "lbs/acre" : "lbs/1,000 sq ft";
+    outputUnit === "lbs_per_acre"
+      ? t("soil.result.amendmentsUnitAcre")
+      : t("soil.result.amendmentsUnitGarden");
 
   const cropPkForm: PkReportingForm =
     mode === "lab" ? pkReportingForm : "oxide";
@@ -485,7 +490,7 @@ export function SoilBalancer() {
   function submitLab() {
     const pH = parseNum(labFields.pH);
     if (pH === null || !inRange(pH, 0, 14)) {
-      setFormError("pH must be a number between 0 and 14.");
+      setFormError(t("soil.errors.phRange"));
       return;
     }
 
@@ -529,27 +534,27 @@ export function SoilBalancer() {
     const diyAmmonia = num(diyFields.diyAmmonia);
 
     if (!diyFields.diyMagnesium.trim()) {
-      setFormError("Magnesium is required for DIY kit readings (Ca:Mg / lime rules).");
+      setFormError(t("soil.errors.magnesiumRequired"));
       return;
     }
     if (!diyFields.diyCalcium.trim() || !diyFields.diyPhosphate.trim()) {
-      setFormError("Calcium and phosphate are required.");
+      setFormError(t("soil.errors.calciumPhosphateRequired"));
       return;
     }
     if (diyPh === null || !inRange(diyPh, 0, 14)) {
-      setFormError("pH must be a number between 0 and 14.");
+      setFormError(t("soil.errors.phRange"));
       return;
     }
     if (diyErgsSource !== "not_measured" && (diyEc === null || !(diyEc >= 0))) {
       setFormError(
         diyErgsSource === "direct_ergs"
-          ? "Enter an ERGS reading of zero or greater."
-          : "Enter a conductivity reading of zero or greater.",
+          ? t("soil.errors.ergsReading")
+          : t("soil.errors.conductivityReading"),
       );
       return;
     }
     if (!(diyMagnesium >= 0) || !(diyCalcium >= 0) || !(diyPhosphate >= 0) || !(diyPotash >= 0) || !(diyNitrate >= 0) || !(diyAmmonia >= 0)) {
-      setFormError("Nutrient values must be zero or greater.");
+      setFormError(t("soil.errors.nutrientsNonNegative"));
       return;
     }
 
@@ -634,7 +639,7 @@ export function SoilBalancer() {
         <div
           className="flex flex-wrap gap-2"
           role="group"
-          aria-label="Soil input mode"
+          aria-label={t("soil.form.inputMode")}
         >
           <button
             type="button"
@@ -642,7 +647,7 @@ export function SoilBalancer() {
             aria-pressed={mode === "lab"}
             onClick={() => switchMode("lab")}
           >
-            Lab report
+            {t("soil.form.labReport")}
           </button>
           <button
             type="button"
@@ -650,7 +655,7 @@ export function SoilBalancer() {
             aria-pressed={mode === "diy"}
             onClick={() => switchMode("diy")}
           >
-            DIY kit (LaMotte STH-14)
+            {t("soil.form.diyKit")}
           </button>
         </div>
 
@@ -659,28 +664,32 @@ export function SoilBalancer() {
             className="rounded-xl border border-[var(--warn)] bg-[rgba(196,154,42,0.12)] p-3 text-sm text-[var(--ink)]"
             role="note"
           >
-            {DIY_WATER_QUALITY_NOTE}
+            {t("soil.diy.waterQuality")}
           </p>
         ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <label>
-            <span className="label">Crop type</span>
+            <span className="label">{t("soil.form.cropType")}</span>
             <select
               className="field"
               value={cropType}
               onChange={(e) => setCropType(e.target.value as CropType)}
             >
               <option value="row_crop">
-                {cropTypePkLabel("row_crop", cropPkForm)}
+                {interpolate(t("soil.form.rowCrop"), {
+                  ratio: String(displayTargetPToK("row_crop", cropPkForm)),
+                })}
               </option>
               <option value="forage">
-                {cropTypePkLabel("forage", cropPkForm)}
+                {interpolate(t("soil.form.forage"), {
+                  ratio: String(displayTargetPToK("forage", cropPkForm)),
+                })}
               </option>
             </select>
           </label>
           <label>
-            <span className="label">Recommendation units</span>
+            <span className="label">{t("soil.form.recommendationUnits")}</span>
             <select
               className="field"
               value={outputUnit}
@@ -696,7 +705,7 @@ export function SoilBalancer() {
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               <label>
-                <span className="label">Extraction</span>
+                <span className="label">{t("soil.form.extraction")}</span>
                 <select
                   className="field"
                   value={extraction}
@@ -704,27 +713,27 @@ export function SoilBalancer() {
                     setExtraction(e.target.value as ExtractionMethod)
                   }
                 >
-                  <option value="morgan">Morgan (Lab)</option>
-                  <option value="mehlich3">Mehlich-3 (not supported)</option>
-                  <option value="bray">Bray (not supported)</option>
-                  <option value="olsen">Olsen (not supported)</option>
+                  <option value="morgan">{t("soil.form.morganLab")}</option>
+                  <option value="mehlich3">{t("soil.form.mehlich3Unsupported")}</option>
+                  <option value="bray">{t("soil.form.brayUnsupported")}</option>
+                  <option value="olsen">{t("soil.form.olsenUnsupported")}</option>
                 </select>
               </label>
               <label>
-                <span className="label">Input units</span>
+                <span className="label">{t("soil.form.inputUnits")}</span>
                 <select
                   className="field"
                   value={unit}
                   onChange={(e) => setUnit(e.target.value as InputUnit)}
                 >
                   <option value="lbs_per_acre">lbs/acre</option>
-                  <option value="ppm">ppm (×2 → lbs/acre)</option>
+                  <option value="ppm">{t("soil.form.ppmTimesTwo")}</option>
                 </select>
               </label>
             </div>
 
             <label className="block">
-              <span className="label">P / K Reporting Form</span>
+              <span className="label">{t("soil.form.pkReportingForm")}</span>
               <select
                 className="field"
                 value={pkReportingForm}
@@ -736,25 +745,25 @@ export function SoilBalancer() {
                   clearActiveSoilPh();
                 }}
               >
-                <option value="oxide">Oxide (P₂O₅ / K₂O)</option>
-                <option value="elemental">Elemental (P / K)</option>
+                <option value="oxide">{t("soil.form.oxideOption")}</option>
+                <option value="elemental">{t("soil.form.elementalOption")}</option>
               </select>
               <span className="mt-1 block text-xs text-[var(--ink-muted)]">
-                {PK_REPORTING_FORM_NOTE}
+                {t("soil.form.pkReportingNote")}
               </span>
             </label>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {(
                 [
-                  ["pH", "pH"],
-                  ["calcium", "Calcium"],
-                  ["magnesium", "Magnesium"],
-                  ["phosphateP2o5", "Phosphate P₂O₅"],
-                  ["potashK2o", "Potash K₂O"],
-                  ["nitrateNo3", "Nitrate NO₃"],
-                  ["ammoniumNh4", "Ammonium NH₄"],
-                  ["ergs", "ERGS (µmhos)"],
+                  ["pH", t("soil.form.pH")],
+                  ["calcium", t("soil.form.calcium")],
+                  ["magnesium", t("soil.form.magnesium")],
+                  ["phosphateP2o5", t("soil.form.phosphate")],
+                  ["potashK2o", t("soil.form.potash")],
+                  ["nitrateNo3", t("soil.form.nitrate")],
+                  ["ammoniumNh4", t("soil.form.ammonium")],
+                  ["ergs", t("soil.form.ergsUmhos")],
                 ] as const
               ).map(([key, label]) => (
                 <label
@@ -783,14 +792,14 @@ export function SoilBalancer() {
               ))}
             </div>
 
-            <TraceMineralsSection>
+            <TraceMineralsSection summary={t("soil.form.traceMinerals")}>
               {(
                 [
-                  ["boron", "Boron (ppm)"],
-                  ["copper", "Copper (ppm)"],
-                  ["iron", "Iron (ppm)"],
-                  ["manganese", "Manganese (ppm)"],
-                  ["zinc", "Zinc (ppm)"],
+                  ["boron", t("soil.form.boronPpm")],
+                  ["copper", t("soil.form.copperPpm")],
+                  ["iron", t("soil.form.ironPpm")],
+                  ["manganese", t("soil.form.manganesePpm")],
+                  ["zinc", t("soil.form.zincPpm")],
                 ] as const
               ).map(([key, label]) => (
                 <label key={key}>
@@ -814,37 +823,28 @@ export function SoilBalancer() {
         ) : (
           <>
             <div className="rounded-xl border border-[var(--line)] bg-[rgba(61,90,64,0.08)] p-3 text-sm leading-relaxed break-words text-[var(--ink-muted)]">
-              Supports the LaMotte STH-14 Combination Soil Testing Outfit
-              (Morgan Extract). Other DIY kit brands do not use Morgan extract
-              and are not calibrated for these Reams targets. Choose ppm or
-              lbs/acre for the nutrient readings below.
+              {t("soil.diy.kitSupport")}
             </div>
 
             <div className="space-y-2 text-sm text-[var(--ink-muted)]">
+              <p>{t("soil.diy.lbsAcreNote")}</p>
               <p>
-                LaMotte kits usually report lbs/acre for a 6-inch sample. If
-                your kit reports ppm, select ppm; the calculator converts at
-                ×2 to lbs/acre.
+                <strong className="text-[var(--ink)]">{t("soil.diy.phStrong")}</strong>
+                {t("soil.diy.phRest")}
               </p>
               <p>
-                <strong className="text-[var(--ink)]">pH:</strong> Measure a
-                1:5 soil-to-distilled-water slurry with a pH meter or strips.
+                <strong className="text-[var(--ink)]">{t("soil.diy.ergsStrong")}</strong>
+                {t("soil.diy.ergsRest")}
               </p>
               <p>
-                <strong className="text-[var(--ink)]">ERGS:</strong> Optional.
-                Choose an ERGS / conductivity source if you have a meter or a
-                known micromho reading.
-              </p>
-              <p>
-                <strong className="text-[var(--ink)]">Nutrients:</strong> Use
-                your kit&apos;s color chart; enter the midpoint if the color
-                falls between two standards.
+                <strong className="text-[var(--ink)]">{t("soil.diy.nutrientsStrong")}</strong>
+                {t("soil.diy.nutrientsRest")}
               </p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label>
-                <span className="label">Input units</span>
+                <span className="label">{t("soil.form.inputUnits")}</span>
                 <select
                   className="field"
                   value={diyNutrientUnit}
@@ -857,11 +857,11 @@ export function SoilBalancer() {
                   }}
                 >
                   <option value="lbs_per_acre">lbs/acre</option>
-                  <option value="ppm">ppm (×2 → lbs/acre)</option>
+                  <option value="ppm">{t("soil.form.ppmTimesTwo")}</option>
                 </select>
               </label>
               <label>
-                <span className="label">Soil Type</span>
+                <span className="label">{t("soil.form.soilType")}</span>
                 <select
                   className="field"
                   value={diySoilType}
@@ -873,13 +873,11 @@ export function SoilBalancer() {
                     clearActiveSoilPh();
                   }}
                 >
-                  <option value="standard">Standard Mineral Soil</option>
-                  <option value="volcanic">
-                    Volcanic / Light Soil (Trumao)
-                  </option>
+                  <option value="standard">{t("soil.form.standardSoil")}</option>
+                  <option value="volcanic">{t("soil.form.volcanicSoil")}</option>
                 </select>
                 <span className="mt-1 block text-xs text-[var(--ink-muted)]">
-                  {DIY_SOIL_TYPE_NOTE}
+                  {t("soil.form.soilTypeNote")}
                 </span>
               </label>
             </div>
@@ -887,7 +885,7 @@ export function SoilBalancer() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div>
                 <label>
-                  <span className="label">pH</span>
+                  <span className="label">{t("soil.form.pH")}</span>
                   <input
                     className="field"
                     inputMode="decimal"
@@ -904,14 +902,14 @@ export function SoilBalancer() {
                 </label>
                 <DiyQuickPickChips
                   chips={DIY_PH_CHIPS}
-                  ariaPrefix="Set pH to"
+                  ariaPrefix={t("soil.form.setPhTo")}
                   onPick={fillDiyPhChip}
                 />
               </div>
 
               <div className="col-span-2 sm:col-span-2 space-y-2">
                 <label>
-                  <span className="label">ERGS / Conductivity Source</span>
+                  <span className="label">{t("soil.form.ergsSource")}</span>
                   <select
                     className="field"
                     value={diyErgsSource}
@@ -923,9 +921,9 @@ export function SoilBalancer() {
                       clearActiveSoilPh();
                     }}
                   >
-                    <option value="ec_pen">Pocket EC Pen</option>
-                    <option value="direct_ergs">Professional ERGS Reading</option>
-                    <option value="not_measured">No ERGS Reading (Skip)</option>
+                    <option value="ec_pen">{t("soil.form.pocketEcPen")}</option>
+                    <option value="direct_ergs">{t("soil.form.professionalErgs")}</option>
+                    <option value="not_measured">{t("soil.form.noErgsSkip")}</option>
                   </select>
                 </label>
 
@@ -937,10 +935,10 @@ export function SoilBalancer() {
                   {diyErgsSource === "ec_pen" ? (
                     <>
                       <p className="text-sm text-[var(--ink-muted)]">
-                        {DIY_EC_MIX_NOTE}
+                        {t("soil.diy.ecMixNote")}
                       </p>
                       <span className="label" id="diy-ec-label">
-                        EC (conductivity)
+                        {t("soil.form.ecConductivity")}
                       </span>
                       {/*
                         Wrap the unit select: unlayered .field { width:100% } beats
@@ -969,7 +967,7 @@ export function SoilBalancer() {
                             onChange={(e) =>
                               setDiyEcUnit(e.target.value as DiyEcUnit)
                             }
-                            aria-label="EC unit"
+                            aria-label={t("soil.form.ecUnit")}
                           >
                             <option value="uS/cm">µS/cm</option>
                             <option value="mS/cm">mS/cm</option>
@@ -978,15 +976,14 @@ export function SoilBalancer() {
                         </div>
                       </div>
                       <span className="mt-1 block text-xs text-[var(--ink-muted)]">
-                        Converted to ERGS micromhos for the engine (1 µmho/cm =
-                        1 µS/cm; TDS ppm uses the 500 scale).
+                        {t("soil.diy.ecConvertNote")}
                       </span>
                     </>
                   ) : null}
 
                   {diyErgsSource === "direct_ergs" ? (
                     <label>
-                      <span className="label">ERGS (micromhos)</span>
+                      <span className="label">{t("soil.form.ergsMicromhos")}</span>
                       <input
                         className="field"
                         inputMode="decimal"
@@ -1005,9 +1002,7 @@ export function SoilBalancer() {
 
                   {diyErgsSource === "not_measured" ? (
                     <p className="text-sm text-[var(--ink-muted)]">
-                      ERGS will be recorded as Not Measured. Soluble fertilizer
-                      rates are reduced by 50% until you have a conductivity
-                      reading.
+                      {t("soil.diy.notMeasuredNote")}
                     </p>
                   ) : null}
                 </div>
@@ -1015,17 +1010,20 @@ export function SoilBalancer() {
 
               {(
                 [
-                  ["diyCalcium", "Calcium", true],
-                  ["diyMagnesium", "Magnesium", true],
-                  ["diyPhosphate", "Phosphate P₂O₅", true],
-                  ["diyPotash", "Potash K₂O", false],
-                  ["diyNitrate", "Nitrate NO₃", false],
-                  ["diyAmmonia", "Ammonium NH₄", false],
+                  ["diyCalcium", t("soil.form.calcium"), true],
+                  ["diyMagnesium", t("soil.form.magnesium"), true],
+                  ["diyPhosphate", t("soil.form.phosphate"), true],
+                  ["diyPotash", t("soil.form.potash"), false],
+                  ["diyNitrate", t("soil.form.nitrate"), false],
+                  ["diyAmmonia", t("soil.form.ammonium"), false],
                 ] as const
               ).map(([key, nutrient, required]) => {
                 const unitSuffix =
                   diyNutrientUnit === "ppm" ? "ppm" : "lbs/acre";
-                const label = `${nutrient} (${unitSuffix})`;
+                const label = interpolate(t("soil.form.nutrientWithUnit"), {
+                  nutrient,
+                  unit: unitSuffix,
+                });
                 return (
                   <div key={key}>
                     <label>
@@ -1046,7 +1044,9 @@ export function SoilBalancer() {
                     </label>
                     <DiyQuickPickChips
                       chips={DIY_NUTRIENT_CHIPS[key]}
-                      ariaPrefix={`Set ${nutrient} to`}
+                      ariaPrefix={interpolate(t("soil.form.setNutrientTo"), {
+                        nutrient,
+                      })}
                       ariaUnit="lbs/acre"
                       onPick={(value) => fillDiyNutrientChip(key, value)}
                     />
@@ -1055,12 +1055,15 @@ export function SoilBalancer() {
               })}
             </div>
 
-            <TraceMineralsSection note="LaMotte STH-14 does not test for Boron or Zinc.">
+            <TraceMineralsSection
+              summary={t("soil.form.traceMinerals")}
+              note={t("soil.diy.noBoronZinc")}
+            >
               {(
                 [
-                  ["diyCopper", "Copper (ppm)"],
-                  ["diyIron", "Iron (ppm)"],
-                  ["diyManganese", "Manganese (ppm)"],
+                  ["diyCopper", t("soil.form.copperPpm")],
+                  ["diyIron", t("soil.form.ironPpm")],
+                  ["diyManganese", t("soil.form.manganesePpm")],
                 ] as const
               ).map(([key, label]) => (
                 <label key={key}>
@@ -1090,7 +1093,7 @@ export function SoilBalancer() {
         )}
 
         <button type="submit" className="btn btn-primary w-full sm:w-auto">
-          Balance soil
+          {t("soil.form.balanceSoil")}
         </button>
       </form>
 
@@ -1102,10 +1105,10 @@ export function SoilBalancer() {
               className="btn btn-primary w-full sm:w-auto"
               onClick={printReport}
             >
-              Print report / Save as PDF
+              {t("soil.result.print")}
             </button>
             <p className="mt-2 text-xs text-[var(--ink-muted)]">
-              Tip: Uncheck &quot;Headers and footers&quot; in your print dialog for a clean PDF.
+              {t("soil.result.printTip")}
             </p>
           </div>
           <SoilPrintReport
@@ -1118,30 +1121,26 @@ export function SoilBalancer() {
         <div className="space-y-4 fade-up screen-results">
           {submittedMode === "diy" && (
             <div className="rounded-xl border border-[var(--brand)] bg-[rgba(61,90,64,0.12)] p-4 text-sm">
-              DIY LaMotte reading. Results use the same Reams balancer with
-              extraction fixed to LaMotte and nutrients as lbs/acre. DIY results
-              are directional — best for tracking trends and what-if planning;
-              use a lab RBTI report for a definitive baseline.{" "}
+              {t("soil.diy.resultsBanner")}{" "}
               <Link
                 href="/brix"
                 className="font-medium text-[var(--brand)] underline-offset-2 hover:underline"
               >
-                Measure plant Brix →
+                {t("soil.diy.measureBrix")}
               </Link>
             </div>
           )}
 
           {!result.extractionSupported && (
             <div className="rounded-xl border border-[var(--alert)] bg-[rgba(224,122,95,0.15)] p-4 text-sm">
-              <strong>Extraction warning:</strong> Reams targets are calibrated
-              for Morgan/LaMotte only. Mehlich-3, Bray, and Olsen results will
-              mislead amendment rates.
+              <strong>{t("soil.result.extractionWarningTitle")}</strong>
+              {t("soil.result.extractionWarningBody")}
             </div>
           )}
 
           <div className="panel p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <h2 className="display text-xl">Energy & ratios</h2>
+              <h2 className="display text-xl">{t("soil.result.energyRatios")}</h2>
               <span
                 className={`chip ${
                   result.ergsZone === "optimal"
@@ -1154,8 +1153,10 @@ export function SoilBalancer() {
                 }`}
               >
                 {result.ergsZone === "not_measured"
-                  ? "Not Measured"
-                  : `ERGS · ${result.ergsZone.replace(/_/g, " ")}`}
+                  ? t("soil.result.notMeasured")
+                  : interpolate(t("soil.result.ergsZone"), {
+                      zone: result.ergsZone.replace(/_/g, " "),
+                    })}
               </span>
             </div>
             <p className="text-sm text-[var(--ink-muted)]">{result.ergsMessage}</p>
@@ -1173,22 +1174,24 @@ export function SoilBalancer() {
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--ink-muted)]">Target P:K</dt>
+                <dt className="text-[var(--ink-muted)]">{t("soil.result.targetPk")}</dt>
                 <dd className="text-lg font-semibold">
                   {displayedTargetPToK}:1
                 </dd>
               </div>
               <div>
-                <dt className="text-[var(--ink-muted)]">Dolomitic lime</dt>
+                <dt className="text-[var(--ink-muted)]">{t("soil.result.dolomiticLime")}</dt>
                 <dd className="text-lg font-semibold">
-                  {result.dolomiticLimeAllowed ? "Allowed" : "Forbidden"}
+                  {result.dolomiticLimeAllowed
+                    ? t("soil.result.allowed")
+                    : t("soil.result.forbidden")}
                 </dd>
               </div>
             </dl>
           </div>
 
           <div className="panel p-4 sm:p-5">
-            <h2 className="display mb-3 text-xl">Deficits (lbs/acre)</h2>
+            <h2 className="display mb-3 text-xl">{t("soil.result.deficits")}</h2>
             <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
               {(
                 [
@@ -1209,18 +1212,57 @@ export function SoilBalancer() {
 
           <div className="panel p-4 sm:p-5">
             <h2 className="display mb-3 text-xl">
-              Amendments{" "}
-              <span className="text-base font-normal text-[var(--ink-muted)]">
-                ({unitLabel})
-              </span>
+              {interpolate(t("soil.result.amendments"), { unit: unitLabel })}
             </h2>
             {amendments.length === 0 ? (
               <p className="text-sm text-[var(--ink-muted)]">
-                No mineral amendments recommended for this reading.
+                {t("soil.result.noAmendments")}
               </p>
             ) : (
               <ul className="space-y-3">
-                {amendments.map((a) => (
+                {amendments.map((a) => {
+                  const primary =
+                    outputUnit === "lbs_per_1000_sqft"
+                      ? interpolate(t("soil.result.applyGarden"), {
+                          amount: a.displayThisSeason.toFixed(1),
+                        })
+                      : interpolate(t("soil.result.applyAcre"), {
+                          amount: a.displayThisSeason.toFixed(1),
+                        });
+                  const followUp =
+                    a.displayFollowUp > 0
+                      ? interpolate(t("soil.result.followUp"), {
+                          amount: a.displayFollowUp.toFixed(1),
+                        })
+                      : "";
+                  const altFollowUp =
+                    a.followUpLbsPerAcre > 0
+                      ? interpolate(t("soil.result.followUpAcre"), {
+                          amount: fromLbsPerAcre(
+                            a.followUpLbsPerAcre,
+                            outputUnit === "lbs_per_1000_sqft"
+                              ? "lbs_per_acre"
+                              : "lbs_per_1000_sqft",
+                          ).toFixed(1),
+                        })
+                      : "";
+                  const alternate =
+                    outputUnit === "lbs_per_1000_sqft"
+                      ? interpolate(t("soil.result.altAcre"), {
+                          amount: fromLbsPerAcre(
+                            a.thisSeasonLbsPerAcre,
+                            "lbs_per_acre",
+                          ).toFixed(1),
+                          followUp: altFollowUp,
+                        })
+                      : interpolate(t("soil.result.altGarden"), {
+                          amount: fromLbsPerAcre(
+                            a.thisSeasonLbsPerAcre,
+                            "lbs_per_1000_sqft",
+                          ).toFixed(1),
+                          followUp: altFollowUp,
+                        });
+                  return (
                   <li
                     key={a.product}
                     className="border-t border-[var(--line)] pt-3 first:border-t-0 first:pt-0"
@@ -1229,25 +1271,11 @@ export function SoilBalancer() {
                       <strong>{a.product}</strong>
                       <div className="text-right">
                         <div className="text-lg font-semibold text-[var(--brand)]">
-                          {outputUnit === "lbs_per_1000_sqft"
-                            ? `Apply ${a.displayThisSeason.toFixed(1)} lbs / 1,000 sq ft`
-                            : `Apply ${a.displayThisSeason.toFixed(1)} lbs/acre`}
-                          {a.displayFollowUp > 0
-                            ? ` (+${a.displayFollowUp.toFixed(1)} follow-up)`
-                            : ""}
+                          {primary}
+                          {followUp}
                         </div>
                         <div className="mt-0.5 text-sm font-normal text-[var(--ink-muted)]">
-                          {outputUnit === "lbs_per_1000_sqft"
-                            ? `(${fromLbsPerAcre(a.thisSeasonLbsPerAcre, "lbs_per_acre").toFixed(1)} lbs/acre${
-                                a.followUpLbsPerAcre > 0
-                                  ? `, +${fromLbsPerAcre(a.followUpLbsPerAcre, "lbs_per_acre").toFixed(1)} follow-up`
-                                  : ""
-                              })`
-                            : `(${fromLbsPerAcre(a.thisSeasonLbsPerAcre, "lbs_per_1000_sqft").toFixed(1)} lbs / 1,000 sq ft${
-                                a.followUpLbsPerAcre > 0
-                                  ? `, +${fromLbsPerAcre(a.followUpLbsPerAcre, "lbs_per_1000_sqft").toFixed(1)} follow-up`
-                                  : ""
-                              })`}
+                          {alternate}
                         </div>
                       </div>
                     </div>
@@ -1255,7 +1283,8 @@ export function SoilBalancer() {
                       {a.reason}
                     </p>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </div>
@@ -1271,7 +1300,7 @@ export function SoilBalancer() {
           result.traceDeferredMessage ||
           (result.traceNotes && result.traceNotes.length > 0) ? (
             <div className="panel p-4 sm:p-5">
-              <h2 className="display mb-3 text-xl">Trace Amendments</h2>
+              <h2 className="display mb-3 text-xl">{t("soil.result.traceAmendments")}</h2>
               {result.traceDeferredMessage ? (
                 <p className="text-sm text-[var(--ink-muted)]">
                   {result.traceDeferredMessage}
@@ -1312,7 +1341,7 @@ export function SoilBalancer() {
           ) : null}
 
           <div className="panel p-4 sm:p-5">
-            <h2 className="display mb-3 text-xl">Alerts</h2>
+            <h2 className="display mb-3 text-xl">{t("soil.result.alerts")}</h2>
             <ul className="space-y-2 text-sm">
               {result.warnings.map((w) => (
                 <li

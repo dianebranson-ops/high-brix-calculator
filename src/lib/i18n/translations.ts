@@ -270,6 +270,139 @@ export const translations = {
           "Seedling / low leaf area forces a root drench only in the vegetative stage. Pre-bloom and fruiting corrective programs stay foliar sprays.",
       },
     },
+    soil: {
+      page: {
+        chip: "Soil balancing",
+        title: "Balance the furrow",
+        subtitle:
+          "Enter a lab report (Morgan or LaMotte) or a LaMotte DIY kit reading. The engine converts units, checks extraction, ERGS, Ca:Mg and P:K, then recommends calcitic lime or gypsum, soft rock phosphate, and potassium sulfate — never muriate.",
+      },
+      form: {
+        inputMode: "Soil input mode",
+        labReport: "Lab report",
+        diyKit: "DIY kit (LaMotte STH-14)",
+        cropType: "Crop type",
+        rowCrop: "Row crops / veg / fruit ({ratio}:1 P:K)",
+        forage: "Forage / pasture / hay ({ratio}:1 P:K)",
+        recommendationUnits: "Recommendation units",
+        extraction: "Extraction",
+        morganLab: "Morgan (Lab)",
+        mehlich3Unsupported: "Mehlich-3 (not supported)",
+        brayUnsupported: "Bray (not supported)",
+        olsenUnsupported: "Olsen (not supported)",
+        inputUnits: "Input units",
+        ppmTimesTwo: "ppm (×2 → lbs/acre)",
+        pkReportingForm: "P / K Reporting Form",
+        oxideOption: "Oxide (P₂O₅ / K₂O)",
+        elementalOption: "Elemental (P / K)",
+        pkReportingNote:
+          "Check your lab report for the correct form. If it lists P or K, choose Elemental. If it lists P₂O₅ or K₂O, choose Oxide.",
+        pH: "pH",
+        calcium: "Calcium",
+        magnesium: "Magnesium",
+        phosphate: "Phosphate P₂O₅",
+        potash: "Potash K₂O",
+        nitrate: "Nitrate NO₃",
+        ammonium: "Ammonium NH₄",
+        ergsUmhos: "ERGS (µmhos)",
+        boronPpm: "Boron (ppm)",
+        copperPpm: "Copper (ppm)",
+        ironPpm: "Iron (ppm)",
+        manganesePpm: "Manganese (ppm)",
+        zincPpm: "Zinc (ppm)",
+        nutrientWithUnit: "{nutrient} ({unit})",
+        traceMinerals: "Trace Minerals (Optional)",
+        soilType: "Soil Type",
+        standardSoil: "Standard Mineral Soil",
+        volcanicSoil: "Volcanic / Light Soil (Trumao)",
+        soilTypeNote:
+          "Volcanic soils are lighter, so LaMotte ppm readings represent more lbs/acre than standard charts show.",
+        ergsSource: "ERGS / Conductivity Source",
+        pocketEcPen: "Pocket EC Pen",
+        professionalErgs: "Professional ERGS Reading",
+        noErgsSkip: "No ERGS Reading (Skip)",
+        ecConductivity: "EC (conductivity)",
+        ecUnit: "EC unit",
+        ergsMicromhos: "ERGS (micromhos)",
+        setPhTo: "Set pH to",
+        setNutrientTo: "Set {nutrient} to",
+        balanceSoil: "Balance soil",
+      },
+      diy: {
+        waterQuality:
+          "⚠️ Water Quality: Always use distilled or deionized water for your LaMotte tests. Tap or well water contains minerals that will skew your Calcium and ERGS readings.",
+        kitSupport:
+          "Supports the LaMotte STH-14 Combination Soil Testing Outfit (Morgan Extract). Other DIY kit brands do not use Morgan extract and are not calibrated for these Reams targets. Choose ppm or lbs/acre for the nutrient readings below.",
+        lbsAcreNote:
+          "LaMotte kits usually report lbs/acre for a 6-inch sample. If your kit reports ppm, select ppm; the calculator converts at ×2 to lbs/acre.",
+        phStrong: "pH:",
+        phRest:
+          " Measure a 1:5 soil-to-distilled-water slurry with a pH meter or strips.",
+        ergsStrong: "ERGS:",
+        ergsRest:
+          " Optional. Choose an ERGS / conductivity source if you have a meter or a known micromho reading.",
+        nutrientsStrong: "Nutrients:",
+        nutrientsRest:
+          " Use your kit's color chart; enter the midpoint if the color falls between two standards.",
+        ecMixNote:
+          "Mix 1 part dry soil + 2 parts distilled water, settle 15 min, and test the clear liquid.",
+        ecConvertNote:
+          "Converted to ERGS micromhos for the engine (1 µmho/cm = 1 µS/cm; TDS ppm uses the 500 scale).",
+        notMeasuredNote:
+          "ERGS will be recorded as Not Measured. Soluble fertilizer rates are reduced by 50% until you have a conductivity reading.",
+        noBoronZinc: "LaMotte STH-14 does not test for Boron or Zinc.",
+        resultsBanner:
+          "DIY LaMotte reading. Results use the same Reams balancer with extraction fixed to LaMotte and nutrients as lbs/acre. DIY results are directional — best for tracking trends and what-if planning; use a lab RBTI report for a definitive baseline.",
+        measureBrix: "Measure plant Brix →",
+      },
+      errors: {
+        phRange: "pH must be a number between 0 and 14.",
+        magnesiumRequired:
+          "Magnesium is required for DIY kit readings (Ca:Mg / lime rules).",
+        calciumPhosphateRequired: "Calcium and phosphate are required.",
+        ergsReading: "Enter an ERGS reading of zero or greater.",
+        conductivityReading: "Enter a conductivity reading of zero or greater.",
+        nutrientsNonNegative: "Nutrient values must be zero or greater.",
+      },
+      result: {
+        print: "Print report / Save as PDF",
+        printTip:
+          'Tip: Uncheck "Headers and footers" in your print dialog for a clean PDF.',
+        extractionWarningTitle: "Extraction warning:",
+        extractionWarningBody:
+          " Reams targets are calibrated for Morgan/LaMotte only. Mehlich-3, Bray, and Olsen results will mislead amendment rates.",
+        energyRatios: "Energy & ratios",
+        notMeasured: "Not Measured",
+        ergsZone: "ERGS · {zone}",
+        targetPk: "Target P:K",
+        dolomiticLime: "Dolomitic lime",
+        allowed: "Allowed",
+        forbidden: "Forbidden",
+        deficits: "Deficits (lbs/acre)",
+        amendments: "Amendments ({unit})",
+        amendmentsUnitAcre: "lbs/acre",
+        amendmentsUnitGarden: "lbs/1,000 sq ft",
+        noAmendments: "No mineral amendments recommended for this reading.",
+        applyGarden: "Apply {amount} lbs / 1,000 sq ft",
+        applyAcre: "Apply {amount} lbs/acre",
+        followUp: " (+{amount} follow-up)",
+        followUpAcre: ", +{amount} follow-up",
+        altAcre: "({amount} lbs/acre{followUp})",
+        altGarden: "({amount} lbs / 1,000 sq ft{followUp})",
+        traceAmendments: "Trace Amendments",
+        alerts: "Alerts",
+      },
+      whatIf: {
+        title: "What-If Simulator",
+        planningNote:
+          "This is your planning sandbox. The sliders start at the recommended amounts. Drag them to see how applying more or less of each amendment will change your soil's Ca:Mg and P:K ratios before you buy or spread a single pound.",
+        noSliders:
+          "No calcitic lime, gypsum, soft rock phosphate, or potassium sulfate is recommended for this reading.",
+        current: "Current:",
+        afterAmendment: "After amendment:",
+        ratioLine: "{currentLabel} {current} → {afterLabel} {after}",
+      },
+    },
   },
   es: {
     nav: {
@@ -544,6 +677,140 @@ export const translations = {
           "Plántula / poca área foliar: se fuerza el riego al pie mientras el área foliar es demasiado pequeña para una aspersión foliar eficiente.",
         seedlingOther:
           "Plántula / poca área foliar fuerza un riego al pie solo en la etapa vegetativa. Los programas correctivos de transición y fructificación siguen como aspersión foliar.",
+      },
+    },
+    soil: {
+      page: {
+        chip: "Balanceo de suelo",
+        title: "Equilibra el surco",
+        subtitle:
+          "Ingresa un informe de laboratorio (Morgan o LaMotte) o una lectura del kit DIY LaMotte. El motor convierte unidades, revisa la extracción, ERGS, Ca:Mg y P:K, y recomienda cal calcítica o yeso, fosfato de roca blanda y sulfato de potasio — nunca muriato.",
+      },
+      form: {
+        inputMode: "Modo de entrada de suelo",
+        labReport: "Informe de laboratorio",
+        diyKit: "Kit DIY (LaMotte STH-14)",
+        cropType: "Tipo de cultivo",
+        rowCrop: "Cultivos en hilera / hortalizas / frutales ({ratio}:1 P:K)",
+        forage: "Pastos / pradera / forraje ({ratio}:1 P:K)",
+        recommendationUnits: "Unidades de recomendación",
+        extraction: "Extracción",
+        morganLab: "Morgan (Lab)",
+        mehlich3Unsupported: "Mehlich-3 (no compatible)",
+        brayUnsupported: "Bray (no compatible)",
+        olsenUnsupported: "Olsen (no compatible)",
+        inputUnits: "Unidades de entrada",
+        ppmTimesTwo: "ppm (×2 → lbs/acre)",
+        pkReportingForm: "Forma de reporte P / K",
+        oxideOption: "Oxide (P₂O₅ / K₂O)",
+        elementalOption: "Elemental (P / K)",
+        pkReportingNote:
+          "Revisa tu informe de laboratorio para la forma correcta. Si lista P o K, elige Elemental. Si lista P₂O₅ o K₂O, elige Oxide.",
+        pH: "pH",
+        calcium: "Calcio",
+        magnesium: "Magnesio",
+        phosphate: "Fosfato P₂O₅",
+        potash: "Potasio K₂O",
+        nitrate: "Nitrato NO₃",
+        ammonium: "Amonio NH₄",
+        ergsUmhos: "ERGS (µmhos)",
+        boronPpm: "Boro (ppm)",
+        copperPpm: "Cobre (ppm)",
+        ironPpm: "Hierro (ppm)",
+        manganesePpm: "Manganeso (ppm)",
+        zincPpm: "Zinc (ppm)",
+        nutrientWithUnit: "{nutrient} ({unit})",
+        traceMinerals: "Minerales traza (Opcional)",
+        soilType: "Tipo de suelo",
+        standardSoil: "Suelo mineral estándar",
+        volcanicSoil: "Suelo volcánico / liviano (Trumao)",
+        soilTypeNote:
+          "Los suelos volcánicos son más livianos, así que las lecturas LaMotte en ppm representan más lbs/acre que las tablas estándar.",
+        ergsSource: "Fuente de ERGS / conductividad",
+        pocketEcPen: "Lápiz EC de bolsillo",
+        professionalErgs: "Lectura profesional de ERGS",
+        noErgsSkip: "Sin lectura de ERGS (Omitir)",
+        ecConductivity: "EC (conductividad)",
+        ecUnit: "Unidad de EC",
+        ergsMicromhos: "ERGS (micromhos)",
+        setPhTo: "Fijar pH en",
+        setNutrientTo: "Fijar {nutrient} en",
+        balanceSoil: "Equilibrar suelo",
+      },
+      diy: {
+        waterQuality:
+          "⚠️ Calidad del agua: Usa siempre agua destilada o desionizada en tus pruebas LaMotte. El agua de la llave o de pozo contiene minerales que sesgan tus lecturas de Calcio y ERGS.",
+        kitSupport:
+          "Compatible con el equipo LaMotte STH-14 Combination Soil Testing Outfit (extracto Morgan). Otras marcas de kits DIY no usan extracto Morgan y no están calibradas para estos objetivos Reams. Elige ppm o lbs/acre para las lecturas de nutrientes abajo.",
+        lbsAcreNote:
+          "Los kits LaMotte suelen reportar lbs/acre para una muestra de 6 pulgadas. Si tu kit reporta ppm, selecciona ppm; la calculadora convierte ×2 a lbs/acre.",
+        phStrong: "pH:",
+        phRest:
+          " Mide una suspensión 1:5 de suelo en agua destilada con medidor o tiras de pH.",
+        ergsStrong: "ERGS:",
+        ergsRest:
+          " Opcional. Elige una fuente de ERGS / conductividad si tienes un medidor o una lectura conocida en micromhos.",
+        nutrientsStrong: "Nutrientes:",
+        nutrientsRest:
+          " Usa la carta de color de tu kit; ingresa el punto medio si el color cae entre dos estándares.",
+        ecMixNote:
+          "Mezcla 1 parte de suelo seco + 2 partes de agua destilada, deja reposar 15 min y prueba el líquido claro.",
+        ecConvertNote:
+          "Convertido a ERGS micromhos para el motor (1 µmho/cm = 1 µS/cm; TDS ppm usa la escala 500).",
+        notMeasuredNote:
+          "ERGS se registrará como No medido. Las dosis de fertilizante soluble se reducen 50% hasta que tengas una lectura de conductividad.",
+        noBoronZinc: "LaMotte STH-14 no analiza boro ni zinc.",
+        resultsBanner:
+          "Lectura DIY LaMotte. Los resultados usan el mismo balanceador Reams con extracción fija en LaMotte y nutrientes en lbs/acre. Los resultados DIY son orientativos — útiles para tendencias y planificación qué-si; usa un informe RBTI de laboratorio para una línea base definitiva.",
+        measureBrix: "Medir Brix de la planta →",
+      },
+      errors: {
+        phRange: "El pH debe ser un número entre 0 y 14.",
+        magnesiumRequired:
+          "El magnesio es obligatorio en lecturas del kit DIY (reglas Ca:Mg / cal).",
+        calciumPhosphateRequired: "Calcio y fosfato son obligatorios.",
+        ergsReading: "Ingresa una lectura de ERGS de cero o mayor.",
+        conductivityReading:
+          "Ingresa una lectura de conductividad de cero o mayor.",
+        nutrientsNonNegative: "Los valores de nutrientes deben ser cero o mayores.",
+      },
+      result: {
+        print: "Imprimir informe / Guardar como PDF",
+        printTip:
+          'Consejo: desmarca "Encabezados y pies de página" en el diálogo de impresión para un PDF limpio.',
+        extractionWarningTitle: "Advertencia de extracción:",
+        extractionWarningBody:
+          " Los objetivos Reams están calibrados solo para Morgan/LaMotte. Resultados Mehlich-3, Bray y Olsen falsearán las dosis de enmienda.",
+        energyRatios: "Energía y proporciones",
+        notMeasured: "No medido",
+        ergsZone: "ERGS · {zone}",
+        targetPk: "Objetivo P:K",
+        dolomiticLime: "Cal dolomítica",
+        allowed: "Permitida",
+        forbidden: "Prohibida",
+        deficits: "Déficits (lbs/acre)",
+        amendments: "Enmiendas ({unit})",
+        amendmentsUnitAcre: "lbs/acre",
+        amendmentsUnitGarden: "lbs/1,000 pies²",
+        noAmendments: "No se recomiendan enmiendas minerales para esta lectura.",
+        applyGarden: "Aplicar {amount} lbs / 1,000 sq ft",
+        applyAcre: "Aplicar {amount} lbs/acre",
+        followUp: " (+{amount} seguimiento)",
+        followUpAcre: ", +{amount} seguimiento",
+        altAcre: "({amount} lbs/acre{followUp})",
+        altGarden: "({amount} lbs / 1,000 sq ft{followUp})",
+        traceAmendments: "Enmiendas de traza",
+        alerts: "Alertas",
+      },
+      whatIf: {
+        title: "Simulador Qué-Si",
+        planningNote:
+          "Este es tu espacio de planificación. Los deslizadores parten de las cantidades recomendadas. Muévelos para ver cómo aplicar más o menos de cada enmienda cambia las proporciones Ca:Mg y P:K de tu suelo antes de comprar o esparcir una sola libra.",
+        noSliders:
+          "No se recomienda cal calcítica, yeso, fosfato de roca blanda ni sulfato de potasio para esta lectura.",
+        current: "Actual:",
+        afterAmendment: "Después de enmienda:",
+        ratioLine: "{currentLabel} {current} → {afterLabel} {after}",
       },
     },
   },
