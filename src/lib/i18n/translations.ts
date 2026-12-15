@@ -610,6 +610,7 @@ export const translations = {
         targetPk: "Target P:K",
         dolomiticLime: "Dolomitic lime",
         allowed: "Allowed",
+        allowedEpsomPreferred: "Allowed — Epsom salts preferred for Mg",
         forbidden: "Forbidden",
         deficits: "Deficits (lbs/acre)",
         amendments: "Amendments ({unit})",
@@ -627,6 +628,10 @@ export const translations = {
         altAcre: "({amount} lbs/acre{followUp})",
         altGarden: "({amount} lbs / 1,000 sq ft{followUp})",
         altKgHa: "({amount} kg/ha{followUp})",
+        epsomRemainingBalance:
+          "Remaining balance: {lbsPerAcre} lbs/acre ({lbsPer1000SqFt} lbs/1,000 sq ft) — apply in capped doses of max 10 lbs/1,000 sq ft per application.",
+        epsomRemainingBalanceUnits:
+          "Remaining balance: {primary} ({alternate}) — apply in capped doses of max 10 lbs/1,000 sq ft per application.",
         traceAmendments: "Trace Amendments",
         alerts: "Alerts",
       },
@@ -673,11 +678,17 @@ export const translations = {
         noAmendments: "No mineral amendments recommended for this reading.",
         apply: "Apply {primary} ({alternate}).",
         followUpApply: "Follow-up: Apply {primary} ({alternate}).",
+        epsomRemainingBalance:
+          "Remaining balance: {lbsPerAcre} lbs/acre ({lbsPer1000SqFt} lbs/1,000 sq ft) — apply in capped doses of max 10 lbs/1,000 sq ft per application.",
+        epsomRemainingBalanceUnits:
+          "Remaining balance: {primary} ({alternate}) — apply in capped doses of max 10 lbs/1,000 sq ft per application.",
         amountLbsAcre: "{amount} lbs/acre",
         amountGarden: "{amount} lbs/1,000 sq ft",
         amountKgHa: "{amount} kg/ha",
         amountKg100: "{amount} kg/100 m²",
         magnesiumRange: "{min}–{max} lbs/acre",
+        magnesiumDynamic: "Ca/7 = {amount} lbs/acre",
+        magnesiumFixedTarget: "{amount} lbs/acre",
         lbsAcreSuffix: "{amount} lbs/acre",
       },
       engine: {
@@ -698,8 +709,9 @@ export const translations = {
           calciticLime: "High-Calcium Limestone (Calcitic Lime)",
           gypsum: "Gypsum (Calcium Sulfate)",
           potassiumSulfate: "Potassium Sulfate (0-0-50)",
-          calciumNitrate: "Calcium Nitrate",
+          calciumNitrate: "Calcium Nitrate (15.5-0-0)",
           ammoniumSulfate: "Ammonium Sulfate",
+          epsomSalts: "Epsom Salts (Magnesium Sulfate)",
           solubor: "Solubor",
           copperSulfate: "Copper Sulfate",
           ferrousSulfate: "Ferrous Sulfate",
@@ -744,10 +756,22 @@ export const translations = {
             "Potash deficit detected but soluble fertilizers are halted due to ERGS salt toxicity.",
           haltAmmonium:
             "Ammonium deficit detected but soluble fertilizers are halted due to ERGS salt toxicity.",
+          haltNitrate:
+            "Nitrate deficit detected but soluble fertilizers are halted due to ERGS salt toxicity.",
+          haltMagnesium:
+            "Magnesium deficit detected but soluble fertilizers are halted due to ERGS salt toxicity.",
           pkBlocksK:
             "Potash is below the {framework} P:K framework, but current phosphate cannot support more K₂O without breaking the ratio.",
           ammoniumCap:
             "Calculated deficit exceeds safe limits. Apply in split doses over multiple weeks.",
+          calciumNitrateCap:
+            "Calculated calcium nitrate rate exceeds the safe per-application limit. Apply in split doses over multiple weeks.",
+          epsomCap:
+            "Epsom salts capped at {capGarden} lbs/1,000 sq ft ({capAcre} lbs/acre) this application. Split the remainder into follow-up applications.",
+          epsomSuppressedLowCa:
+            "Calcium is below 2,000 lbs/acre. Epsom salts are withheld so Ca:Mg would not fall below {warn}:1 — raise calcium first.",
+          epsomCappedLowCa:
+            "Calcium is below 2,000 lbs/acre. Epsom salts are limited so projected Ca:Mg stays at or above {warn}:1 — finish raising calcium before more magnesium.",
           pkRatioLowFavorP:
             "P₂O₅:K₂O ratio is {ratio}:1 — below the {target}:1 {crop} target. Favor phosphate before potash.",
           pkRatioLowExcessK:
@@ -769,9 +793,13 @@ export const translations = {
           potash:
             "Supply {deficit} lbs/acre K₂O toward {pk} P:K target. Never use muriate of potash.",
           calciumNitrate:
-            "pH {ph} < {minPh}: do not apply acidifying ammonium sulfate. Supply {deficit} lbs/acre NH₄ deficit with calcium nitrate (≈{pct}% N).",
+            "pH {ph} < {minPh}: do not apply acidifying ammonium sulfate. Supply {deficit} lbs/acre NH₄ deficit with calcium nitrate (≈{pct}% N). NH₄⁺ (cation) drives vegetative/leaf/stem growth.",
+          calciumNitrateNo3:
+            "Supplies {deficit} lbs/acre NO₃ deficit (≈{no3Pct}% NO₃-N, {caPct}% Ca). Anionic nitrate (NO₃⁻) drives reproductive/fruiting energy.",
           ammoniumSulfate:
-            "Supply {deficit} lbs/acre NH₄ deficit with ammonium sulfate (≈{pct}% N). Cap {cap} lbs/acre per application.",
+            "Supply {deficit} lbs/acre NH₄ deficit with ammonium sulfate (≈{pct}% N). Cap {cap} lbs/acre per application. NH₄⁺ (cation) drives vegetative/leaf/stem growth.",
+          epsomSalts:
+            "Supplies {deficit} lbs/acre Mg deficit toward {ideal}:1 Ca:Mg (≈{pct}% Mg).",
           unmeasuredSoluble:
             "{reason} Rate reduced 50% because ERGS was not measured.",
         },
@@ -1406,6 +1434,8 @@ export const translations = {
         targetPk: "Objetivo P:K",
         dolomiticLime: "Cal dolomítica",
         allowed: "Permitida",
+        allowedEpsomPreferred:
+          "Permitida — se prefieren sales de Epsom para Mg",
         forbidden: "Prohibida",
         deficits: "Déficits (lbs/acre)",
         amendments: "Enmiendas ({unit})",
@@ -1423,6 +1453,10 @@ export const translations = {
         altAcre: "({amount} lbs/acre{followUp})",
         altGarden: "({amount} lbs / 1,000 sq ft{followUp})",
         altKgHa: "({amount} kg/ha{followUp})",
+        epsomRemainingBalance:
+          "Saldo restante: {lbsPerAcre} lbs/acre ({lbsPer1000SqFt} lbs/1,000 sq ft) — aplicar en dosis limitadas de máx. 10 lbs/1,000 sq ft por aplicación.",
+        epsomRemainingBalanceUnits:
+          "Saldo restante: {primary} ({alternate}) — aplicar en dosis limitadas de máx. 10 lbs/1,000 sq ft por aplicación.",
         traceAmendments: "Enmiendas de traza",
         alerts: "Alertas",
       },
@@ -1469,11 +1503,17 @@ export const translations = {
         noAmendments: "No se recomiendan enmiendas minerales para esta lectura.",
         apply: "Aplicar {primary} ({alternate}).",
         followUpApply: "Seguimiento: Aplicar {primary} ({alternate}).",
+        epsomRemainingBalance:
+          "Saldo restante: {lbsPerAcre} lbs/acre ({lbsPer1000SqFt} lbs/1,000 sq ft) — aplicar en dosis limitadas de máx. 10 lbs/1,000 sq ft por aplicación.",
+        epsomRemainingBalanceUnits:
+          "Saldo restante: {primary} ({alternate}) — aplicar en dosis limitadas de máx. 10 lbs/1,000 sq ft por aplicación.",
         amountLbsAcre: "{amount} lbs/acre",
         amountGarden: "{amount} lbs/1,000 sq ft",
         amountKgHa: "{amount} kg/ha",
         amountKg100: "{amount} kg/100 m²",
         magnesiumRange: "{min}–{max} lbs/acre",
+        magnesiumDynamic: "Ca/7 = {amount} lbs/acre",
+        magnesiumFixedTarget: "{amount} lbs/acre",
         lbsAcreSuffix: "{amount} lbs/acre",
       },
       engine: {
@@ -1495,8 +1535,9 @@ export const translations = {
           calciticLime: "Caliza de alto calcio (cal calcítica)",
           gypsum: "Yeso (sulfato de calcio)",
           potassiumSulfate: "Sulfato de potasio (0-0-50)",
-          calciumNitrate: "Nitrato de calcio",
+          calciumNitrate: "Nitrato de calcio (15.5-0-0)",
           ammoniumSulfate: "Sulfato de amonio",
+          epsomSalts: "Sal de Epsom (Sulfato de magnesio)",
           solubor: "Solubor",
           copperSulfate: "Sulfato de cobre",
           ferrousSulfate: "Sulfato ferroso",
@@ -1541,10 +1582,22 @@ export const translations = {
             "Se detectó déficit de potasio, pero los fertilizantes solubles están detenidos por toxicidad de sales ERGS.",
           haltAmmonium:
             "Se detectó déficit de amonio, pero los fertilizantes solubles están detenidos por toxicidad de sales ERGS.",
+          haltNitrate:
+            "Se detectó déficit de nitrato, pero los fertilizantes solubles están detenidos por toxicidad de sales ERGS.",
+          haltMagnesium:
+            "Se detectó déficit de magnesio, pero los fertilizantes solubles están detenidos por toxicidad de sales ERGS.",
           pkBlocksK:
             "El potasio está bajo el marco P:K de {framework}, pero el fosfato actual no puede sostener más K₂O sin romper la proporción.",
           ammoniumCap:
             "El déficit calculado supera los límites seguros. Aplica en dosis divididas durante varias semanas.",
+          calciumNitrateCap:
+            "La dosis calculada de nitrato de calcio supera el límite seguro por aplicación. Aplica en dosis divididas durante varias semanas.",
+          epsomCap:
+            "Sales de Epsom limitadas a {capGarden} lbs/1,000 sq ft ({capAcre} lbs/acre) en esta aplicación. Divide el resto en aplicaciones de seguimiento.",
+          epsomSuppressedLowCa:
+            "El calcio está bajo 2,000 lbs/acre. Se retienen las sales de Epsom para que Ca:Mg no caiga bajo {warn}:1 — eleva el calcio primero.",
+          epsomCappedLowCa:
+            "El calcio está bajo 2,000 lbs/acre. Las sales de Epsom se limitan para que el Ca:Mg proyectado se mantenga en {warn}:1 o más — termina de elevar el calcio antes de más magnesio.",
           pkRatioLowFavorP:
             "La proporción P₂O₅:K₂O es {ratio}:1 — bajo el objetivo {target}:1 de {crop}. Favorece el fosfato antes que el potasio.",
           pkRatioLowExcessK:
@@ -1566,9 +1619,13 @@ export const translations = {
           potash:
             "Cubrir {deficit} lbs/acre de K₂O hacia el objetivo P:K {pk}. Nunca uses muriato de potasio.",
           calciumNitrate:
-            "pH {ph} < {minPh}: no apliques sulfato de amonio acidificante. Cubrir déficit de {deficit} lbs/acre de NH₄ con nitrato de calcio (≈{pct}% N).",
+            "pH {ph} < {minPh}: no apliques sulfato de amonio acidificante. Cubrir déficit de {deficit} lbs/acre de NH₄ con nitrato de calcio (≈{pct}% N). El NH₄⁺ (catión) impulsa el crecimiento vegetativo de hojas/tallos.",
+          calciumNitrateNo3:
+            "Aporta {deficit} lbs/acre de déficit de NO₃ (≈{no3Pct}% N-NO₃, {caPct}% Ca). El nitrato aniónico (NO₃⁻) impulsa la energía reproductiva/fructificación.",
           ammoniumSulfate:
-            "Cubrir déficit de {deficit} lbs/acre de NH₄ con sulfato de amonio (≈{pct}% N). Tope {cap} lbs/acre por aplicación.",
+            "Cubrir déficit de {deficit} lbs/acre de NH₄ con sulfato de amonio (≈{pct}% N). Tope {cap} lbs/acre por aplicación. El NH₄⁺ (catión) impulsa el crecimiento vegetativo de hojas/tallos.",
+          epsomSalts:
+            "Aporta {deficit} lbs/acre de déficit de Mg hacia Ca:Mg {ideal}:1 (≈{pct}% Mg).",
           unmeasuredSoluble:
             "{reason} Dosis reducida 50% porque ERGS no fue medido.",
         },
