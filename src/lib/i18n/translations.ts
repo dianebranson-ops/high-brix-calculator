@@ -26,21 +26,6 @@ export const translations = {
       foliarTitle: "Foliar & Drench",
       foliarBody:
         "Match sap Brix and growth stage to a maintenance drench or corrective foliar mix with safety guardrails.",
-      plansTitle: "Plans (coming soon)",
-      plansSubtitle:
-        "Saved fields and consultant tools are on the way. The calculator is open to use now.",
-      planFree: "Free",
-      planGrowerPro: "Grower Pro",
-      planConsultant: "Consultant",
-      freeFeatureSoil: "Soil balancing calculator",
-      freeFeatureBrix: "Plant Brix reference",
-      freeFeatureFoliar: "Foliar & Brix advisor",
-      growerFeatureSaved: "Saved field tests",
-      growerFeaturePurity: "Custom amendment purities",
-      growerFeatureExport: "Output history export",
-      consultantFeatureClients: "Multi-client fields",
-      consultantFeatureReports: "Shared reports",
-      consultantFeaturePresets: "Priority amendment presets",
     },
     brix: {
       page: {
@@ -844,21 +829,6 @@ export const translations = {
       foliarTitle: "Foliar y riego",
       foliarBody:
         "Combina el Brix de savia y la etapa de crecimiento con un riego de mantenimiento o una mezcla foliar correctiva con salvaguardas de seguridad.",
-      plansTitle: "Planes (próximamente)",
-      plansSubtitle:
-        "Campos guardados y herramientas para consultores están en camino. La calculadora ya se puede usar.",
-      planFree: "Gratis",
-      planGrowerPro: "Grower Pro",
-      planConsultant: "Consultor",
-      freeFeatureSoil: "Calculadora de equilibrio de suelo",
-      freeFeatureBrix: "Referencia de Brix de la planta",
-      freeFeatureFoliar: "Asesor foliar y de Brix",
-      growerFeatureSaved: "Pruebas de campo guardadas",
-      growerFeaturePurity: "Purezas de enmienda personalizadas",
-      growerFeatureExport: "Exportación del historial de resultados",
-      consultantFeatureClients: "Campos de varios clientes",
-      consultantFeatureReports: "Informes compartidos",
-      consultantFeaturePresets: "Preajustes prioritarios de enmiendas",
     },
     brix: {
       page: {
