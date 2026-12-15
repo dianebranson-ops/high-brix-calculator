@@ -628,6 +628,10 @@ export const translations = {
         altAcre: "({amount} lbs/acre{followUp})",
         altGarden: "({amount} lbs / 1,000 sq ft{followUp})",
         altKgHa: "({amount} kg/ha{followUp})",
+        epsomRemainingBalance:
+          "Remaining balance: {lbsPerAcre} lbs/acre ({lbsPer1000SqFt} lbs/1,000 sq ft) — apply in capped doses of max 10 lbs/1,000 sq ft per application.",
+        epsomRemainingBalanceUnits:
+          "Remaining balance: {primary} ({alternate}) — apply in capped doses of max 10 lbs/1,000 sq ft per application.",
         traceAmendments: "Trace Amendments",
         alerts: "Alerts",
       },
@@ -674,6 +678,10 @@ export const translations = {
         noAmendments: "No mineral amendments recommended for this reading.",
         apply: "Apply {primary} ({alternate}).",
         followUpApply: "Follow-up: Apply {primary} ({alternate}).",
+        epsomRemainingBalance:
+          "Remaining balance: {lbsPerAcre} lbs/acre ({lbsPer1000SqFt} lbs/1,000 sq ft) — apply in capped doses of max 10 lbs/1,000 sq ft per application.",
+        epsomRemainingBalanceUnits:
+          "Remaining balance: {primary} ({alternate}) — apply in capped doses of max 10 lbs/1,000 sq ft per application.",
         amountLbsAcre: "{amount} lbs/acre",
         amountGarden: "{amount} lbs/1,000 sq ft",
         amountKgHa: "{amount} kg/ha",
@@ -1445,6 +1453,10 @@ export const translations = {
         altAcre: "({amount} lbs/acre{followUp})",
         altGarden: "({amount} lbs / 1,000 sq ft{followUp})",
         altKgHa: "({amount} kg/ha{followUp})",
+        epsomRemainingBalance:
+          "Saldo restante: {lbsPerAcre} lbs/acre ({lbsPer1000SqFt} lbs/1,000 sq ft) — aplicar en dosis limitadas de máx. 10 lbs/1,000 sq ft por aplicación.",
+        epsomRemainingBalanceUnits:
+          "Saldo restante: {primary} ({alternate}) — aplicar en dosis limitadas de máx. 10 lbs/1,000 sq ft por aplicación.",
         traceAmendments: "Enmiendas de traza",
         alerts: "Alertas",
       },
@@ -1491,6 +1503,10 @@ export const translations = {
         noAmendments: "No se recomiendan enmiendas minerales para esta lectura.",
         apply: "Aplicar {primary} ({alternate}).",
         followUpApply: "Seguimiento: Aplicar {primary} ({alternate}).",
+        epsomRemainingBalance:
+          "Saldo restante: {lbsPerAcre} lbs/acre ({lbsPer1000SqFt} lbs/1,000 sq ft) — aplicar en dosis limitadas de máx. 10 lbs/1,000 sq ft por aplicación.",
+        epsomRemainingBalanceUnits:
+          "Saldo restante: {primary} ({alternate}) — aplicar en dosis limitadas de máx. 10 lbs/1,000 sq ft por aplicación.",
         amountLbsAcre: "{amount} lbs/acre",
         amountGarden: "{amount} lbs/1,000 sq ft",
         amountKgHa: "{amount} kg/ha",

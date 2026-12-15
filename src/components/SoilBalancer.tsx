@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { SoilPrintReport } from "@/components/SoilPrintReport";
+import {
+  formatEpsomRemainingBalance,
+  SoilPrintReport,
+} from "@/components/SoilPrintReport";
 import {
   convertLbsPerAcreToDiyNutrient,
   formatDiyNutrientFieldValue,
@@ -1313,6 +1316,7 @@ export function SoilBalancer() {
             ) : (
               <ul className="space-y-3">
                 {amendments.map((a) => {
+                  const isEpsom = a.productId === "epsomSalts";
                   const primaryKey =
                     outputUnit === "lbs_per_1000_sqft"
                       ? "soil.result.applyGarden"
@@ -1325,7 +1329,7 @@ export function SoilBalancer() {
                     amount: a.displayThisSeason.toFixed(1),
                   });
                   const followUp =
-                    a.displayFollowUp > 0
+                    !isEpsom && a.displayFollowUp > 0
                       ? interpolate(t("soil.result.followUp"), {
                           amount: a.displayFollowUp.toFixed(1),
                         })
@@ -1339,7 +1343,7 @@ export function SoilBalancer() {
                         : "lbs_per_acre"
                       : "lbs_per_1000_sqft";
                   const altFollowUp =
-                    a.followUpLbsPerAcre > 0
+                    !isEpsom && a.followUpLbsPerAcre > 0
                       ? interpolate(t("soil.result.followUpAcre"), {
                           amount: fromLbsPerAcre(
                             a.followUpLbsPerAcre,
@@ -1360,6 +1364,15 @@ export function SoilBalancer() {
                     ).toFixed(1),
                     followUp: altFollowUp,
                   });
+                  const epsomRemaining =
+                    isEpsom && a.followUpLbsPerAcre > 0
+                      ? formatEpsomRemainingBalance(
+                          a.followUpLbsPerAcre,
+                          outputUnit,
+                          t,
+                          "soil.result",
+                        )
+                      : null;
                   return (
                   <li
                     key={a.product}
@@ -1377,6 +1390,11 @@ export function SoilBalancer() {
                         </div>
                       </div>
                     </div>
+                    {epsomRemaining ? (
+                      <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                        {epsomRemaining}
+                      </p>
+                    ) : null}
                     <p className="mt-1 text-sm text-[var(--ink-muted)]">
                       {a.reason}
                     </p>
