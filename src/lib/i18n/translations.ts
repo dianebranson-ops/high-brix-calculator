@@ -134,6 +134,39 @@ export const translations = {
         corrective: "Generate corrective foliar/drench program →",
         maintenance: "Generate maintenance drench program →",
       },
+      history: {
+        title: "Brix History Log (Browser Only)",
+        localBadge: "Stored locally in this browser only.",
+        empty: "No readings saved yet. Use Quick Add to log a Brix reading.",
+        quickAdd: "Quick Add",
+        crop: "Crop",
+        brix: "°Brix reading",
+        brixHint: "Enter 0–40 °Bx. Comma decimals are OK (e.g. 10,5).",
+        lineQuality: "Line quality",
+        tag: "Tag",
+        tags: {
+          baseline: "Baseline",
+          pre_foliar: "Pre-foliar",
+          post_foliar_24_48h: "Post-foliar (24–48h)",
+        },
+        optionalMeta: "Optional notes",
+        meta: {
+          timeOfDay: "Time of day",
+          leafPosition: "Leaf position",
+          notes: "Notes",
+        },
+        save: "Save reading",
+        delete: "Delete",
+        clearAll: "Clear all",
+        clearConfirm:
+          "Clear all Brix history stored in this browser? This cannot be undone.",
+        exportJson: "Export JSON",
+        exportCsv: "Export CSV",
+        reminder: "Re-test in 24–48h",
+        delta: "{from} → {to} °Bx ({delta})",
+        invalidBrix:
+          "Enter a valid °Brix reading between 0 and 40 (numbers only).",
+      },
     },
     cropNames: {
       Apples: "Apples",
@@ -890,6 +923,40 @@ export const translations = {
       handoff: {
         corrective: "Generar programa foliar/de riego correctivo →",
         maintenance: "Generar programa de riego de mantenimiento →",
+      },
+      history: {
+        title: "Historial de Brix (solo en este navegador)",
+        localBadge: "Se guarda solo en este navegador.",
+        empty:
+          "Aún no hay lecturas guardadas. Usa Añadir rápido para registrar un °Brix.",
+        quickAdd: "Añadir rápido",
+        crop: "Cultivo",
+        brix: "Lectura de °Brix",
+        brixHint: "Ingresa 0–40 °Bx. Se aceptan decimales con coma (p. ej. 10,5).",
+        lineQuality: "Calidad de línea",
+        tag: "Etiqueta",
+        tags: {
+          baseline: "Línea base",
+          pre_foliar: "Pre-foliar",
+          post_foliar_24_48h: "Post-foliar (24–48 h)",
+        },
+        optionalMeta: "Notas opcionales",
+        meta: {
+          timeOfDay: "Hora del día",
+          leafPosition: "Posición de la hoja",
+          notes: "Notas",
+        },
+        save: "Guardar lectura",
+        delete: "Eliminar",
+        clearAll: "Borrar todo",
+        clearConfirm:
+          "¿Borrar todo el historial de Brix de este navegador? Esta acción no se puede deshacer.",
+        exportJson: "Exportar JSON",
+        exportCsv: "Exportar CSV",
+        reminder: "Volver a medir en 24–48 h",
+        delta: "{from} → {to} °Bx ({delta})",
+        invalidBrix:
+          "Ingresa una lectura de °Brix válida entre 0 y 40 (solo números).",
       },
     },
     cropNames: {
