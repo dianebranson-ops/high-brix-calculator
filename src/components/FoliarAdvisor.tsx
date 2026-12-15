@@ -30,6 +30,7 @@ import {
   type FoliarInputMode,
   type FoliarSoilState,
 } from "@/lib/foliarProgram";
+import { parseDecimalInput } from "@/lib/parseDecimal";
 
 const DIY_EXTRACT_HOWTO: { titleKey: string; stepsKey: string }[] = [
   { titleKey: "foliar.diyHowTo.wcaTitle", stepsKey: "foliar.diyHowTo.wcaSteps" },
@@ -163,10 +164,7 @@ function SeedlingToggle({
 }
 
 function parseBrix(raw: string): number | null {
-  const t = raw.trim().replace(",", ".");
-  if (t === "") return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
+  return parseDecimalInput(raw);
 }
 
 export function FoliarAdvisor() {
