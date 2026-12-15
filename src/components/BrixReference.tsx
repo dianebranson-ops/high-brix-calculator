@@ -96,6 +96,11 @@ export function BrixReference() {
     })).filter((g) => g.crops.length > 0);
   }, [crops]);
 
+  const showImmunityLegend = categoryHasImmunityThreshold(crops);
+  const insectNote = interpolate(t("brix.insectNote"), {
+    threshold: String(INSECT_IMMUNITY_BRIX),
+  });
+
   return (
     <div className="space-y-4">
       <div className="panel p-4 sm:p-5">
@@ -133,28 +138,33 @@ export function BrixReference() {
       {crops.length === 0 ? (
         <p className="text-sm text-[var(--ink-muted)]">{t("brix.noMatch")}</p>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {grouped.map((group) => (
-            <section key={group.category} className="min-w-0 space-y-2">
-              <div>
-                <h2 className="display text-xl sm:text-2xl">
-                  {t(`brix.categories.${group.category}`)}
-                </h2>
-                {categoryHasImmunityThreshold(group.crops) && (
-                  <p className="mt-0.5 text-xs text-[var(--leaf-bright)]">
-                    {interpolate(t("brix.insectNote"), {
-                      threshold: String(INSECT_IMMUNITY_BRIX),
-                    })}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                {group.crops.map((crop, index) => (
-                  <CropCard key={crop.name} crop={crop} index={index} t={t} />
-                ))}
-              </div>
-            </section>
-          ))}
+        <div className="space-y-3">
+          {showImmunityLegend && (
+            <p className="hidden text-xs text-[var(--leaf-bright)] lg:block">
+              {insectNote}
+            </p>
+          )}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {grouped.map((group) => (
+              <section key={group.category} className="min-w-0 space-y-2">
+                <div>
+                  <h2 className="display text-xl sm:text-2xl">
+                    {t(`brix.categories.${group.category}`)}
+                  </h2>
+                  {categoryHasImmunityThreshold(group.crops) && (
+                    <p className="mt-0.5 text-xs text-[var(--leaf-bright)] lg:hidden">
+                      {insectNote}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  {group.crops.map((crop, index) => (
+                    <CropCard key={crop.name} crop={crop} index={index} t={t} />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
         </div>
       )}
       <p className="text-xs text-[var(--ink-muted)]">
