@@ -10,11 +10,10 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { localizeCropName } from "@/lib/i18n/cropNames";
 import { interpolate } from "@/lib/i18n/translations";
 
-const CATEGORY_ORDER: Array<CropBrixEntry["category"]> = [
-  "fruits",
-  "vegetables",
-  "grasses",
-];
+type CropCategory = CropBrixEntry["category"];
+
+/** Mobile / canonical reading order. */
+const CATEGORY_ORDER: CropCategory[] = ["fruits", "vegetables", "grasses"];
 
 function CropCard({
   crop,
@@ -25,17 +24,15 @@ function CropCard({
   index: number;
   t: (key: string) => string;
 }) {
-  const immuneAtGood = crop.good >= INSECT_IMMUNITY_BRIX;
   return (
     <article
-      className="panel fade-up p-4"
+      className="panel fade-up px-3 py-2.5"
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="display text-xl">{localizeCropName(t, crop.name)}</h2>
-        <span className="chip">{t(`brix.categories.${crop.category}`)}</span>
-      </div>
-      <div className="mt-3 grid grid-cols-4 gap-2 text-center text-sm">
+      <h3 className="display text-base leading-tight">
+        {localizeCropName(t, crop.name)}
+      </h3>
+      <div className="mt-1.5 grid grid-cols-4 gap-1 text-center text-xs">
         {(
           [
             ["brix.tiers.poor", crop.poor],
@@ -44,10 +41,12 @@ function CropCard({
             ["brix.tiers.excShort", crop.excellent],
           ] as const
         ).map(([labelKey, value]) => (
-          <div key={labelKey}>
-            <div className="text-[var(--ink-muted)]">{t(labelKey)}</div>
+          <div key={labelKey} className="min-w-0">
+            <div className="truncate text-[0.65rem] leading-tight text-[var(--ink-muted)]">
+              {t(labelKey)}
+            </div>
             <div
-              className={`text-lg font-semibold ${
+              className={`text-base font-semibold leading-tight ${
                 value >= INSECT_IMMUNITY_BRIX ? "text-[var(--leaf-bright)]" : ""
               }`}
             >
@@ -56,15 +55,64 @@ function CropCard({
           </div>
         ))}
       </div>
-      {(immuneAtGood || crop.excellent >= INSECT_IMMUNITY_BRIX) && (
-        <p className="mt-3 text-xs text-[var(--leaf-bright)]">
-          {interpolate(t("brix.insectNote"), {
-            threshold: String(INSECT_IMMUNITY_BRIX),
-          })}
-        </p>
-      )}
     </article>
   );
+}
+
+function categoryHasImmunityThreshold(crops: CropBrixEntry[]): boolean {
+  return crops.some(
+    (crop) =>
+      crop.good >= INSECT_IMMUNITY_BRIX ||
+      crop.excellent >= INSECT_IMMUNITY_BRIX,
+  );
+}
+
+function CategorySection({
+  category,
+  crops,
+  insectNote,
+  showSectionLegend,
+  t,
+}: {
+  category: CropCategory;
+  crops: CropBrixEntry[];
+  insectNote: string;
+  showSectionLegend: boolean;
+  t: (key: string) => string;
+}) {
+  return (
+    <section className="min-w-0 space-y-2">
+      <div>
+        <h2 className="display text-xl sm:text-2xl">
+          {t(`brix.categories.${category}`)}
+        </h2>
+        {showSectionLegend && categoryHasImmunityThreshold(crops) && (
+          <p className="mt-0.5 text-xs text-[var(--leaf-bright)] lg:hidden">
+            {insectNote}
+          </p>
+        )}
+      </div>
+      <div className="space-y-1.5">
+        {crops.map((crop, index) => (
+          <CropCard key={crop.name} crop={crop} index={index} t={t} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * md+: put Grasses under the shorter of Fruits / Vegetables (default Fruits
+ * when tied or when the other side is empty).
+ */
+function grassesAnchor(
+  fruitsCount: number,
+  vegetablesCount: number,
+): "fruits" | "vegetables" | null {
+  if (fruitsCount === 0 && vegetablesCount === 0) return null;
+  if (fruitsCount === 0) return "vegetables";
+  if (vegetablesCount === 0) return "fruits";
+  return fruitsCount <= vegetablesCount ? "fruits" : "vegetables";
 }
 
 export function BrixReference() {
@@ -88,12 +136,62 @@ export function BrixReference() {
     });
   }, [query, t]);
 
-  const grouped = useMemo(() => {
-    return CATEGORY_ORDER.map((category) => ({
-      category,
-      crops: crops.filter((c) => c.category === category),
-    })).filter((g) => g.crops.length > 0);
+  const byCategory = useMemo(() => {
+    const map: Record<CropCategory, CropBrixEntry[]> = {
+      fruits: [],
+      vegetables: [],
+      grasses: [],
+    };
+    for (const crop of crops) {
+      map[crop.category].push(crop);
+    }
+    return map;
   }, [crops]);
+
+  const mobileSections = useMemo(
+    () =>
+      CATEGORY_ORDER.filter((category) => byCategory[category].length > 0).map(
+        (category) => ({
+          category,
+          crops: byCategory[category],
+        }),
+      ),
+    [byCategory],
+  );
+
+  const desktopColumns = useMemo(() => {
+    const fruits = byCategory.fruits;
+    const vegetables = byCategory.vegetables;
+    const grasses = byCategory.grasses;
+    const anchor = grassesAnchor(fruits.length, vegetables.length);
+
+    const left: CropCategory[] = [];
+    const right: CropCategory[] = [];
+
+    if (fruits.length > 0) left.push("fruits");
+    if (vegetables.length > 0) right.push("vegetables");
+
+    if (grasses.length > 0) {
+      if (anchor === "fruits") left.push("grasses");
+      else if (anchor === "vegetables") right.push("grasses");
+      else left.push("grasses"); // search matched grasses only
+    }
+
+    // Drop empty side so filtered results never stretch a blank column.
+    return [left, right]
+      .map((cats) =>
+        cats.map((category) => ({
+          category,
+          crops: byCategory[category],
+        })),
+      )
+      .filter((col) => col.length > 0);
+  }, [byCategory]);
+
+  const showImmunityLegend = categoryHasImmunityThreshold(crops);
+  const insectNote = interpolate(t("brix.insectNote"), {
+    threshold: String(INSECT_IMMUNITY_BRIX),
+  });
 
   return (
     <div className="space-y-4">
@@ -132,17 +230,48 @@ export function BrixReference() {
       {crops.length === 0 ? (
         <p className="text-sm text-[var(--ink-muted)]">{t("brix.noMatch")}</p>
       ) : (
-        <div className="space-y-6">
-          {grouped.map((group) => (
-            <section key={group.category} className="space-y-2">
-              <h2 className="display text-2xl">
-                {t(`brix.categories.${group.category}`)}
-              </h2>
-              {group.crops.map((crop, index) => (
-                <CropCard key={crop.name} crop={crop} index={index} t={t} />
-              ))}
-            </section>
-          ))}
+        <div className="space-y-3">
+          {showImmunityLegend && (
+            <p className="hidden text-xs text-[var(--leaf-bright)] lg:block">
+              {insectNote}
+            </p>
+          )}
+
+          {/* Mobile: Fruits → Vegetables → Grasses */}
+          <div className="space-y-4 md:hidden">
+            {mobileSections.map((group) => (
+              <CategorySection
+                key={group.category}
+                category={group.category}
+                crops={group.crops}
+                insectNote={insectNote}
+                showSectionLegend
+                t={t}
+              />
+            ))}
+          </div>
+
+          {/* md+: 2 cols — Grasses under shorter of Fruits/Vegetables */}
+          <div
+            className={`hidden gap-4 md:grid ${
+              desktopColumns.length > 1 ? "md:grid-cols-2" : "md:grid-cols-1"
+            }`}
+          >
+            {desktopColumns.map((column, colIndex) => (
+              <div key={colIndex} className="min-w-0 space-y-6">
+                {column.map((group) => (
+                  <CategorySection
+                    key={group.category}
+                    category={group.category}
+                    crops={group.crops}
+                    insectNote={insectNote}
+                    showSectionLegend
+                    t={t}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       )}
       <p className="text-xs text-[var(--ink-muted)]">
