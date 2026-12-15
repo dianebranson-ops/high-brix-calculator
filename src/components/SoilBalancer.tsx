@@ -123,74 +123,80 @@ function inRange(n: number, min: number, max: number): boolean {
   return Number.isFinite(n) && n >= min && n <= max;
 }
 
-const DIY_CHIP_BASE =
-  "px-2 py-1 rounded text-xs font-medium cursor-pointer hover:opacity-80";
-
 interface DiyQuickPickChip {
   value: number;
+  /** LaMotte chart color on the swatch only. */
+  swatchClassName: string;
+  /** Text color paired with the swatch. */
   className: string;
   label: string;
 }
 
+/** RBTI-relevant 4.0–8.0 set including essentials 6.2, 6.4, 6.5, 6.8 (11 chips). */
 const DIY_PH_CHIPS: readonly DiyQuickPickChip[] = [
-  { value: 5.0, className: "bg-emerald-100 text-emerald-900", label: "5.0" },
-  { value: 5.5, className: "bg-emerald-100 text-emerald-900", label: "5.5" },
-  { value: 6.0, className: "bg-emerald-200 text-emerald-900", label: "6.0" },
-  { value: 6.5, className: "bg-emerald-200 text-emerald-900", label: "6.5" },
-  { value: 7.0, className: "bg-emerald-300 text-emerald-900", label: "7.0" },
-  { value: 7.5, className: "bg-emerald-300 text-emerald-900", label: "7.5" },
+  { value: 4.0, swatchClassName: "bg-emerald-50", className: "text-emerald-900", label: "4.0" },
+  { value: 5.0, swatchClassName: "bg-emerald-100", className: "text-emerald-900", label: "5.0" },
+  { value: 5.5, swatchClassName: "bg-emerald-100", className: "text-emerald-900", label: "5.5" },
+  { value: 6.0, swatchClassName: "bg-emerald-200", className: "text-emerald-900", label: "6.0" },
+  { value: 6.2, swatchClassName: "bg-emerald-200", className: "text-emerald-900", label: "6.2" },
+  { value: 6.4, swatchClassName: "bg-emerald-200", className: "text-emerald-900", label: "6.4" },
+  { value: 6.5, swatchClassName: "bg-emerald-300", className: "text-emerald-900", label: "6.5" },
+  { value: 6.8, swatchClassName: "bg-emerald-300", className: "text-emerald-900", label: "6.8" },
+  { value: 7.0, swatchClassName: "bg-emerald-300", className: "text-emerald-900", label: "7.0" },
+  { value: 7.5, swatchClassName: "bg-emerald-400", className: "text-emerald-950", label: "7.5" },
+  { value: 8.0, swatchClassName: "bg-emerald-400", className: "text-emerald-950", label: "8.0" },
 ];
 
 const DIY_NITRATE_CHIPS: readonly DiyQuickPickChip[] = [
-  { value: 10, className: "bg-pink-100 text-pink-900", label: "10" },
-  { value: 20, className: "bg-pink-200 text-pink-900", label: "20" },
-  { value: 40, className: "bg-pink-300 text-rose-900", label: "40" },
-  { value: 60, className: "bg-rose-200 text-red-800", label: "60" },
-  { value: 100, className: "bg-red-200 text-red-900", label: "100" },
-  { value: 150, className: "bg-red-300 text-red-900", label: "150" },
+  { value: 10, swatchClassName: "bg-pink-100", className: "text-pink-900", label: "10" },
+  { value: 20, swatchClassName: "bg-pink-200", className: "text-pink-900", label: "20" },
+  { value: 40, swatchClassName: "bg-pink-300", className: "text-rose-900", label: "40" },
+  { value: 60, swatchClassName: "bg-rose-200", className: "text-red-800", label: "60" },
+  { value: 100, swatchClassName: "bg-red-200", className: "text-red-900", label: "100" },
+  { value: 150, swatchClassName: "bg-red-300", className: "text-red-900", label: "150" },
 ];
 
 const DIY_PHOSPHATE_CHIPS: readonly DiyQuickPickChip[] = [
-  { value: 10, className: "bg-blue-100 text-blue-900", label: "10" },
-  { value: 20, className: "bg-blue-100 text-blue-900", label: "20" },
-  { value: 40, className: "bg-blue-200 text-blue-900", label: "40" },
-  { value: 60, className: "bg-blue-200 text-blue-900", label: "60" },
-  { value: 100, className: "bg-blue-300 text-blue-900", label: "100" },
-  { value: 150, className: "bg-blue-300 text-blue-900", label: "150" },
+  { value: 10, swatchClassName: "bg-blue-100", className: "text-blue-900", label: "10" },
+  { value: 20, swatchClassName: "bg-blue-100", className: "text-blue-900", label: "20" },
+  { value: 40, swatchClassName: "bg-blue-200", className: "text-blue-900", label: "40" },
+  { value: 60, swatchClassName: "bg-blue-200", className: "text-blue-900", label: "60" },
+  { value: 100, swatchClassName: "bg-blue-300", className: "text-blue-900", label: "100" },
+  { value: 150, swatchClassName: "bg-blue-300", className: "text-blue-900", label: "150" },
 ];
 
 const DIY_POTASH_CHIPS: readonly DiyQuickPickChip[] = [
-  { value: 50, className: "bg-orange-100 text-orange-900", label: "50" },
-  { value: 100, className: "bg-orange-100 text-orange-900", label: "100" },
-  { value: 150, className: "bg-orange-200 text-orange-900", label: "150" },
-  { value: 200, className: "bg-orange-200 text-orange-900", label: "200" },
-  { value: 300, className: "bg-orange-300 text-orange-900", label: "300" },
+  { value: 50, swatchClassName: "bg-orange-100", className: "text-orange-900", label: "50" },
+  { value: 100, swatchClassName: "bg-orange-100", className: "text-orange-900", label: "100" },
+  { value: 150, swatchClassName: "bg-orange-200", className: "text-orange-900", label: "150" },
+  { value: 200, swatchClassName: "bg-orange-200", className: "text-orange-900", label: "200" },
+  { value: 300, swatchClassName: "bg-orange-300", className: "text-orange-900", label: "300" },
 ];
 
 const DIY_CALCIUM_CHIPS: readonly DiyQuickPickChip[] = [
-  { value: 500, className: "bg-gray-100 text-gray-900", label: "500" },
-  { value: 1000, className: "bg-gray-100 text-gray-900", label: "1000" },
-  { value: 1500, className: "bg-gray-200 text-gray-900", label: "1500" },
-  { value: 2000, className: "bg-gray-200 text-gray-900", label: "2000" },
-  { value: 3000, className: "bg-gray-300 text-gray-900", label: "3000" },
-  { value: 4000, className: "bg-gray-300 text-gray-900", label: "4000" },
+  { value: 500, swatchClassName: "bg-gray-100", className: "text-gray-900", label: "500" },
+  { value: 1000, swatchClassName: "bg-gray-100", className: "text-gray-900", label: "1000" },
+  { value: 1500, swatchClassName: "bg-gray-200", className: "text-gray-900", label: "1500" },
+  { value: 2000, swatchClassName: "bg-gray-200", className: "text-gray-900", label: "2000" },
+  { value: 3000, swatchClassName: "bg-gray-300", className: "text-gray-900", label: "3000" },
+  { value: 4000, swatchClassName: "bg-gray-300", className: "text-gray-900", label: "4000" },
 ];
 
 const DIY_MAGNESIUM_CHIPS: readonly DiyQuickPickChip[] = [
-  { value: 50, className: "bg-gray-100 text-gray-900", label: "50" },
-  { value: 100, className: "bg-gray-200 text-gray-900", label: "100" },
-  { value: 200, className: "bg-gray-200 text-gray-900", label: "200" },
-  { value: 300, className: "bg-gray-300 text-gray-900", label: "300" },
-  { value: 400, className: "bg-gray-300 text-gray-900", label: "400" },
+  { value: 50, swatchClassName: "bg-gray-100", className: "text-gray-900", label: "50" },
+  { value: 100, swatchClassName: "bg-gray-200", className: "text-gray-900", label: "100" },
+  { value: 200, swatchClassName: "bg-gray-200", className: "text-gray-900", label: "200" },
+  { value: 300, swatchClassName: "bg-gray-300", className: "text-gray-900", label: "300" },
+  { value: 400, swatchClassName: "bg-gray-300", className: "text-gray-900", label: "400" },
 ];
 
 const DIY_AMMONIUM_CHIPS: readonly DiyQuickPickChip[] = [
-  { value: 10, className: "bg-amber-100 text-amber-950", label: "10" },
-  { value: 20, className: "bg-amber-100 text-amber-950", label: "20" },
-  { value: 40, className: "bg-amber-200 text-amber-950", label: "40" },
-  { value: 60, className: "bg-amber-200 text-amber-950", label: "60" },
-  { value: 100, className: "bg-amber-300 text-amber-950", label: "100" },
-  { value: 150, className: "bg-amber-300 text-amber-950", label: "150" },
+  { value: 10, swatchClassName: "bg-amber-100", className: "text-amber-950", label: "10" },
+  { value: 20, swatchClassName: "bg-amber-100", className: "text-amber-950", label: "20" },
+  { value: 40, swatchClassName: "bg-amber-200", className: "text-amber-950", label: "40" },
+  { value: 60, swatchClassName: "bg-amber-200", className: "text-amber-950", label: "60" },
+  { value: 100, swatchClassName: "bg-amber-300", className: "text-amber-950", label: "100" },
+  { value: 150, swatchClassName: "bg-amber-300", className: "text-amber-950", label: "150" },
 ];
 
 type DiyNutrientFieldKey =
@@ -225,12 +231,12 @@ function DiyQuickPickChips({
   onPick: (value: number) => void;
 }) {
   return (
-    <div className="mt-1.5 flex flex-wrap gap-1">
+    <div className="diy-quick-pick">
       {chips.map((chip) => (
         <button
           key={chip.value}
           type="button"
-          className={`${DIY_CHIP_BASE} ${chip.className}`}
+          className={`diy-quick-pick-chip ${chip.className}`}
           aria-label={
             ariaUnit
               ? `${ariaPrefix} ${chip.label} ${ariaUnit}`
@@ -238,6 +244,10 @@ function DiyQuickPickChips({
           }
           onClick={() => onPick(chip.value)}
         >
+          <span
+            className={`diy-quick-pick-swatch ${chip.swatchClassName}`}
+            aria-hidden
+          />
           {chip.label}
         </button>
       ))}
@@ -959,8 +969,13 @@ export function SoilBalancer() {
               </label>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div>
+            {/*
+              DIY grid: 1 col mobile / 2 cols sm+.
+              pH and ERGS span full width; nutrients pair as Ca|Mg,
+              Phosphate|Potash, Nitrate|Ammonium. Lab mode keeps sm:grid-cols-3.
+            */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="col-span-full sm:col-span-2">
                 <label>
                   <span className="label">{t("soil.form.pH")}</span>
                   <input
@@ -984,7 +999,7 @@ export function SoilBalancer() {
                 />
               </div>
 
-              <div className="col-span-2 sm:col-span-2 space-y-2">
+              <div className="col-span-full sm:col-span-2 space-y-2">
                 <label>
                   <span className="label">{t("soil.form.ergsSource")}</span>
                   <select
