@@ -459,6 +459,7 @@ export function FoliarAdvisor() {
           key={`${cropKey}-${growthStage}-${sapBrix}-${soilState}-${mode}-${seedlingLowLeafArea}-${boronApplications}`}
         >
           <FoliarPrintReport
+            key={`print-${lang}-${cropKey}`}
             generatedAt={programSnapshot.generatedAt}
             mode={mode}
             growthStage={growthStage}

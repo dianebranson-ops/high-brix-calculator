@@ -1,8 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { interpolate } from "@/lib/i18n/translations";
-import { localizeCropLabel } from "@/lib/i18n/cropNames";
+import { formatLocalizedCropLine } from "@/lib/i18n/cropNames";
 import {
   localizeFoliarAmount,
   localizeFoliarLine,
@@ -77,9 +76,15 @@ export function FoliarPrintReport({
     program.kind === "maintenance"
       ? "foliar.print.maintenance"
       : "foliar.print.corrective";
+  const cropLine = formatLocalizedCropLine(
+    t,
+    program.cropLabel,
+    program.benchmarks,
+    lang,
+  );
 
   return (
-    <article className="print-report" aria-hidden="true">
+    <article className="print-report" aria-hidden="true" data-lang={lang}>
       <header className="print-report-header">
         <p className="print-report-kicker">High Brix Calc</p>
         <h1>{t("foliar.print.title")}</h1>
@@ -104,15 +109,7 @@ export function FoliarPrintReport({
           ) : null}
           <div>
             <dt>{t("foliar.form.crop")}</dt>
-            <dd>
-              {localizeCropLabel(t, program.cropLabel)}{" "}
-              {interpolate(t("foliar.print.cropBenchmarks"), {
-                poor: String(program.benchmarks.poor),
-                average: String(program.benchmarks.average),
-                good: String(program.benchmarks.good),
-                excellent: String(program.benchmarks.excellent),
-              })}
-            </dd>
+            <dd data-testid="foliar-print-crop-line">{cropLine}</dd>
           </div>
           <div>
             <dt>{t("foliar.print.brixReading")}</dt>

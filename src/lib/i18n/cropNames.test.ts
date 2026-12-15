@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CROP_BRIX_TABLE, classifyBrixReading } from "@/lib/soilCalculator";
 import {
+  formatLocalizedCropLine,
   localizeCropCategoryLabel,
   localizeCropName,
 } from "@/lib/i18n/cropNames";
@@ -48,6 +49,18 @@ describe("crop display names", () => {
     const tomatoes = classifyBrixReading("Tomatoes", 8);
     expect(tomatoes?.tier).toBe("good");
     expect(tomatoes?.crop.name).toBe("Tomatoes");
+  });
+
+  it("formats Foliar print crop line in Spanish and English", () => {
+    const benchmarks = { poor: 4, average: 6, good: 8, excellent: 12 };
+    const tEs = tFor("es");
+    expect(formatLocalizedCropLine(tEs, "Tomatoes", benchmarks, "es")).toBe(
+      "Tomates (Pobre 4 / Prom. 6 / Bueno 8 / Exc. 12)",
+    );
+    const tEn = tFor("en");
+    expect(formatLocalizedCropLine(tEn, "Tomatoes", benchmarks, "en")).toBe(
+      "Tomatoes (Poor 4 / Avg 6 / Good 8 / Exc 12)",
+    );
   });
 
   it("localizes General Crop Category labels in Spanish", () => {
