@@ -10,13 +10,13 @@ export const translations = {
       chip: "Reams / Morgan Method",
       title: "High Brix Calc",
       subtitle:
-        "Biological & High-Brix Soil Balancing Calculator (Reams / Morgan Method) — turn Morgan or LaMotte results into amendment guidance, crop °Brix targets, and foliar & drench advice.",
+        "Biological & High-Brix Soil Balancing Calculator (Reams / Morgan Method) — turn Morgan or LaMotte results into amendment guidance, plant °Brix targets, and foliar & drench advice.",
       ctaSoil: "Balance soil",
       ctaBrix: "Plant Brix",
       ctaFoliar: "Foliar & Drench",
       toolsTitle: "Three field tools",
       toolsSubtitle:
-        "Works on your phone and computer. One calculator for soil balancing, crop °Brix targets, and foliar & drench advice.",
+        "Works on your phone and computer. One calculator for soil balancing, plant °Brix targets, and foliar & drench advice.",
       soilTitle: "Soil balancing",
       soilBody:
         "Enter Morgan or LaMotte results for ratios, ERGS, and amendment rates.",
@@ -813,13 +813,13 @@ export const translations = {
       chip: "Método Reams / Morgan",
       title: "High Brix Calc",
       subtitle:
-        "Calculadora biológica y de equilibrio de suelo High-Brix (método Reams / Morgan) — convierte resultados Morgan o LaMotte en guía de enmiendas, objetivos de °Brix del cultivo y consejo foliar y de riego.",
+        "Calculadora biológica y de equilibrio de suelo High-Brix (método Reams / Morgan) — convierte resultados Morgan o LaMotte en guía de enmiendas, objetivos de °Brix de la planta y consejo foliar y de riego.",
       ctaSoil: "Equilibrar suelo",
       ctaBrix: "Brix de la planta",
       ctaFoliar: "Foliar y riego",
       toolsTitle: "Tres herramientas de campo",
       toolsSubtitle:
-        "Funciona en tu teléfono y computadora. Una calculadora para equilibrio de suelo, objetivos de °Brix del cultivo y consejo foliar y de riego.",
+        "Funciona en tu teléfono y computadora. Una calculadora para equilibrio de suelo, objetivos de °Brix de la planta y consejo foliar y de riego.",
       soilTitle: "Equilibrio del suelo",
       soilBody:
         "Ingresa resultados Morgan o LaMotte para relaciones, ERGS y dosis de enmiendas.",
