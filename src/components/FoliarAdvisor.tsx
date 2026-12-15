@@ -10,6 +10,7 @@ import { interpolate } from "@/lib/i18n/translations";
 import {
   formatCategoryOptionLabel,
   formatCropOptionLabel,
+  formatFoliarSelectionLine,
   localizeCropLabel,
 } from "@/lib/i18n/cropNames";
 import {
@@ -456,10 +457,10 @@ export function FoliarAdvisor() {
         <div
           ref={resultsRef}
           className="space-y-4 fade-up"
-          key={`${cropKey}-${growthStage}-${sapBrix}-${soilState}-${mode}-${seedlingLowLeafArea}-${boronApplications}`}
+          key={`${cropKey}-${growthStage}-${sapBrix}-${soilState}-${mode}-${seedlingLowLeafArea}-${boronApplications}-${lang}`}
         >
           <FoliarPrintReport
-            key={`print-${lang}-${cropKey}`}
+            key={`print-${lang}-${cropKey}-${program.brix}`}
             generatedAt={programSnapshot.generatedAt}
             mode={mode}
             growthStage={growthStage}
@@ -467,6 +468,12 @@ export function FoliarAdvisor() {
             soilState={soilState}
             boronApplications={boronApplications}
             program={programSnapshot.program}
+            cropLine={formatFoliarSelectionLine(
+              t,
+              cropKey,
+              program.benchmarks,
+              lang,
+            )}
           />
           <div className="space-y-4 screen-results">
           <div className="panel p-4 sm:p-5">

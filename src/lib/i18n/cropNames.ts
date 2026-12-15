@@ -136,3 +136,28 @@ export function formatCategoryOptionLabel(
   });
   return `${name} ${tiers}`;
 }
+
+/**
+ * Same display string the Foliar dropdown shows for the selected cropKey.
+ * Use this for print so screen and print cannot diverge.
+ */
+export function formatFoliarSelectionLine(
+  t: Translate,
+  cropKey: string,
+  benchmarks: {
+    poor: number;
+    average: number;
+    good: number;
+    excellent: number;
+  },
+  lang?: Lang,
+): string {
+  if (cropKey.startsWith("category:")) {
+    return formatCategoryOptionLabel(
+      t,
+      cropKey.slice("category:".length),
+      benchmarks,
+    );
+  }
+  return formatCropOptionLabel(t, cropKey, benchmarks, lang);
+}

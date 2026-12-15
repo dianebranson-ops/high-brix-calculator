@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CROP_BRIX_TABLE, classifyBrixReading } from "@/lib/soilCalculator";
 import {
+  formatFoliarSelectionLine,
   formatLocalizedCropLine,
   localizeCropCategoryLabel,
   localizeCropName,
@@ -57,8 +58,14 @@ describe("crop display names", () => {
     expect(formatLocalizedCropLine(tEs, "Tomatoes", benchmarks, "es")).toBe(
       "Tomates (Pobre 4 / Prom. 6 / Bueno 8 / Exc. 12)",
     );
+    expect(formatFoliarSelectionLine(tEs, "Tomatoes", benchmarks, "es")).toBe(
+      "Tomates (Pobre 4 / Prom. 6 / Bueno 8 / Exc. 12)",
+    );
     const tEn = tFor("en");
     expect(formatLocalizedCropLine(tEn, "Tomatoes", benchmarks, "en")).toBe(
+      "Tomatoes (Poor 4 / Avg 6 / Good 8 / Exc 12)",
+    );
+    expect(formatFoliarSelectionLine(tEn, "Tomatoes", benchmarks, "en")).toBe(
       "Tomatoes (Poor 4 / Avg 6 / Good 8 / Exc 12)",
     );
   });

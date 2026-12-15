@@ -1,7 +1,6 @@
 "use client";
 
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { formatLocalizedCropLine } from "@/lib/i18n/cropNames";
 import {
   localizeFoliarAmount,
   localizeFoliarLine,
@@ -61,6 +60,7 @@ export function FoliarPrintReport({
   soilState,
   boronApplications,
   program,
+  cropLine,
 }: {
   generatedAt: string;
   mode: FoliarInputMode;
@@ -69,6 +69,13 @@ export function FoliarPrintReport({
   soilState: FoliarSoilState;
   boronApplications: string;
   program: FoliarProgramResult;
+  /**
+   * Precomputed by FoliarAdvisor with the same helper as the Cultivo dropdown
+   * (`formatFoliarSelectionLine`). Do not rebuild from program.cropLabel here —
+   * that English engine label is what caused CULTIVO to stay "Tomatoes" while
+   * tier labels were already Spanish.
+   */
+  cropLine: string;
 }) {
   const { lang, t } = useLanguage();
   const mixApply = mixApplyBasics(program.method);
@@ -76,12 +83,6 @@ export function FoliarPrintReport({
     program.kind === "maintenance"
       ? "foliar.print.maintenance"
       : "foliar.print.corrective";
-  const cropLine = formatLocalizedCropLine(
-    t,
-    program.cropLabel,
-    program.benchmarks,
-    lang,
-  );
 
   return (
     <article className="print-report" aria-hidden="true" data-lang={lang}>
