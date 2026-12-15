@@ -273,7 +273,7 @@ export const translations = {
     soil: {
       page: {
         chip: "Soil balancing",
-        title: "Balance the furrow",
+        title: "Balance the soil",
         subtitle:
           "Enter a lab report (Morgan or LaMotte) or a LaMotte DIY kit reading. The engine converts units, checks extraction, ERGS, Ca:Mg and P:K, then recommends calcitic lime or gypsum, soft rock phosphate, and potassium sulfate — never muriate.",
       },
@@ -596,7 +596,7 @@ export const translations = {
           "Un riego de mantenimiento al pie cuando el Brix está en Bueno o más alto, o una mezcla correctiva cuando el Brix está bajo Bueno, con un motivo en lenguaje simple, cobertura, calendario, orden del tanque y advertencias de seguridad.",
         notTitle: "No reemplaza un análisis de suelo",
         notBody:
-          "Este programa usa el Brix de savia y una elección opcional del estado del suelo. No toma ERGS ni déficits minerales. Para dosis de cal, yeso, fosfato y potasa, usa Balance de suelo.",
+          "Este programa usa el Brix de savia y una elección opcional del estado del suelo. No toma ERGS ni déficits minerales. Para dosis de cal, yeso, fosfato y potasa, usa Equilibrio del suelo.",
       },
       diyHowTo: {
         summary: "Cómo preparar los extractos caseros",
@@ -837,8 +837,8 @@ export const translations = {
     },
     soil: {
       page: {
-        chip: "Balanceo de suelo",
-        title: "Balance de suelo",
+        chip: "Equilibrio del suelo",
+        title: "Equilibra el suelo",
         subtitle:
           "Ingresa un informe de laboratorio (Morgan o LaMotte) o una lectura del kit DIY LaMotte. El motor convierte unidades, revisa la extracción, ERGS, Ca:Mg y P:K, y recomienda cal calcítica o yeso, fosfato de roca blanda y sulfato de potasio — nunca muriato.",
       },
@@ -983,7 +983,7 @@ export const translations = {
         critical: "crítica",
       },
       print: {
-        title: "Informe de balance de suelo",
+        title: "Informe de equilibrio del suelo",
         dateGenerated: "Fecha de generación",
         sampleSource: "Origen de la muestra",
         cropType: "Tipo de cultivo",
