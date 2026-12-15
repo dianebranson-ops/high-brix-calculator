@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { CROP_BRIX_TABLE, INSECT_IMMUNITY_BRIX } from "@/lib/soilCalculator";
 import {
   GENERAL_CROP_CATEGORIES,
@@ -10,6 +11,11 @@ import {
   evaluateBrixGrader,
   type LineQuality,
 } from "@/lib/brixGrader";
+import {
+  brixHandoffLabelKey,
+  buildBrixHandoffPayload,
+  writeBrixHandoff,
+} from "@/lib/brixHandoff";
 import {
   pestPressureMessageKey,
   type PestPressureStatus,
@@ -202,6 +208,7 @@ const CHECKLIST_KEYS = [
 
 export function BrixGrader() {
   const { t } = useLanguage();
+  const router = useRouter();
   const [cropKey, setCropKey] = useState("Tomatoes");
   const [brixRaw, setBrixRaw] = useState("");
   const [lineQuality, setLineQuality] = useState<LineQuality>("unsure");
@@ -210,6 +217,23 @@ export function BrixGrader() {
     () => evaluateBrixGrader({ cropKey, brixRaw, lineQuality }),
     [cropKey, brixRaw, lineQuality],
   );
+
+  function handleHandoff() {
+    if (
+      !view.handoffEnabled ||
+      view.value === undefined ||
+      !view.benchmarks
+    ) {
+      return;
+    }
+    const payload = buildBrixHandoffPayload({
+      cropKey,
+      brix: view.value,
+      lineQuality,
+    });
+    writeBrixHandoff(payload);
+    router.push("/foliar");
+  }
 
   return (
     <div className="space-y-4">
@@ -331,6 +355,22 @@ export function BrixGrader() {
                   })}
                 </p>
               </div>
+
+              {view.handoffEnabled && (
+                <button
+                  type="button"
+                  className="btn btn-primary w-full sm:w-auto"
+                  onClick={handleHandoff}
+                  data-testid="brix-grader-handoff"
+                >
+                  {t(
+                    brixHandoffLabelKey(
+                      view.value,
+                      view.benchmarks.good,
+                    ),
+                  )}
+                </button>
+              )}
             </div>
           )}
       </div>

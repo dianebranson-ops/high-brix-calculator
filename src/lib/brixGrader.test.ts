@@ -138,6 +138,7 @@ describe("evaluateBrixGrader empty / invalid / valid", () => {
   it("Tomatoes Brix 9 → moderate_target_met with good tier", () => {
     const view = evaluateBrixGrader({ cropKey: "Tomatoes", brixRaw: "9" });
     expect(view.showResults).toBe(true);
+    expect(view.handoffEnabled).toBe(true);
     expect(view.tier).toBe("good");
     expect(view.pestStatus).toBe("moderate_target_met");
     expect(view.benchmarks?.good).toBe(8);

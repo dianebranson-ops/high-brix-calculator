@@ -130,6 +130,10 @@ export const translations = {
         avoidRain: "Avoid testing right after rain or irrigation.",
         median: "Take 2–3 drops and read the median.",
       },
+      handoff: {
+        corrective: "Generate corrective foliar/drench program →",
+        maintenance: "Generate maintenance drench program →",
+      },
     },
     cropNames: {
       Apples: "Apples",
@@ -882,6 +886,10 @@ export const translations = {
         sameTime: "Prueba a la misma hora del día (pico 12:00–15:00).",
         avoidRain: "Evita probar justo después de lluvia o riego.",
         median: "Toma 2–3 gotas y lee la mediana.",
+      },
+      handoff: {
+        corrective: "Generar programa foliar/de riego correctivo →",
+        maintenance: "Generar programa de riego de mantenimiento →",
       },
     },
     cropNames: {

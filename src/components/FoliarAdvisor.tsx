@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { FoliarPrintReport } from "@/components/FoliarPrintReport";
 import { CROP_BRIX_TABLE } from "@/lib/soilCalculator";
 import { readActiveSoilPh } from "@/lib/activeSoilReport";
+import { consumeBrixHandoff } from "@/lib/brixHandoff";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { interpolate } from "@/lib/i18n/translations";
 import {
@@ -203,6 +204,15 @@ export function FoliarAdvisor() {
   useEffect(() => {
     const pH = readActiveSoilPh();
     setReportPh(pH);
+  }, []);
+
+  // Brix → Foliar handoff (separate key from Soil pH; delete-on-read).
+  // Prefills crop + Brix only — does not auto-submit or change stage/soil.
+  useEffect(() => {
+    const handoff = consumeBrixHandoff();
+    if (!handoff) return;
+    setCropKey(handoff.cropKey);
+    setSapBrix(String(handoff.brix));
   }, []);
 
   const program = useMemo(() => {
