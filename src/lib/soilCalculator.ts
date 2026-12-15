@@ -16,7 +16,11 @@ export type ExtractionMethod =
   | "olsen";
 
 export type InputUnit = "lbs_per_acre" | "ppm";
-export type OutputUnit = "lbs_per_acre" | "lbs_per_1000_sqft";
+export type OutputUnit =
+  | "lbs_per_acre"
+  | "lbs_per_1000_sqft"
+  | "kg_per_ha"
+  | "kg_per_100_m2";
 export type CropType = "row_crop" | "forage";
 
 export type ErgsZone =
@@ -240,6 +244,8 @@ export const SOLUBLE_FERTILIZER_PRODUCTS = [
 ] as const;
 export const PPM_TO_LBS_PER_ACRE = 2;
 export const LBS_ACRE_TO_1000_SQFT = 43.56;
+/** Display-only: lbs/acre → kg/ha (1 acre ≈ 0.404686 ha; 1 lb ≈ 0.453592 kg). */
+export const LBS_ACRE_TO_KG_HA = 1.12085;
 export const INSECT_IMMUNITY_BRIX = 12;
 
 /**
@@ -415,7 +421,24 @@ export function toLbsPerAcre(value: number, unit: InputUnit): number {
 
 export function fromLbsPerAcre(lbsPerAcre: number, unit: OutputUnit): number {
   if (unit === "lbs_per_1000_sqft") return lbsPerAcre / LBS_ACRE_TO_1000_SQFT;
+  if (unit === "kg_per_ha") return lbsPerAcre * LBS_ACRE_TO_KG_HA;
+  if (unit === "kg_per_100_m2") return (lbsPerAcre * LBS_ACRE_TO_KG_HA) / 100;
   return lbsPerAcre;
+}
+
+/** Short label for a recommendation/output unit (English; print stays English). */
+export function outputUnitLabel(unit: OutputUnit): string {
+  switch (unit) {
+    case "lbs_per_1000_sqft":
+      return "lbs/1,000 sq ft";
+    case "kg_per_ha":
+      return "kg/ha";
+    case "kg_per_100_m2":
+      return "kg/100 m²";
+    case "lbs_per_acre":
+    default:
+      return "lbs/acre";
+  }
 }
 
 export function convertAmendmentWeights(

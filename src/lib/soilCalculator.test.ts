@@ -43,6 +43,12 @@ describe("unit conversions", () => {
   it("converts lbs/acre to lbs/1,000 sq ft", () => {
     expect(fromLbsPerAcre(4356, "lbs_per_1000_sqft")).toBeCloseTo(100, 5);
   });
+
+  it("converts lbs/acre to kg/ha and kg/100 m² (display-only)", () => {
+    expect(fromLbsPerAcre(2000, "kg_per_ha")).toBeCloseTo(2241.7, 5);
+    expect(fromLbsPerAcre(2000, "kg_per_100_m2")).toBeCloseTo(22.417, 5);
+    expect(fromLbsPerAcre(2000, "lbs_per_acre")).toBe(2000);
+  });
 });
 
 describe("sample case: low calcium", () => {

@@ -300,7 +300,67 @@ function formatWhatIfAmount(lbsPerAcre: number, unit: OutputUnit): string {
     });
     return `${formattedDisplay} lbs/1,000 sq ft (${acreAmount} lbs/acre)`;
   }
+  if (unit === "kg_per_ha") {
+    const acreAmount = lbsPerAcre.toLocaleString("en-US", {
+      maximumFractionDigits: 1,
+    });
+    return `${formattedDisplay} kg/ha (${acreAmount} lbs/acre)`;
+  }
+  if (unit === "kg_per_100_m2") {
+    const kgHa = fromLbsPerAcre(lbsPerAcre, "kg_per_ha").toLocaleString(
+      "en-US",
+      { maximumFractionDigits: 1 },
+    );
+    return `${formattedDisplay} kg/100 m² (${kgHa} kg/ha)`;
+  }
   return `${formattedDisplay} lbs/acre`;
+}
+
+function ergsZoneLabel(
+  zone: string,
+  t: (key: string) => string,
+): string {
+  switch (zone) {
+    case "not_measured":
+      return t("soil.result.notMeasured");
+    case "optimal":
+      return interpolate(t("soil.result.ergsZone"), {
+        zone: t("soil.result.ergsOptimal"),
+      });
+    case "low_energy":
+      return interpolate(t("soil.result.ergsZone"), {
+        zone: t("soil.result.ergsLowEnergy"),
+      });
+    case "elevated":
+      return interpolate(t("soil.result.ergsZone"), {
+        zone: t("soil.result.ergsElevated"),
+      });
+    case "salt_toxicity":
+      return interpolate(t("soil.result.ergsZone"), {
+        zone: t("soil.result.ergsSaltToxicity"),
+      });
+    default:
+      return interpolate(t("soil.result.ergsZone"), {
+        zone: zone.replace(/_/g, " "),
+      });
+  }
+}
+
+function recommendationUnitLabel(
+  unit: OutputUnit,
+  t: (key: string) => string,
+): string {
+  switch (unit) {
+    case "lbs_per_1000_sqft":
+      return t("soil.result.amendmentsUnitGarden");
+    case "kg_per_ha":
+      return t("soil.result.amendmentsUnitKgHa");
+    case "kg_per_100_m2":
+      return t("soil.result.amendmentsUnitKg100");
+    case "lbs_per_acre":
+    default:
+      return t("soil.result.amendmentsUnitAcre");
+  }
 }
 
 function formatWhatIfRatio(value: number | null): string {
@@ -474,10 +534,7 @@ export function SoilBalancer() {
     ? convertAmendmentWeights(result.amendments, outputUnit)
     : [];
 
-  const unitLabel =
-    outputUnit === "lbs_per_acre"
-      ? t("soil.result.amendmentsUnitAcre")
-      : t("soil.result.amendmentsUnitGarden");
+  const unitLabel = recommendationUnitLabel(outputUnit, t);
 
   const cropPkForm: PkReportingForm =
     mode === "lab" ? pkReportingForm : "oxide";
@@ -486,6 +543,15 @@ export function SoilBalancer() {
   const displayedTargetPToK = engineInput
     ? displayTargetPToK(engineInput.cropType, displayedPkForm)
     : null;
+
+  function captureGeneratedAt(): string {
+    const formatted = new Intl.DateTimeFormat("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date());
+    setReportGeneratedAt(formatted);
+    return formatted;
+  }
 
   function submitLab() {
     const pH = parseNum(labFields.pH);
@@ -496,6 +562,7 @@ export function SoilBalancer() {
 
     setFormError(null);
     setReportNonce((n) => n + 1);
+    captureGeneratedAt();
     setEngineInput(
       fromLab({
         extraction,
@@ -560,6 +627,7 @@ export function SoilBalancer() {
 
     setFormError(null);
     setReportNonce((n) => n + 1);
+    captureGeneratedAt();
     setEngineInput(
       fromDiy({
         diyPh,
@@ -586,14 +654,12 @@ export function SoilBalancer() {
   }
 
   function printReport() {
-    flushSync(() => {
-      setReportGeneratedAt(
-        new Intl.DateTimeFormat("en-US", {
-          dateStyle: "medium",
-          timeStyle: "short",
-        }).format(new Date()),
-      );
-    });
+    // Keep the submit snapshot; only fill if somehow empty.
+    if (!reportGeneratedAt) {
+      flushSync(() => {
+        captureGeneratedAt();
+      });
+    }
     window.print();
   }
 
@@ -697,6 +763,8 @@ export function SoilBalancer() {
             >
               <option value="lbs_per_1000_sqft">lbs/1,000 sq ft</option>
               <option value="lbs_per_acre">lbs/acre</option>
+              <option value="kg_per_ha">kg/ha</option>
+              <option value="kg_per_100_m2">kg/100 m²</option>
             </select>
           </label>
         </div>
@@ -1117,6 +1185,7 @@ export function SoilBalancer() {
             input={engineInput}
             result={result}
             pkReportingForm={displayedPkForm}
+            outputUnit={outputUnit}
           />
         <div className="space-y-4 fade-up screen-results">
           {submittedMode === "diy" && (
@@ -1152,11 +1221,7 @@ export function SoilBalancer() {
                         : "chip-warn"
                 }`}
               >
-                {result.ergsZone === "not_measured"
-                  ? t("soil.result.notMeasured")
-                  : interpolate(t("soil.result.ergsZone"), {
-                      zone: result.ergsZone.replace(/_/g, " "),
-                    })}
+                {ergsZoneLabel(result.ergsZone, t)}
               </span>
             </div>
             <p className="text-sm text-[var(--ink-muted)]">{result.ergsMessage}</p>
@@ -1221,47 +1286,53 @@ export function SoilBalancer() {
             ) : (
               <ul className="space-y-3">
                 {amendments.map((a) => {
-                  const primary =
+                  const primaryKey =
                     outputUnit === "lbs_per_1000_sqft"
-                      ? interpolate(t("soil.result.applyGarden"), {
-                          amount: a.displayThisSeason.toFixed(1),
-                        })
-                      : interpolate(t("soil.result.applyAcre"), {
-                          amount: a.displayThisSeason.toFixed(1),
-                        });
+                      ? "soil.result.applyGarden"
+                      : outputUnit === "kg_per_ha"
+                        ? "soil.result.applyKgHa"
+                        : outputUnit === "kg_per_100_m2"
+                          ? "soil.result.applyKg100"
+                          : "soil.result.applyAcre";
+                  const primary = interpolate(t(primaryKey), {
+                    amount: a.displayThisSeason.toFixed(1),
+                  });
                   const followUp =
                     a.displayFollowUp > 0
                       ? interpolate(t("soil.result.followUp"), {
                           amount: a.displayFollowUp.toFixed(1),
                         })
                       : "";
+                  const altUnit: OutputUnit =
+                    outputUnit === "lbs_per_1000_sqft" ||
+                    outputUnit === "kg_per_ha" ||
+                    outputUnit === "kg_per_100_m2"
+                      ? outputUnit === "kg_per_100_m2"
+                        ? "kg_per_ha"
+                        : "lbs_per_acre"
+                      : "lbs_per_1000_sqft";
                   const altFollowUp =
                     a.followUpLbsPerAcre > 0
                       ? interpolate(t("soil.result.followUpAcre"), {
                           amount: fromLbsPerAcre(
                             a.followUpLbsPerAcre,
-                            outputUnit === "lbs_per_1000_sqft"
-                              ? "lbs_per_acre"
-                              : "lbs_per_1000_sqft",
+                            altUnit,
                           ).toFixed(1),
                         })
                       : "";
-                  const alternate =
-                    outputUnit === "lbs_per_1000_sqft"
-                      ? interpolate(t("soil.result.altAcre"), {
-                          amount: fromLbsPerAcre(
-                            a.thisSeasonLbsPerAcre,
-                            "lbs_per_acre",
-                          ).toFixed(1),
-                          followUp: altFollowUp,
-                        })
-                      : interpolate(t("soil.result.altGarden"), {
-                          amount: fromLbsPerAcre(
-                            a.thisSeasonLbsPerAcre,
-                            "lbs_per_1000_sqft",
-                          ).toFixed(1),
-                          followUp: altFollowUp,
-                        });
+                  const altKey =
+                    altUnit === "lbs_per_acre"
+                      ? "soil.result.altAcre"
+                      : altUnit === "kg_per_ha"
+                        ? "soil.result.altKgHa"
+                        : "soil.result.altGarden";
+                  const alternate = interpolate(t(altKey), {
+                    amount: fromLbsPerAcre(
+                      a.thisSeasonLbsPerAcre,
+                      altUnit,
+                    ).toFixed(1),
+                    followUp: altFollowUp,
+                  });
                   return (
                   <li
                     key={a.product}
