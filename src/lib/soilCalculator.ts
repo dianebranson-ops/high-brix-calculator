@@ -1027,7 +1027,7 @@ export function calculateSoilBalance(
     ammoniumDeficit = Math.max(0, ammoniumDeficit - nh4Credit);
     const no3Reason = soilEngineMsg(lang, "soil.engine.reason.calciumNitrateNo3", {
       deficit: String(round1(nitrateDeficit)),
-      no3Pct: String(CALCIUM_NITRATE_NO3_N * 100),
+      no3Pct: String(round1(CALCIUM_NITRATE_NO3_N * 100)),
       caPct: String(Math.round(CALCIUM_NITRATE_CA * 100)),
     });
     calciumNitrateReasons.push(no3Reason);
