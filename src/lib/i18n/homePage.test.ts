@@ -33,10 +33,6 @@ function renderHomeBody(lang: Lang) {
     brixBody: t("home.brixBody"),
     foliarTitle: t("home.foliarTitle"),
     foliarBody: t("home.foliarBody"),
-    plansTitle: t("home.plansTitle"),
-    plansSubtitle: t("home.plansSubtitle"),
-    planFree: t("home.planFree"),
-    freeFeatureSoil: t("home.freeFeatureSoil"),
   };
 }
 
@@ -62,9 +58,6 @@ describe("Home page body i18n", () => {
     expect(home.brixTitle).toBe("Brix de la planta");
     expect(home.foliarTitle).toBe("Foliar y riego");
     expect(home.foliarBody).toMatch(/riego|foliar/i);
-    expect(home.plansTitle).toBe("Planes (próximamente)");
-    expect(home.planFree).toBe("Gratis");
-    expect(home.freeFeatureSoil).toBe("Calculadora de equilibrio de suelo");
 
     // Must not fall back to English body copy.
     expect(home.ctaSoil).not.toBe("Balance soil");
@@ -86,7 +79,6 @@ describe("Home page body i18n", () => {
     expect(home.brixTitle).toBe("Plant Brix");
     expect(home.foliarTitle).toBe("Foliar & Drench");
     expect(home.foliarBody).toMatch(/drench|foliar/i);
-    expect(home.plansTitle).toBe("Plans (coming soon)");
   });
 
   it("preserves technical tokens in both languages", () => {

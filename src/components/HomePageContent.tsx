@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { TIER_PLANS } from "@/lib/stripe";
 
 const TOOL_CARDS = [
   {
@@ -21,33 +20,6 @@ const TOOL_CARDS = [
     bodyKey: "home.foliarBody",
   },
 ] as const;
-
-const PLAN_COPY = {
-  free: {
-    nameKey: "home.planFree",
-    featureKeys: [
-      "home.freeFeatureSoil",
-      "home.freeFeatureBrix",
-      "home.freeFeatureFoliar",
-    ],
-  },
-  grower_pro: {
-    nameKey: "home.planGrowerPro",
-    featureKeys: [
-      "home.growerFeatureSaved",
-      "home.growerFeaturePurity",
-      "home.growerFeatureExport",
-    ],
-  },
-  consultant: {
-    nameKey: "home.planConsultant",
-    featureKeys: [
-      "home.consultantFeatureClients",
-      "home.consultantFeatureReports",
-      "home.consultantFeaturePresets",
-    ],
-  },
-} as const;
 
 export function HomePageContent() {
   const { t } = useLanguage();
@@ -107,31 +79,6 @@ export function HomePageContent() {
               </p>
             </Link>
           ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-5xl px-4 pb-20">
-        <h2 className="display text-2xl">{t("home.plansTitle")}</h2>
-        <p className="mt-2 text-sm text-[var(--ink-muted)]">
-          {t("home.plansSubtitle")}
-        </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          {TIER_PLANS.map((plan) => {
-            const copy = PLAN_COPY[plan.id];
-            return (
-              <div key={plan.id} className="panel p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="display text-xl">{t(copy.nameKey)}</h3>
-                  <span className="text-[var(--brand)]">{plan.priceLabel}</span>
-                </div>
-                <ul className="mt-3 space-y-1 text-sm text-[var(--ink-muted)]">
-                  {copy.featureKeys.map((key) => (
-                    <li key={key}>· {t(key)}</li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
         </div>
       </section>
     </main>
