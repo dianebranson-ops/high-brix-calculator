@@ -10,9 +10,9 @@ import { interpolate } from "@/lib/i18n/translations";
 import {
   formatCategoryOptionLabel,
   formatCropOptionLabel,
-  formatFoliarSelectionLine,
   localizeCropLabel,
 } from "@/lib/i18n/cropNames";
+import { buildFoliarPrintCultivo } from "@/lib/i18n/foliarPrintCultivo";
 import {
   localizeFoliarAmount,
   localizeFoliarLine,
@@ -468,12 +468,14 @@ export function FoliarAdvisor() {
             soilState={soilState}
             boronApplications={boronApplications}
             program={programSnapshot.program}
-            cropLine={formatFoliarSelectionLine(
-              t,
-              cropKey,
-              program.benchmarks,
-              lang,
-            )}
+            cropLine={
+              buildFoliarPrintCultivo(
+                t,
+                cropKey,
+                program.benchmarks,
+                lang,
+              ).line
+            }
           />
           <div className="space-y-4 screen-results">
           <div className="panel p-4 sm:p-5">

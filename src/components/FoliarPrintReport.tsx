@@ -70,10 +70,10 @@ export function FoliarPrintReport({
   boronApplications: string;
   program: FoliarProgramResult;
   /**
-   * Precomputed by FoliarAdvisor with the same helper as the Cultivo dropdown
-   * (`formatFoliarSelectionLine`). Do not rebuild from program.cropLabel here —
-   * that English engine label is what caused CULTIVO to stay "Tomatoes" while
-   * tier labels were already Spanish.
+   * Precomputed by FoliarAdvisor via `buildFoliarPrintCultivo(...).line`
+   * (same helper path as the Cultivo dropdown). Do not rebuild from
+   * program.cropLabel — that English engine label caused CULTIVO to stay
+   * "Tomatoes" while tier labels were already Spanish.
    */
   cropLine: string;
 }) {
