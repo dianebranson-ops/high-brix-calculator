@@ -5,8 +5,10 @@ import {
 } from "@/lib/labAdapter";
 import {
   fromLbsPerAcre,
+  outputUnitLabel,
   type ExtractionMethod,
   type InputUnit,
+  type OutputUnit,
   type SoilBalanceResult,
   type SoilTestInput,
 } from "@/lib/soilCalculator";
@@ -42,18 +44,53 @@ function formatAmount(value: number): string {
   return value.toFixed(1);
 }
 
+function formatPrintPrimary(
+  lbsAcre: number,
+  unit: OutputUnit,
+): { primary: string; alternate: string } {
+  const amount = formatAmount(fromLbsPerAcre(lbsAcre, unit));
+  const acre = formatAmount(lbsAcre);
+  const garden = formatAmount(fromLbsPerAcre(lbsAcre, "lbs_per_1000_sqft"));
+  const kgHa = formatAmount(fromLbsPerAcre(lbsAcre, "kg_per_ha"));
+  switch (unit) {
+    case "lbs_per_1000_sqft":
+      return {
+        primary: `${amount} lbs/1,000 sq ft`,
+        alternate: `${acre} lbs/acre`,
+      };
+    case "kg_per_ha":
+      return {
+        primary: `${amount} kg/ha`,
+        alternate: `${acre} lbs/acre`,
+      };
+    case "kg_per_100_m2":
+      return {
+        primary: `${amount} kg/100 m²`,
+        alternate: `${kgHa} kg/ha`,
+      };
+    case "lbs_per_acre":
+    default:
+      return {
+        primary: `${amount} lbs/acre`,
+        alternate: `${garden} lbs/1,000 sq ft`,
+      };
+  }
+}
+
 export function SoilPrintReport({
   generatedAt,
   mode,
   input,
   result,
   pkReportingForm = "oxide",
+  outputUnit = "lbs_per_1000_sqft",
 }: {
   generatedAt: string;
   mode: InputMode;
   input: SoilTestInput;
   result: SoilBalanceResult;
   pkReportingForm?: PkReportingForm;
+  outputUnit?: OutputUnit;
 }) {
   const displayForm: PkReportingForm =
     mode === "lab" ? pkReportingForm : "oxide";
@@ -254,26 +291,27 @@ export function SoilPrintReport({
       </section>
 
       <section className="print-block">
-        <h2>Amendments</h2>
+        <h2>Amendments ({outputUnitLabel(outputUnit)})</h2>
         {result.amendments.length === 0 ? (
           <p>No mineral amendments recommended for this reading.</p>
         ) : (
           result.amendments.map((amendment) => {
             const lbsAcre = amendment.thisSeasonLbsPerAcre;
             const followAcre = amendment.followUpLbsPerAcre;
-            const lbsSqft = fromLbsPerAcre(lbsAcre, "lbs_per_1000_sqft");
-            const followSqft = fromLbsPerAcre(followAcre, "lbs_per_1000_sqft");
+            const season = formatPrintPrimary(lbsAcre, outputUnit);
+            const follow =
+              followAcre > 0
+                ? formatPrintPrimary(followAcre, outputUnit)
+                : null;
             return (
               <article key={amendment.product} className="print-amendment">
                 <h3>{amendment.product}</h3>
                 <p>
-                  Apply {formatAmount(lbsSqft)} lbs/1,000 sq ft (
-                  {formatAmount(lbsAcre)} lbs/acre).
+                  Apply {season.primary} ({season.alternate}).
                 </p>
-                {followAcre > 0 ? (
+                {follow ? (
                   <p>
-                    Follow-up: Apply {formatAmount(followSqft)} lbs/1,000 sq ft (
-                    {formatAmount(followAcre)} lbs/acre).
+                    Follow-up: Apply {follow.primary} ({follow.alternate}).
                   </p>
                 ) : null}
                 <p>{amendment.reason}</p>
