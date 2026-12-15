@@ -10,20 +10,20 @@ export const translations = {
       chip: "Reams / Morgan Method",
       title: "High Brix Calc",
       subtitle:
-        "Biological & High-Brix Soil Balancing Calculator (Reams / Morgan Method) — turn Morgan or LaMotte results into amendment guidance, crop °Brix targets, and foliar advice.",
+        "Biological & High-Brix Soil Balancing Calculator (Reams / Morgan Method) — turn Morgan or LaMotte results into amendment guidance, crop °Brix targets, and foliar & drench advice.",
       ctaSoil: "Balance soil",
-      ctaBrix: "Crop Brix",
-      ctaFoliar: "Foliar program",
+      ctaBrix: "Plant Brix",
+      ctaFoliar: "Foliar & Drench",
       toolsTitle: "Three field tools",
       toolsSubtitle:
-        "Works on your phone and computer. One calculator for soil balancing, crop °Brix targets, and foliar advice.",
+        "Works on your phone and computer. One calculator for soil balancing, crop °Brix targets, and foliar & drench advice.",
       soilTitle: "Soil balancing",
       soilBody:
         "Enter Morgan or LaMotte results for ratios, ERGS, and amendment rates.",
-      brixTitle: "Crop Brix",
+      brixTitle: "Plant Brix",
       brixBody:
         "Search Poor / Avg / Good / Excellent °Brix targets, with insect immunity at 12°.",
-      foliarTitle: "Foliar & drench",
+      foliarTitle: "Foliar & Drench",
       foliarBody:
         "Match sap Brix and growth stage to a maintenance drench or corrective foliar mix with safety guardrails.",
       plansTitle: "Plans (coming soon)",
@@ -33,7 +33,7 @@ export const translations = {
       planGrowerPro: "Grower Pro",
       planConsultant: "Consultant",
       freeFeatureSoil: "Soil balancing calculator",
-      freeFeatureBrix: "Crop Brix reference",
+      freeFeatureBrix: "Plant Brix reference",
       freeFeatureFoliar: "Foliar & Brix advisor",
       growerFeatureSaved: "Saved field tests",
       growerFeaturePurity: "Custom amendment purities",
@@ -800,17 +800,17 @@ export const translations = {
       chip: "Método Reams / Morgan",
       title: "High Brix Calc",
       subtitle:
-        "Calculadora biológica y de equilibrio de suelo High-Brix (método Reams / Morgan) — convierte resultados Morgan o LaMotte en guía de enmiendas, objetivos de °Brix del cultivo y consejo foliar.",
+        "Calculadora biológica y de equilibrio de suelo High-Brix (método Reams / Morgan) — convierte resultados Morgan o LaMotte en guía de enmiendas, objetivos de °Brix del cultivo y consejo foliar y de riego.",
       ctaSoil: "Equilibrar suelo",
-      ctaBrix: "Brix del cultivo",
-      ctaFoliar: "Programa foliar",
+      ctaBrix: "Brix de la planta",
+      ctaFoliar: "Foliar y riego",
       toolsTitle: "Tres herramientas de campo",
       toolsSubtitle:
-        "Funciona en tu teléfono y computadora. Una calculadora para equilibrio de suelo, objetivos de °Brix del cultivo y consejo foliar.",
+        "Funciona en tu teléfono y computadora. Una calculadora para equilibrio de suelo, objetivos de °Brix del cultivo y consejo foliar y de riego.",
       soilTitle: "Equilibrio del suelo",
       soilBody:
         "Ingresa resultados Morgan o LaMotte para relaciones, ERGS y dosis de enmiendas.",
-      brixTitle: "Brix del cultivo",
+      brixTitle: "Brix de la planta",
       brixBody:
         "Busca objetivos de °Brix Pobre / Prom. / Bueno / Excelente, con inmunidad a insectos a 12°.",
       foliarTitle: "Foliar y riego",
@@ -823,7 +823,7 @@ export const translations = {
       planGrowerPro: "Grower Pro",
       planConsultant: "Consultor",
       freeFeatureSoil: "Calculadora de equilibrio de suelo",
-      freeFeatureBrix: "Referencia de Brix del cultivo",
+      freeFeatureBrix: "Referencia de Brix de la planta",
       freeFeatureFoliar: "Asesor foliar y de Brix",
       growerFeatureSaved: "Pruebas de campo guardadas",
       growerFeaturePurity: "Purezas de enmienda personalizadas",
