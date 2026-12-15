@@ -253,12 +253,21 @@ interface WhatIfSlider {
   recommendedLbsPerAcre: number;
 }
 
-function whatIfKeyForProduct(product: string): WhatIfAmendmentKey | null {
-  if (product.includes("Calcitic Lime")) return "calciticLime";
-  if (product.includes("Gypsum")) return "gypsum";
-  if (product.includes("Soft Rock Phosphate")) return "softRockPhosphate";
-  if (product.includes("Potassium Sulfate")) return "potassiumSulfate";
-  return null;
+function whatIfKeyForProduct(
+  productId: AmendmentRecommendation["productId"],
+): WhatIfAmendmentKey | null {
+  switch (productId) {
+    case "calciticLime":
+      return "calciticLime";
+    case "gypsum":
+      return "gypsum";
+    case "softRockPhosphate":
+      return "softRockPhosphate";
+    case "potassiumSulfate":
+      return "potassiumSulfate";
+    default:
+      return null;
+  }
 }
 
 function whatIfSlidersFromAmendments(
@@ -266,7 +275,7 @@ function whatIfSlidersFromAmendments(
 ): WhatIfSlider[] {
   const sliders: WhatIfSlider[] = [];
   for (const amendment of amendments) {
-    const key = whatIfKeyForProduct(amendment.product);
+    const key = whatIfKeyForProduct(amendment.productId);
     if (!key) continue;
     if (amendment.thisSeasonLbsPerAcre <= 0) continue;
     sliders.push({
@@ -497,7 +506,7 @@ function WhatIfSimulator({
 }
 
 export function SoilBalancer() {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const [mode, setMode] = useState<InputMode>("lab");
 
   const [extraction, setExtraction] = useState<ExtractionMethod>("morgan");
@@ -527,8 +536,8 @@ export function SoilBalancer() {
 
   const result: SoilBalanceResult | null = useMemo(() => {
     if (!engineInput) return null;
-    return calculateSoilBalance(engineInput);
-  }, [engineInput]);
+    return calculateSoilBalance(engineInput, lang);
+  }, [engineInput, lang]);
 
   const amendments = result
     ? convertAmendmentWeights(result.amendments, outputUnit)
@@ -1361,7 +1370,7 @@ export function SoilBalancer() {
           </div>
 
           <WhatIfSimulator
-            key={`${reportNonce}-${submittedMode}-${engineInput.extraction}-${engineInput.unit}-${engineInput.pH}-${engineInput.calcium}-${engineInput.magnesium}-${engineInput.phosphateP2o5}-${engineInput.potashK2o}-${engineInput.ergs}-${result.amendments.map((a) => `${a.product}:${a.thisSeasonLbsPerAcre}`).join("|")}`}
+            key={`${reportNonce}-${submittedMode}-${engineInput.extraction}-${engineInput.unit}-${engineInput.pH}-${engineInput.calcium}-${engineInput.magnesium}-${engineInput.phosphateP2o5}-${engineInput.potashK2o}-${engineInput.ergs}-${result.amendments.map((a) => `${a.productId}:${a.thisSeasonLbsPerAcre}`).join("|")}`}
             baseInputs={engineInput}
             amendments={result.amendments}
             outputUnit={outputUnit}
@@ -1428,7 +1437,7 @@ export function SoilBalancer() {
                           : ""
                     }`}
                   >
-                    {w.severity}
+                    {t(`soil.severity.${w.severity}`)}
                   </span>
                   <span className="text-[var(--ink-muted)]">{w.message}</span>
                 </li>

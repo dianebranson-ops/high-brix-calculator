@@ -4,6 +4,10 @@
  * Spec source: docs/rbti-rules.md
  */
 
+import { soilEngineMsg, type SoilLang } from "@/lib/i18n/soilEngineMsg";
+
+export type { SoilLang };
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -97,7 +101,18 @@ export interface WarningFlag {
   message: string;
 }
 
+/** Stable amendment id for What-If sliders across language toggles. */
+export type AmendmentProductId =
+  | "softRockPhosphate"
+  | "calciticLime"
+  | "gypsum"
+  | "potassiumSulfate"
+  | "calciumNitrate"
+  | "ammoniumSulfate";
+
 export interface AmendmentRecommendation {
+  /** Stable id; display name is localized in `product`. */
+  productId: AmendmentProductId;
   product: string;
   /** Product weight in lbs/acre before output-unit conversion */
   lbsPerAcre: number;
@@ -216,7 +231,8 @@ export const P2O5_MIN = 200;
 export const K2O_ROW_CROP = 200;
 export const K2O_FORAGE = 100;
 /** Products that raise magnesium. Withheld when Ca:Mg is tighter than 7:1. */
-export const MAGNESIUM_AMENDMENT_PATTERN = /epsom|dolomitic|magnesium/i;
+export const MAGNESIUM_AMENDMENT_PATTERN =
+  /epsom|dolomitic|dolomítica|magnesium|magnesio/i;
 export const NO3_IDEAL = 40;
 export const NH4_IDEAL = 40;
 /** Elemental N fraction in ammonium sulfate (21-0-0). */
@@ -256,19 +272,29 @@ export function buildTraceDeferredMessage(
   calciumDeficit: number,
   phosphateDeficit: number,
   ergs: number | null,
+  lang: SoilLang = "en",
 ): string {
   const macros: string[] = [];
-  if (calciumDeficit > 500) macros.push("Calcium");
-  if (phosphateDeficit > 100) macros.push("Phosphorus");
+  if (calciumDeficit > 500) {
+    macros.push(soilEngineMsg(lang, "soil.engine.element.calcium"));
+  }
+  if (phosphateDeficit > 100) {
+    macros.push(soilEngineMsg(lang, "soil.engine.element.phosphorus"));
+  }
   const ergsDeferred = ergsTriggersLockout(ergs);
+  const macrosList = macros.join(", ");
 
   if (macros.length > 0 && ergsDeferred) {
-    return `Trace minerals deferred. Stabilize primary macros (${macros.join(", ")}) and ERGS first.`;
+    return soilEngineMsg(lang, "soil.engine.trace.deferMacrosAndErgs", {
+      macros: macrosList,
+    });
   }
   if (macros.length > 0) {
-    return `Trace minerals deferred. Stabilize primary macros (${macros.join(", ")}) first.`;
+    return soilEngineMsg(lang, "soil.engine.trace.deferMacros", {
+      macros: macrosList,
+    });
   }
-  return "Trace minerals deferred. Stabilize ERGS first.";
+  return soilEngineMsg(lang, "soil.engine.trace.deferErgs");
 }
 
 /** Exact grower note when soil pH is above the RBTI window and Iron is deficient. */
@@ -337,6 +363,43 @@ export const UNSUPPORTED_EXTRACTIONS: ExtractionMethod[] = [
   "bray",
   "olsen",
 ];
+
+const PRODUCT_MSG_KEY: Record<AmendmentProductId, string> = {
+  softRockPhosphate: "soil.engine.product.softRockPhosphate",
+  calciticLime: "soil.engine.product.calciticLime",
+  gypsum: "soil.engine.product.gypsum",
+  potassiumSulfate: "soil.engine.product.potassiumSulfate",
+  calciumNitrate: "soil.engine.product.calciumNitrate",
+  ammoniumSulfate: "soil.engine.product.ammoniumSulfate",
+};
+
+const TRACE_PRODUCT_MSG_KEY: Record<TraceMineral, string> = {
+  boron: "soil.engine.product.solubor",
+  copper: "soil.engine.product.copperSulfate",
+  iron: "soil.engine.product.ferrousSulfate",
+  manganese: "soil.engine.product.manganeseSulfate",
+  zinc: "soil.engine.product.zincSulfate",
+};
+
+const TRACE_ELEMENT_MSG_KEY: Record<TraceMineral, string> = {
+  boron: "soil.engine.element.boron",
+  copper: "soil.engine.element.copper",
+  iron: "soil.engine.element.iron",
+  manganese: "soil.engine.element.manganese",
+  zinc: "soil.engine.element.zinc",
+};
+
+function localizedProduct(lang: SoilLang, id: AmendmentProductId): string {
+  return soilEngineMsg(lang, PRODUCT_MSG_KEY[id]);
+}
+
+function localizedTraceProduct(lang: SoilLang, mineral: TraceMineral): string {
+  return soilEngineMsg(lang, TRACE_PRODUCT_MSG_KEY[mineral]);
+}
+
+function localizedTraceElement(lang: SoilLang, mineral: TraceMineral): string {
+  return soilEngineMsg(lang, TRACE_ELEMENT_MSG_KEY[mineral]);
+}
 
 /**
  * Carey Reams °Brix benchmarks (Poor / Average / Good / Excellent) — full 58-crop set.
@@ -532,42 +595,46 @@ export function isErgsMeasured(ergs: number | null | undefined): ergs is number 
   return ergs !== null && ergs !== undefined && Number.isFinite(ergs);
 }
 
-export function classifyErgs(ergs: number): { zone: ErgsZone; message: string } {
+export function classifyErgs(
+  ergs: number,
+  lang: SoilLang = "en",
+): { zone: ErgsZone; message: string } {
   if (ergs < 200) {
     return {
       zone: "low_energy",
-      message:
-        "Low Energy / Mineral Starvation — prioritize mineral inputs plus carbon/humates.",
+      message: soilEngineMsg(lang, "soil.engine.ergs.lowEnergy"),
     };
   }
   if (ergs <= 600) {
     return {
       zone: "optimal",
-      message: "Optimal RBTI Zone — ideal electromagnetic energy release.",
+      message: soilEngineMsg(lang, "soil.engine.ergs.optimal"),
     };
   }
   if (ergs < ERGS_LOCKOUT) {
     return {
       zone: "elevated",
-      message:
-        "Elevated Conductivity — reduce soluble salt fertilizers; favor slow-release minerals.",
+      message: soilEngineMsg(lang, "soil.engine.ergs.elevated"),
     };
   }
   return {
     zone: "salt_toxicity",
-    message:
-      "Salt / Fertilizer Toxicity Alert — Stop all soluble mineral/fertilizer applications immediately; flush with irrigation, humates, and microbial cover.",
+    message: soilEngineMsg(lang, "soil.engine.ergs.saltToxicity"),
   };
 }
 
 /** Null / missing ERGS is unmeasured — never coerced to 0 / low energy. */
 export function classifyErgsReading(
   ergs: number | null | undefined,
+  lang: SoilLang = "en",
 ): { zone: ErgsZone; message: string } {
   if (!isErgsMeasured(ergs)) {
-    return { zone: "not_measured", message: ERGS_NOT_MEASURED_MESSAGE };
+    return {
+      zone: "not_measured",
+      message: soilEngineMsg(lang, "soil.engine.ergs.notMeasured"),
+    };
   }
-  return classifyErgs(ergs);
+  return classifyErgs(ergs, lang);
 }
 
 export function ergsTriggersLockout(ergs: number | null | undefined): boolean {
@@ -578,9 +645,13 @@ function solubleRateFactor(ergs: number | null | undefined): number {
   return isErgsMeasured(ergs) ? 1 : UNMEASURED_ERGS_SOLUBLE_FACTOR;
 }
 
-function unmeasuredSolubleReason(reason: string, ergs: number | null): string {
+function unmeasuredSolubleReason(
+  reason: string,
+  ergs: number | null,
+  lang: SoilLang = "en",
+): string {
   if (isErgsMeasured(ergs)) return reason;
-  return `${reason} Rate reduced 50% because ERGS was not measured.`;
+  return soilEngineMsg(lang, "soil.engine.reason.unmeasuredSoluble", { reason });
 }
 
 export function potashTarget(cropType: CropType): number {
@@ -654,6 +725,7 @@ function hasAnyTraceInput(input: SoilTestInput): boolean {
 export function generateTraceRecommendations(
   input: SoilTestInput,
   result: SoilBalanceResult,
+  lang: SoilLang = "en",
 ): Pick<
   SoilBalanceResult,
   "traceAmendments" | "traceDeferredMessage" | "traceNotes"
@@ -681,6 +753,7 @@ export function generateTraceRecommendations(
         calciumDeficit,
         phosphateDeficit,
         input.ergs,
+        lang,
       ),
     };
   }
@@ -695,25 +768,30 @@ export function generateTraceRecommendations(
 
     // High pH locks Iron; skip Ferrous Sulfate before the standard iron rate.
     if (mineral === "iron" && input.pH > PH_RANGE.max) {
-      traceNotes.push(HIGH_PH_IRON_NOTE);
+      traceNotes.push(soilEngineMsg(lang, "soil.engine.trace.highPhIron"));
       continue;
     }
 
     const deficitPpm = targetPpm - reading;
     const deficitLbsPerAcre = deficitPpm * PPM_TO_LBS_PER_ACRE;
-    const product = TRACE_PRODUCTS[mineral];
+    const product = localizedTraceProduct(lang, mineral);
     const productLbsPerAcre = deficitLbsPerAcre / TRACE_PRODUCT_FRACTIONS[mineral];
     const solubleFactor = solubleRateFactor(input.ergs);
     const displayProductLbs = round1(productLbsPerAcre * solubleFactor);
     const displayElementLbs = round1(deficitLbsPerAcre * solubleFactor);
-    const elementName = TRACE_ELEMENT_NAMES[mineral];
+    const elementName = localizedTraceElement(lang, mineral);
     traceAmendments.push({
       mineral,
       product,
       deficitPpm: round1(deficitPpm),
       deficitLbsPerAcre: displayElementLbs,
       productLbsPerAcre: displayProductLbs,
-      instruction: `Apply ${displayProductLbs} lbs/acre of ${product} to supply ${displayElementLbs} lbs/acre of ${elementName}.`,
+      instruction: soilEngineMsg(lang, "soil.engine.trace.instruction", {
+        productLbs: String(displayProductLbs),
+        product,
+        elementLbs: String(displayElementLbs),
+        element: elementName,
+      }),
     });
   }
 
@@ -730,7 +808,10 @@ export function generateTraceRecommendations(
 // Core soil balance
 // ---------------------------------------------------------------------------
 
-export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
+export function calculateSoilBalance(
+  input: SoilTestInput,
+  lang: SoilLang = "en",
+): SoilBalanceResult {
   const warnings: WarningFlag[] = [];
   const purities = mergePurities(input.purities);
   const extractionSupported = !UNSUPPORTED_EXTRACTIONS.includes(input.extraction);
@@ -739,8 +820,7 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings.push({
       code: "extraction_unsupported",
       severity: "critical",
-      message:
-        "Mehlich-3, Bray, and Olsen results are not calibrated to Reams/Morgan targets. Use Morgan (lab) or LaMotte (DIY) extraction only.",
+      message: soilEngineMsg(lang, "soil.engine.warn.extractionUnsupported"),
     });
   }
 
@@ -748,8 +828,7 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings.push({
       code: "lamotte_note",
       severity: "info",
-      message:
-        "LaMotte kit values accepted. Enter as printed; use ppm if your kit reports ppm (converted at ×2 to lbs/acre).",
+      message: soilEngineMsg(lang, "soil.engine.warn.lamotteNote"),
     });
   }
 
@@ -782,7 +861,12 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings.push({
       code: "ph_out_of_range",
       severity: "warning",
-      message: `Soil pH ${input.pH} is outside the acceptable RBTI window (${PH_RANGE.min}–${PH_RANGE.max}; ideal ${IDEAL_PH}).`,
+      message: soilEngineMsg(lang, "soil.engine.warn.phOutOfRange", {
+        ph: String(input.pH),
+        min: String(PH_RANGE.min),
+        max: String(PH_RANGE.max),
+        ideal: String(IDEAL_PH),
+      }),
     });
   }
 
@@ -801,8 +885,7 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings.push({
       code: "dolomitic_lime_forbidden",
       severity: "warning",
-      message:
-        "Do not use Dolomitic Lime. Magnesium is already adequate or Ca:Mg is tight (< 6.5). Excess magnesium tightens soil and blocks calcium uptake. Prefer high-calcium limestone or gypsum as appropriate for pH.",
+      message: soilEngineMsg(lang, "soil.engine.warn.dolomitic"),
     });
   }
 
@@ -810,11 +893,14 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings.push({
       code: "ca_mg_ratio",
       severity: "info",
-      message: `Ca:Mg ratio is ${round1(caToMg)}:1 (ideal ≈ ${CA_MG_RATIO_IDEAL}:1).`,
+      message: soilEngineMsg(lang, "soil.engine.warn.caMgRatio", {
+        ratio: String(round1(caToMg)),
+        ideal: String(CA_MG_RATIO_IDEAL),
+      }),
     });
   }
 
-  const ergs = classifyErgsReading(input.ergs);
+  const ergs = classifyErgsReading(input.ergs, lang);
   if (ergs.zone === "salt_toxicity") {
     warnings.push({
       code: "ergs_salt_toxicity",
@@ -837,16 +923,14 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings.push({
       code: "ergs_not_measured",
       severity: "info",
-      message:
-        "ERGS not measured. Soluble fertilizer rates are reduced by 50%.",
+      message: soilEngineMsg(lang, "soil.engine.ergs.notMeasuredRates"),
     });
   }
 
   warnings.push({
     code: "no_muriate",
     severity: "info",
-    message:
-      "Never apply Potassium Chloride (muriate of potash, 0-0-60). Use Potassium Sulfate (0-0-50), composted manure, or kelp when potash is needed.",
+    message: soilEngineMsg(lang, "soil.engine.warn.noMuriate"),
   });
 
   // Deficits (floored at 0). Nitrate and ammonium stay independent.
@@ -874,18 +958,21 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     const caCredit = softRockLbs * purities.softRockPhosphateCa;
     calciumDeficit = Math.max(0, calciumDeficit - caCredit);
     amendments.push({
-      product: "Soft Rock Phosphate (Colloidal Phosphate)",
+      productId: "softRockPhosphate",
+      product: localizedProduct(lang, "softRockPhosphate"),
       lbsPerAcre: round1(softRockLbs),
       thisSeasonLbsPerAcre: round1(softRockLbs),
       followUpLbsPerAcre: 0,
-      reason: `Supply ${round1(phosphateDeficit)} lbs/acre P₂O₅ deficit (≈${Math.round(purities.softRockPhosphateP2o5 * 100)}% total P₂O₅). Secondary Ca credit applied to lime/gypsum.`,
+      reason: soilEngineMsg(lang, "soil.engine.reason.softRock", {
+        deficit: String(round1(phosphateDeficit)),
+        pct: String(Math.round(purities.softRockPhosphateP2o5 * 100)),
+      }),
     });
   } else if (phosphateDeficit > 0 && haltSoluble) {
     warnings.push({
       code: "halt_phosphate",
       severity: "critical",
-      message:
-        "Phosphate deficit detected but soluble/mineral applications are halted due to ERGS salt toxicity. Flush and restore energy before applying soft rock phosphate.",
+      message: soilEngineMsg(lang, "soil.engine.warn.haltPhosphate"),
     });
   }
 
@@ -895,35 +982,56 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
       const limeLbs = calciumDeficit / purities.calciticLimeCa;
       const split = splitSeasonCap(limeLbs, LIME_GYPSUM_SEASON_CAP);
       amendments.push({
-        product: "High-Calcium Limestone (Calcitic Lime)",
+        productId: "calciticLime",
+        product: localizedProduct(lang, "calciticLime"),
         lbsPerAcre: round1(limeLbs),
         thisSeasonLbsPerAcre: round1(split.thisSeason),
         followUpLbsPerAcre: round1(split.followUp),
-        reason:
-          caMgRatioTight
-            ? `Ca:Mg is ${round1(caToMg ?? 0)}:1 (below ${CA_MG_RATIO_IDEAL}:1). Raise calcium to ${round1(calciumAmendmentTarget)} lbs/acre with calcitic lime (≈${Math.round(purities.calciticLimeCa * 100)}% Ca) to widen the ratio. Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`
-            : `pH ${input.pH} < ${IDEAL_PH}: raise calcium with calcitic lime (≈${Math.round(purities.calciticLimeCa * 100)}% Ca). Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`,
+        reason: caMgRatioTight
+          ? soilEngineMsg(lang, "soil.engine.reason.calciticTight", {
+              ratio: String(round1(caToMg ?? 0)),
+              ideal: String(CA_MG_RATIO_IDEAL),
+              target: String(round1(calciumAmendmentTarget)),
+              pct: String(Math.round(purities.calciticLimeCa * 100)),
+              cap: String(LIME_GYPSUM_SEASON_CAP),
+            })
+          : soilEngineMsg(lang, "soil.engine.reason.calciticPh", {
+              ph: String(input.pH),
+              ideal: String(IDEAL_PH),
+              pct: String(Math.round(purities.calciticLimeCa * 100)),
+              cap: String(LIME_GYPSUM_SEASON_CAP),
+            }),
       });
     } else {
       const gypsumLbs = calciumDeficit / purities.gypsumCa;
       const split = splitSeasonCap(gypsumLbs, LIME_GYPSUM_SEASON_CAP);
       amendments.push({
-        product: "Gypsum (Calcium Sulfate)",
+        productId: "gypsum",
+        product: localizedProduct(lang, "gypsum"),
         lbsPerAcre: round1(gypsumLbs),
         thisSeasonLbsPerAcre: round1(split.thisSeason),
         followUpLbsPerAcre: round1(split.followUp),
-        reason:
-          caMgRatioTight
-            ? `Ca:Mg is ${round1(caToMg ?? 0)}:1 (below ${CA_MG_RATIO_IDEAL}:1). Add calcium to ${round1(calciumAmendmentTarget)} lbs/acre with gypsum (≈${Math.round(purities.gypsumCa * 100)}% Ca) to widen the ratio. Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`
-            : `pH ${input.pH} ≥ ${IDEAL_PH}: add calcium without raising pH further (≈${Math.round(purities.gypsumCa * 100)}% Ca). Cap ${LIME_GYPSUM_SEASON_CAP} lbs/acre per season.`,
+        reason: caMgRatioTight
+          ? soilEngineMsg(lang, "soil.engine.reason.gypsumTight", {
+              ratio: String(round1(caToMg ?? 0)),
+              ideal: String(CA_MG_RATIO_IDEAL),
+              target: String(round1(calciumAmendmentTarget)),
+              pct: String(Math.round(purities.gypsumCa * 100)),
+              cap: String(LIME_GYPSUM_SEASON_CAP),
+            })
+          : soilEngineMsg(lang, "soil.engine.reason.gypsumPh", {
+              ph: String(input.pH),
+              ideal: String(IDEAL_PH),
+              pct: String(Math.round(purities.gypsumCa * 100)),
+              cap: String(LIME_GYPSUM_SEASON_CAP),
+            }),
       });
     }
   } else if (calciumDeficit > 0 && haltSoluble) {
     warnings.push({
       code: "halt_calcium",
       severity: "critical",
-      message:
-        "Calcium deficit detected but mineral applications are halted due to ERGS salt toxicity.",
+      message: soilEngineMsg(lang, "soil.engine.warn.haltCalcium"),
     });
   }
 
@@ -942,7 +1050,14 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings.push({
       code: "pk_ratio_blocks_k",
       severity: "warning",
-      message: `Potash is below the ${input.cropType === "forage" ? "forage 4:1" : "row crop 2:1"} P:K framework, but current phosphate cannot support more K₂O without breaking the ratio.`,
+      message: soilEngineMsg(lang, "soil.engine.warn.pkBlocksK", {
+        framework: soilEngineMsg(
+          lang,
+          input.cropType === "forage"
+            ? "soil.engine.crop.forageFramework"
+            : "soil.engine.crop.rowCropFramework",
+        ),
+      }),
     });
   }
 
@@ -950,22 +1065,28 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     const kSulfateLbs =
       (potashDeficit / purities.potassiumSulfateK2o) *
       solubleRateFactor(input.ergs);
+    const potashReason = soilEngineMsg(lang, "soil.engine.reason.potash", {
+      deficit: String(round1(potashDeficit)),
+      pk: soilEngineMsg(
+        lang,
+        input.cropType === "forage"
+          ? "soil.engine.crop.foragePk"
+          : "soil.engine.crop.rowCropPk",
+      ),
+    });
     amendments.push({
-      product: "Potassium Sulfate (0-0-50)",
+      productId: "potassiumSulfate",
+      product: localizedProduct(lang, "potassiumSulfate"),
       lbsPerAcre: round1(kSulfateLbs),
       thisSeasonLbsPerAcre: round1(kSulfateLbs),
       followUpLbsPerAcre: 0,
-      reason: unmeasuredSolubleReason(
-        `Supply ${round1(potashDeficit)} lbs/acre K₂O toward ${input.cropType === "forage" ? "4:1 forage" : "2:1 row crop"} P:K target. Never use muriate of potash.`,
-        input.ergs,
-      ),
+      reason: unmeasuredSolubleReason(potashReason, input.ergs, lang),
     });
   } else if (potashDeficit > 0 && haltSoluble) {
     warnings.push({
       code: "halt_potash",
       severity: "critical",
-      message:
-        "Potash deficit detected but soluble fertilizers are halted due to ERGS salt toxicity.",
+      message: soilEngineMsg(lang, "soil.engine.warn.haltPotash"),
     });
   }
 
@@ -974,15 +1095,23 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     if (input.pH < PH_AMMONIUM_SULFATE_MIN) {
       const calciumNitrateLbs =
         (ammoniumDeficit / CALCIUM_NITRATE_N) * solubleFactor;
+      const calciumNitrateReason = soilEngineMsg(
+        lang,
+        "soil.engine.reason.calciumNitrate",
+        {
+          ph: String(input.pH),
+          minPh: String(PH_AMMONIUM_SULFATE_MIN),
+          deficit: String(round1(ammoniumDeficit)),
+          pct: String(CALCIUM_NITRATE_N * 100),
+        },
+      );
       amendments.push({
-        product: "Calcium Nitrate",
+        productId: "calciumNitrate",
+        product: localizedProduct(lang, "calciumNitrate"),
         lbsPerAcre: round1(calciumNitrateLbs),
         thisSeasonLbsPerAcre: round1(calciumNitrateLbs),
         followUpLbsPerAcre: 0,
-        reason: unmeasuredSolubleReason(
-          `pH ${input.pH} < ${PH_AMMONIUM_SULFATE_MIN}: do not apply acidifying ammonium sulfate. Supply ${round1(ammoniumDeficit)} lbs/acre NH₄ deficit with calcium nitrate (≈${CALCIUM_NITRATE_N * 100}% N).`,
-          input.ergs,
-        ),
+        reason: unmeasuredSolubleReason(calciumNitrateReason, input.ergs, lang),
       });
     } else {
       const ammoniumSulfateLbs =
@@ -991,22 +1120,28 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
         ammoniumSulfateLbs,
         AMMONIUM_SULFATE_APPLICATION_CAP,
       );
+      const ammoniumReason = soilEngineMsg(
+        lang,
+        "soil.engine.reason.ammoniumSulfate",
+        {
+          deficit: String(round1(ammoniumDeficit)),
+          pct: String(Math.round(AMMONIUM_SULFATE_N * 100)),
+          cap: String(AMMONIUM_SULFATE_APPLICATION_CAP),
+        },
+      );
       amendments.push({
-        product: "Ammonium Sulfate",
+        productId: "ammoniumSulfate",
+        product: localizedProduct(lang, "ammoniumSulfate"),
         lbsPerAcre: round1(ammoniumSulfateLbs),
         thisSeasonLbsPerAcre: round1(split.thisSeason),
         followUpLbsPerAcre: round1(split.followUp),
-        reason: unmeasuredSolubleReason(
-          `Supply ${round1(ammoniumDeficit)} lbs/acre NH₄ deficit with ammonium sulfate (≈${Math.round(AMMONIUM_SULFATE_N * 100)}% N). Cap ${AMMONIUM_SULFATE_APPLICATION_CAP} lbs/acre per application.`,
-          input.ergs,
-        ),
+        reason: unmeasuredSolubleReason(ammoniumReason, input.ergs, lang),
       });
       if (ammoniumSulfateLbs > AMMONIUM_SULFATE_APPLICATION_CAP) {
         warnings.push({
           code: "ammonium_sulfate_cap",
           severity: "warning",
-          message:
-            "Calculated deficit exceeds safe limits. Apply in split doses over multiple weeks.",
+          message: soilEngineMsg(lang, "soil.engine.warn.ammoniumCap"),
         });
       }
     }
@@ -1014,17 +1149,27 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings.push({
       code: "halt_ammonium",
       severity: "critical",
-      message:
-        "Ammonium deficit detected but soluble fertilizers are halted due to ERGS salt toxicity.",
+      message: soilEngineMsg(lang, "soil.engine.warn.haltAmmonium"),
     });
   }
 
   if (pToK !== null && pToK !== Infinity && pToK < pToKTarget * 0.75) {
-    const pkCropLabel = input.cropType === "forage" ? "forage" : "row crop";
+    const pkCropLabel = soilEngineMsg(
+      lang,
+      input.cropType === "forage"
+        ? "soil.engine.crop.forage"
+        : "soil.engine.crop.rowCrop",
+    );
     const pkLowMessage =
       phosphateDeficit > 0
-        ? `P₂O₅:K₂O ratio is ${round1(pToK)}:1 — below the ${pToKTarget}:1 ${pkCropLabel} target. Favor phosphate before potash.`
-        : `P₂O₅:K₂O ratio is ${round1(pToK)}:1 — below target. Phosphorus is adequate but Potassium is excessive. Do not add phosphate; reduce potassium inputs.`;
+        ? soilEngineMsg(lang, "soil.engine.warn.pkRatioLowFavorP", {
+            ratio: String(round1(pToK)),
+            target: String(pToKTarget),
+            crop: pkCropLabel,
+          })
+        : soilEngineMsg(lang, "soil.engine.warn.pkRatioLowExcessK", {
+            ratio: String(round1(pToK)),
+          });
     warnings.push({
       code: "pk_ratio_low",
       severity: "warning",
@@ -1041,7 +1186,10 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings.push({
       code: "ca_mg_ratio_tight",
       severity: "warning",
-      message: `Ca:Mg is ${round1(caToMg ?? 0)}:1, below the ${CA_MG_RATIO_IDEAL}:1 target. Magnesium amendments, including Epsom salt and dolomitic lime, are withheld. Raise calcium with high-calcium lime or gypsum to widen the ratio.`,
+      message: soilEngineMsg(lang, "soil.engine.warn.caMgTight", {
+        ratio: String(round1(caToMg ?? 0)),
+        ideal: String(CA_MG_RATIO_IDEAL),
+      }),
     });
   }
 
@@ -1094,7 +1242,7 @@ export function calculateSoilBalance(input: SoilTestInput): SoilBalanceResult {
     warnings,
   };
 
-  const traces = generateTraceRecommendations(input, coreResult);
+  const traces = generateTraceRecommendations(input, coreResult, lang);
   const warningsWithTraces = [...coreResult.warnings];
   if (traces.traceNotes) {
     for (const note of traces.traceNotes) {
