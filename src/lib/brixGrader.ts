@@ -24,8 +24,8 @@ export interface BrixGraderViewModel {
   benchmarks?: BrixBenchmarks;
   /** Results (badge / progress / pest) visible only for valid input. */
   showResults: boolean;
-  /** Phase A: handoff is never enabled / wired. */
-  handoffEnabled: false;
+  /** Phase B: handoff CTA enabled whenever results are shown. */
+  handoffEnabled: boolean;
   lineQuality: LineQuality;
 }
 
@@ -96,7 +96,7 @@ export function evaluateBrixGrader(input: {
     pestStatus: getPestPressureStatus(parsed.value, benchmarks.good),
     benchmarks,
     showResults: true,
-    handoffEnabled: false,
+    handoffEnabled: true,
     lineQuality,
   };
 }
