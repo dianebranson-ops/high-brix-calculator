@@ -49,16 +49,19 @@ describe("Home page body i18n", () => {
     expect(home.subtitle).toContain("Morgan");
     expect(home.subtitle).toContain("LaMotte");
     expect(home.subtitle).toContain("°Brix");
+    expect(home.subtitle).toContain("consejo foliar y de riego");
     expect(home.ctaSoil).toBe("Equilibrar suelo");
     expect(home.ctaBrix).toBe("Brix de la planta");
     expect(home.ctaFoliar).toBe("Foliar y riego");
     expect(home.toolsTitle).toBe("Tres herramientas de campo");
+    expect(home.toolsSubtitle).toContain("consejo foliar y de riego");
     expect(home.soilTitle).toBe("Equilibrio del suelo");
     expect(home.soilBody).toContain("ERGS");
     expect(home.soilBody).toContain("Morgan");
     expect(home.soilBody).toContain("LaMotte");
     expect(home.brixTitle).toBe("Brix de la planta");
     expect(home.foliarTitle).toBe("Foliar y riego");
+    expect(home.foliarBody).toMatch(/riego|foliar/i);
     expect(home.plansTitle).toBe("Planes (próximamente)");
     expect(home.planFree).toBe("Gratis");
     expect(home.freeFeatureSoil).toBe("Calculadora de equilibrio de suelo");
@@ -76,10 +79,13 @@ describe("Home page body i18n", () => {
     expect(home.ctaSoil).toBe("Balance soil");
     expect(home.ctaBrix).toBe("Plant Brix");
     expect(home.ctaFoliar).toBe("Foliar & Drench");
+    expect(home.subtitle).toContain("foliar & drench advice");
     expect(home.toolsTitle).toBe("Three field tools");
+    expect(home.toolsSubtitle).toContain("foliar & drench advice");
     expect(home.soilTitle).toBe("Soil balancing");
     expect(home.brixTitle).toBe("Plant Brix");
     expect(home.foliarTitle).toBe("Foliar & Drench");
+    expect(home.foliarBody).toMatch(/drench|foliar/i);
     expect(home.plansTitle).toBe("Plans (coming soon)");
   });
 
