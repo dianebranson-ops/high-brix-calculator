@@ -123,9 +123,6 @@ function inRange(n: number, min: number, max: number): boolean {
   return Number.isFinite(n) && n >= min && n <= max;
 }
 
-const DIY_CHIP_BASE =
-  "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium cursor-pointer hover:opacity-80";
-
 interface DiyQuickPickChip {
   value: number;
   /** LaMotte chart color on the swatch only. */
@@ -234,12 +231,12 @@ function DiyQuickPickChips({
   onPick: (value: number) => void;
 }) {
   return (
-    <div className="mt-1 flex flex-wrap gap-1">
+    <div className="diy-quick-pick">
       {chips.map((chip) => (
         <button
           key={chip.value}
           type="button"
-          className={`${DIY_CHIP_BASE} ${chip.className}`}
+          className={`diy-quick-pick-chip ${chip.className}`}
           aria-label={
             ariaUnit
               ? `${ariaPrefix} ${chip.label} ${ariaUnit}`
@@ -248,7 +245,7 @@ function DiyQuickPickChips({
           onClick={() => onPick(chip.value)}
         >
           <span
-            className={`inline-block h-2.5 w-2.5 shrink-0 rounded-sm ${chip.swatchClassName}`}
+            className={`diy-quick-pick-swatch ${chip.swatchClassName}`}
             aria-hidden
           />
           {chip.label}
