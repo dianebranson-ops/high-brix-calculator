@@ -411,6 +411,153 @@ export const translations = {
         afterAmendment: "After amendment:",
         ratioLine: "{currentLabel} {current} → {afterLabel} {after}",
       },
+      severity: {
+        info: "info",
+        warning: "warning",
+        critical: "critical",
+      },
+      print: {
+        title: "Soil balancing report",
+        dateGenerated: "Date generated",
+        sampleSource: "Sample source",
+        cropType: "Crop type",
+        extractionMethod: "Extraction method",
+        inputUnits: "Input units",
+        labSource: "Lab — {extraction}",
+        diySource: "LaMotte DIY kit",
+        submittedInputs: "Submitted inputs",
+        parameter: "Parameter",
+        value: "Value",
+        unit: "Unit",
+        energyRatios: "Energy and ratios",
+        ergsZoneLine: "ERGS zone: {zone}. {message}",
+        phosphateP2o5: "Phosphate P2O5",
+        potashK2o: "Potash K2O",
+        nitrateNo3: "Nitrate NO3",
+        ammoniumNh4: "Ammonium NH4",
+        convertedValues: "Converted values (lbs/acre)",
+        targets: "Targets",
+        target: "Target",
+        deficits: "Deficits (lbs/acre)",
+        deficit: "Deficit",
+        amendments: "Amendments ({unit})",
+        noAmendments: "No mineral amendments recommended for this reading.",
+        apply: "Apply {primary} ({alternate}).",
+        followUpApply: "Follow-up: Apply {primary} ({alternate}).",
+        amountLbsAcre: "{amount} lbs/acre",
+        amountGarden: "{amount} lbs/1,000 sq ft",
+        amountKgHa: "{amount} kg/ha",
+        amountKg100: "{amount} kg/100 m²",
+        magnesiumRange: "{min}–{max} lbs/acre",
+        lbsAcreSuffix: "{amount} lbs/acre",
+      },
+      engine: {
+        ergs: {
+          lowEnergy:
+            "Low Energy / Mineral Starvation — prioritize mineral inputs plus carbon/humates.",
+          optimal: "Optimal RBTI Zone — ideal electromagnetic energy release.",
+          elevated:
+            "Elevated Conductivity — reduce soluble salt fertilizers; favor slow-release minerals.",
+          saltToxicity:
+            "Salt / Fertilizer Toxicity Alert — Stop all soluble mineral/fertilizer applications immediately; flush with irrigation, humates, and microbial cover.",
+          notMeasured: "Not Measured",
+          notMeasuredRates:
+            "ERGS not measured. Soluble fertilizer rates are reduced by 50%.",
+        },
+        product: {
+          softRockPhosphate: "Soft Rock Phosphate (Colloidal Phosphate)",
+          calciticLime: "High-Calcium Limestone (Calcitic Lime)",
+          gypsum: "Gypsum (Calcium Sulfate)",
+          potassiumSulfate: "Potassium Sulfate (0-0-50)",
+          calciumNitrate: "Calcium Nitrate",
+          ammoniumSulfate: "Ammonium Sulfate",
+          solubor: "Solubor",
+          copperSulfate: "Copper Sulfate",
+          ferrousSulfate: "Ferrous Sulfate",
+          manganeseSulfate: "Manganese Sulfate",
+          zincSulfate: "Zinc Sulfate (Monohydrate)",
+        },
+        element: {
+          boron: "Boron",
+          copper: "Copper",
+          iron: "Iron",
+          manganese: "Manganese",
+          zinc: "Zinc",
+          calcium: "Calcium",
+          phosphorus: "Phosphorus",
+        },
+        crop: {
+          forage: "forage",
+          rowCrop: "row crop",
+          forageFramework: "forage 4:1",
+          rowCropFramework: "row crop 2:1",
+          foragePk: "4:1 forage",
+          rowCropPk: "2:1 row crop",
+        },
+        warn: {
+          extractionUnsupported:
+            "Mehlich-3, Bray, and Olsen results are not calibrated to Reams/Morgan targets. Use Morgan (lab) or LaMotte (DIY) extraction only.",
+          lamotteNote:
+            "LaMotte kit values accepted. Enter as printed; use ppm if your kit reports ppm (converted at ×2 to lbs/acre).",
+          phOutOfRange:
+            "Soil pH {ph} is outside the acceptable RBTI window ({min}–{max}; ideal {ideal}).",
+          dolomitic:
+            "Do not use Dolomitic Lime. Magnesium is already adequate or Ca:Mg is tight (< 6.5). Excess magnesium tightens soil and blocks calcium uptake. Prefer high-calcium limestone or gypsum as appropriate for pH.",
+          caMgRatio:
+            "Ca:Mg ratio is {ratio}:1 (ideal ≈ {ideal}:1).",
+          noMuriate:
+            "Never apply Potassium Chloride (muriate of potash, 0-0-60). Use Potassium Sulfate (0-0-50), composted manure, or kelp when potash is needed.",
+          haltPhosphate:
+            "Phosphate deficit detected but soluble/mineral applications are halted due to ERGS salt toxicity. Flush and restore energy before applying soft rock phosphate.",
+          haltCalcium:
+            "Calcium deficit detected but mineral applications are halted due to ERGS salt toxicity.",
+          haltPotash:
+            "Potash deficit detected but soluble fertilizers are halted due to ERGS salt toxicity.",
+          haltAmmonium:
+            "Ammonium deficit detected but soluble fertilizers are halted due to ERGS salt toxicity.",
+          pkBlocksK:
+            "Potash is below the {framework} P:K framework, but current phosphate cannot support more K₂O without breaking the ratio.",
+          ammoniumCap:
+            "Calculated deficit exceeds safe limits. Apply in split doses over multiple weeks.",
+          pkRatioLowFavorP:
+            "P₂O₅:K₂O ratio is {ratio}:1 — below the {target}:1 {crop} target. Favor phosphate before potash.",
+          pkRatioLowExcessK:
+            "P₂O₅:K₂O ratio is {ratio}:1 — below target. Phosphorus is adequate but Potassium is excessive. Do not add phosphate; reduce potassium inputs.",
+          caMgTight:
+            "Ca:Mg is {ratio}:1, below the {ideal}:1 target. Magnesium amendments, including Epsom salt and dolomitic lime, are withheld. Raise calcium with high-calcium lime or gypsum to widen the ratio.",
+        },
+        reason: {
+          softRock:
+            "Supply {deficit} lbs/acre P₂O₅ deficit (≈{pct}% total P₂O₅). Secondary Ca credit applied to lime/gypsum.",
+          calciticTight:
+            "Ca:Mg is {ratio}:1 (below {ideal}:1). Raise calcium to {target} lbs/acre with calcitic lime (≈{pct}% Ca) to widen the ratio. Cap {cap} lbs/acre per season.",
+          calciticPh:
+            "pH {ph} < {ideal}: raise calcium with calcitic lime (≈{pct}% Ca). Cap {cap} lbs/acre per season.",
+          gypsumTight:
+            "Ca:Mg is {ratio}:1 (below {ideal}:1). Add calcium to {target} lbs/acre with gypsum (≈{pct}% Ca) to widen the ratio. Cap {cap} lbs/acre per season.",
+          gypsumPh:
+            "pH {ph} ≥ {ideal}: add calcium without raising pH further (≈{pct}% Ca). Cap {cap} lbs/acre per season.",
+          potash:
+            "Supply {deficit} lbs/acre K₂O toward {pk} P:K target. Never use muriate of potash.",
+          calciumNitrate:
+            "pH {ph} < {minPh}: do not apply acidifying ammonium sulfate. Supply {deficit} lbs/acre NH₄ deficit with calcium nitrate (≈{pct}% N).",
+          ammoniumSulfate:
+            "Supply {deficit} lbs/acre NH₄ deficit with ammonium sulfate (≈{pct}% N). Cap {cap} lbs/acre per application.",
+          unmeasuredSoluble:
+            "{reason} Rate reduced 50% because ERGS was not measured.",
+        },
+        trace: {
+          deferMacrosAndErgs:
+            "Trace minerals deferred. Stabilize primary macros ({macros}) and ERGS first.",
+          deferMacros:
+            "Trace minerals deferred. Stabilize primary macros ({macros}) first.",
+          deferErgs: "Trace minerals deferred. Stabilize ERGS first.",
+          instruction:
+            "Apply {productLbs} lbs/acre of {product} to supply {elementLbs} lbs/acre of {element}.",
+          highPhIron:
+            "High pH locks up soil Iron. Do not apply Iron Sulfate to soil. Apply chelated Iron (Fe-EDDHA) as a foliar spray, or acidify the soil with elemental sulfur before applying Iron.",
+        },
+      },
     },
   },
   es: {
@@ -829,6 +976,154 @@ export const translations = {
         current: "Actual:",
         afterAmendment: "Después de enmienda:",
         ratioLine: "{currentLabel} {current} → {afterLabel} {after}",
+      },
+      severity: {
+        info: "info",
+        warning: "advertencia",
+        critical: "crítica",
+      },
+      print: {
+        title: "Informe de balance de suelo",
+        dateGenerated: "Fecha de generación",
+        sampleSource: "Origen de la muestra",
+        cropType: "Tipo de cultivo",
+        extractionMethod: "Método de extracción",
+        inputUnits: "Unidades de entrada",
+        labSource: "Lab — {extraction}",
+        diySource: "Kit DIY LaMotte",
+        submittedInputs: "Datos enviados",
+        parameter: "Parámetro",
+        value: "Valor",
+        unit: "Unidad",
+        energyRatios: "Energía y proporciones",
+        ergsZoneLine: "Zona ERGS: {zone}. {message}",
+        phosphateP2o5: "Fosfato P2O5",
+        potashK2o: "Potasio K2O",
+        nitrateNo3: "Nitrato NO3",
+        ammoniumNh4: "Amonio NH4",
+        convertedValues: "Valores convertidos (lbs/acre)",
+        targets: "Objetivos",
+        target: "Objetivo",
+        deficits: "Déficits (lbs/acre)",
+        deficit: "Déficit",
+        amendments: "Enmiendas ({unit})",
+        noAmendments: "No se recomiendan enmiendas minerales para esta lectura.",
+        apply: "Aplicar {primary} ({alternate}).",
+        followUpApply: "Seguimiento: Aplicar {primary} ({alternate}).",
+        amountLbsAcre: "{amount} lbs/acre",
+        amountGarden: "{amount} lbs/1,000 sq ft",
+        amountKgHa: "{amount} kg/ha",
+        amountKg100: "{amount} kg/100 m²",
+        magnesiumRange: "{min}–{max} lbs/acre",
+        lbsAcreSuffix: "{amount} lbs/acre",
+      },
+      engine: {
+        ergs: {
+          lowEnergy:
+            "Baja energía / hambruna mineral — prioriza insumos minerales más carbono/humatos.",
+          optimal:
+            "Zona RBTI óptima — liberación ideal de energía electromagnética.",
+          elevated:
+            "Conductividad elevada — reduce fertilizantes de sales solubles; favorece minerales de liberación lenta.",
+          saltToxicity:
+            "Alerta de toxicidad por sales / fertilizante — Detén de inmediato todas las aplicaciones de minerales/fertilizantes solubles; lava con riego, humatos y cobertura microbiana.",
+          notMeasured: "No medido",
+          notMeasuredRates:
+            "ERGS no medido. Las dosis de fertilizante soluble se reducen 50%.",
+        },
+        product: {
+          softRockPhosphate: "Fosfato de roca blanda (fosfato coloidal)",
+          calciticLime: "Caliza de alto calcio (cal calcítica)",
+          gypsum: "Yeso (sulfato de calcio)",
+          potassiumSulfate: "Sulfato de potasio (0-0-50)",
+          calciumNitrate: "Nitrato de calcio",
+          ammoniumSulfate: "Sulfato de amonio",
+          solubor: "Solubor",
+          copperSulfate: "Sulfato de cobre",
+          ferrousSulfate: "Sulfato ferroso",
+          manganeseSulfate: "Sulfato de manganeso",
+          zincSulfate: "Sulfato de zinc (monohidrato)",
+        },
+        element: {
+          boron: "Boro",
+          copper: "Cobre",
+          iron: "Hierro",
+          manganese: "Manganeso",
+          zinc: "Zinc",
+          calcium: "Calcio",
+          phosphorus: "Fósforo",
+        },
+        crop: {
+          forage: "forraje",
+          rowCrop: "cultivo en hilera",
+          forageFramework: "forraje 4:1",
+          rowCropFramework: "cultivo en hilera 2:1",
+          foragePk: "forraje 4:1",
+          rowCropPk: "cultivo en hilera 2:1",
+        },
+        warn: {
+          extractionUnsupported:
+            "Los resultados Mehlich-3, Bray y Olsen no están calibrados a los objetivos Reams/Morgan. Usa solo extracción Morgan (lab) o LaMotte (DIY).",
+          lamotteNote:
+            "Se aceptan valores del kit LaMotte. Ingrésalos como aparecen; usa ppm si tu kit reporta ppm (convertido ×2 a lbs/acre).",
+          phOutOfRange:
+            "El pH del suelo {ph} está fuera de la ventana RBTI aceptable ({min}–{max}; ideal {ideal}).",
+          dolomitic:
+            "No uses cal dolomítica. El magnesio ya es adecuado o el Ca:Mg está ajustado (< 6.5). El exceso de magnesio compacta el suelo y bloquea la absorción de calcio. Prefiere caliza de alto calcio o yeso según el pH.",
+          caMgRatio:
+            "La proporción Ca:Mg es {ratio}:1 (ideal ≈ {ideal}:1).",
+          noMuriate:
+            "Nunca apliques cloruro de potasio (muriato de potasio, 0-0-60). Usa sulfato de potasio (0-0-50), estiércol compostado o kelp cuando se necesite potasio.",
+          haltPhosphate:
+            "Se detectó déficit de fosfato, pero las aplicaciones solubles/minerales están detenidas por toxicidad de sales ERGS. Lava y restaura la energía antes de aplicar fosfato de roca blanda.",
+          haltCalcium:
+            "Se detectó déficit de calcio, pero las aplicaciones minerales están detenidas por toxicidad de sales ERGS.",
+          haltPotash:
+            "Se detectó déficit de potasio, pero los fertilizantes solubles están detenidos por toxicidad de sales ERGS.",
+          haltAmmonium:
+            "Se detectó déficit de amonio, pero los fertilizantes solubles están detenidos por toxicidad de sales ERGS.",
+          pkBlocksK:
+            "El potasio está bajo el marco P:K de {framework}, pero el fosfato actual no puede sostener más K₂O sin romper la proporción.",
+          ammoniumCap:
+            "El déficit calculado supera los límites seguros. Aplica en dosis divididas durante varias semanas.",
+          pkRatioLowFavorP:
+            "La proporción P₂O₅:K₂O es {ratio}:1 — bajo el objetivo {target}:1 de {crop}. Favorece el fosfato antes que el potasio.",
+          pkRatioLowExcessK:
+            "La proporción P₂O₅:K₂O es {ratio}:1 — bajo el objetivo. El fósforo es adecuado pero el potasio es excesivo. No agregues fosfato; reduce los aportes de potasio.",
+          caMgTight:
+            "Ca:Mg es {ratio}:1, bajo el objetivo {ideal}:1. Se retienen las enmiendas de magnesio, incluida la sal de Epsom y la cal dolomítica. Eleva el calcio con cal de alto calcio o yeso para ampliar la proporción.",
+        },
+        reason: {
+          softRock:
+            "Cubrir déficit de {deficit} lbs/acre de P₂O₅ (≈{pct}% P₂O₅ total). Crédito secundario de Ca aplicado a cal/yeso.",
+          calciticTight:
+            "Ca:Mg es {ratio}:1 (bajo {ideal}:1). Eleva el calcio a {target} lbs/acre con cal calcítica (≈{pct}% Ca) para ampliar la proporción. Tope {cap} lbs/acre por temporada.",
+          calciticPh:
+            "pH {ph} < {ideal}: eleva el calcio con cal calcítica (≈{pct}% Ca). Tope {cap} lbs/acre por temporada.",
+          gypsumTight:
+            "Ca:Mg es {ratio}:1 (bajo {ideal}:1). Agrega calcio hasta {target} lbs/acre con yeso (≈{pct}% Ca) para ampliar la proporción. Tope {cap} lbs/acre por temporada.",
+          gypsumPh:
+            "pH {ph} ≥ {ideal}: agrega calcio sin subir más el pH (≈{pct}% Ca). Tope {cap} lbs/acre por temporada.",
+          potash:
+            "Cubrir {deficit} lbs/acre de K₂O hacia el objetivo P:K {pk}. Nunca uses muriato de potasio.",
+          calciumNitrate:
+            "pH {ph} < {minPh}: no apliques sulfato de amonio acidificante. Cubrir déficit de {deficit} lbs/acre de NH₄ con nitrato de calcio (≈{pct}% N).",
+          ammoniumSulfate:
+            "Cubrir déficit de {deficit} lbs/acre de NH₄ con sulfato de amonio (≈{pct}% N). Tope {cap} lbs/acre por aplicación.",
+          unmeasuredSoluble:
+            "{reason} Dosis reducida 50% porque ERGS no fue medido.",
+        },
+        trace: {
+          deferMacrosAndErgs:
+            "Minerales traza diferidos. Estabiliza primero los macros primarios ({macros}) y el ERGS.",
+          deferMacros:
+            "Minerales traza diferidos. Estabiliza primero los macros primarios ({macros}).",
+          deferErgs: "Minerales traza diferidos. Estabiliza primero el ERGS.",
+          instruction:
+            "Aplica {productLbs} lbs/acre de {product} para aportar {elementLbs} lbs/acre de {element}.",
+          highPhIron:
+            "El pH alto bloquea el hierro del suelo. No apliques sulfato de hierro al suelo. Aplica hierro quelatado (Fe-EDDHA) como aspersión foliar, o acidifica el suelo con azufre elemental antes de aplicar hierro.",
+        },
       },
     },
   },

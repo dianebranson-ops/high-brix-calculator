@@ -1001,3 +1001,98 @@ describe("foliar pH condition", () => {
     expect(unsure.focusInputs.join(" ")).not.toMatch(/liming foliar/i);
   });
 });
+
+describe("soil engine Spanish messages", () => {
+  it("emits Spanish ERGS, alerts, amendments, and product ids when lang is es", () => {
+    const en = calculateSoilBalance(
+      baseInput({
+        calcium: 800,
+        magnesium: 200,
+        phosphateP2o5: 150,
+        potashK2o: 80,
+        ammoniumNh4: 4,
+        pH: 6.0,
+        ergs: 250,
+      }),
+    );
+    const es = calculateSoilBalance(
+      baseInput({
+        calcium: 800,
+        magnesium: 200,
+        phosphateP2o5: 150,
+        potashK2o: 80,
+        ammoniumNh4: 4,
+        pH: 6.0,
+        ergs: 250,
+      }),
+      "es",
+    );
+
+    expect(es.ergsMessage).toBe(
+      "Zona RBTI óptima — liberación ideal de energía electromagnética.",
+    );
+    expect(es.ergsMessage).not.toBe(en.ergsMessage);
+
+    const muriate = es.warnings.find((w) => w.code === "no_muriate");
+    expect(muriate?.message).toMatch(/muriato/i);
+    expect(muriate?.message).not.toMatch(/Never apply/i);
+
+    const lime = es.amendments.find((a) => a.productId === "calciticLime");
+    expect(lime).toBeDefined();
+    expect(lime!.product).toMatch(/cal calcítica/i);
+    expect(lime!.reason).toMatch(/cal calcítica|Eleva el calcio/i);
+
+    const enLime = en.amendments.find((a) => a.productId === "calciticLime");
+    expect(enLime!.product).toMatch(/Calcitic Lime/);
+    expect(lime!.lbsPerAcre).toBe(enLime!.lbsPerAcre);
+  });
+
+  it("localizes ERGS salt toxicity and not-measured messages", () => {
+    const salt = classifyErgs(1200, "es");
+    expect(salt.zone).toBe("salt_toxicity");
+    expect(salt.message).toMatch(/toxicidad por sales/i);
+
+    const unmeasured = classifyErgsReading(null, "es");
+    expect(unmeasured.zone).toBe("not_measured");
+    expect(unmeasured.message).toBe("No medido");
+
+    const result = calculateSoilBalance(baseInput({ ergs: null }), "es");
+    const note = result.warnings.find((w) => w.code === "ergs_not_measured");
+    expect(note?.message).toMatch(/ERGS no medido/i);
+  });
+
+  it("localizes trace deferral macros and zinc instruction", () => {
+    const deferred = calculateSoilBalance(
+      baseInput({
+        calcium: 834,
+        zinc: 0.5,
+      }),
+      "es",
+    );
+    expect(deferred.traceDeferredMessage).toBe(
+      "Minerales traza diferidos. Estabiliza primero los macros primarios (Calcio).",
+    );
+
+    const zinc = calculateSoilBalance(
+      baseInput({
+        calcium: 4000,
+        zinc: 0.5,
+      }),
+      "es",
+    );
+    const zincAmd = zinc.traceAmendments?.find((a) => a.mineral === "zinc");
+    expect(zincAmd?.instruction).toBe(
+      "Aplica 8.3 lbs/acre de Sulfato de zinc (monohidrato) para aportar 3 lbs/acre de Zinc.",
+    );
+  });
+
+  it("keeps English output when lang defaults to en", () => {
+    const result = calculateSoilBalance(
+      baseInput({ calcium: 4000, zinc: 0.5 }),
+    );
+    const zinc = result.traceAmendments?.find((a) => a.mineral === "zinc");
+    expect(zinc?.instruction).toBe(
+      "Apply 8.3 lbs/acre of Zinc Sulfate (Monohydrate) to supply 3 lbs/acre of Zinc.",
+    );
+  });
+});
