@@ -504,6 +504,8 @@ export const translations = {
         mehlich3Unsupported: "Mehlich-3 (not supported)",
         brayUnsupported: "Bray (not supported)",
         olsenUnsupported: "Olsen (not supported)",
+        morganTargetsNote:
+          "Targets assume Morgan extraction. Mehlich-3, Bray, and Olsen reports use different baselines.",
         inputUnits: "Input units",
         ppmTimesTwo: "ppm (×2 → lbs/acre)",
         pkReportingForm: "P / K Reporting Form",
@@ -1312,6 +1314,8 @@ export const translations = {
         mehlich3Unsupported: "Mehlich-3 (no compatible)",
         brayUnsupported: "Bray (no compatible)",
         olsenUnsupported: "Olsen (no compatible)",
+        morganTargetsNote:
+          "Los objetivos asumen extracción Morgan. Los informes Mehlich-3, Bray y Olsen usan bases distintas.",
         inputUnits: "Unidades de entrada",
         ppmTimesTwo: "ppm (×2 → lbs/acre)",
         pkReportingForm: "Forma de reporte P / K",
