@@ -481,7 +481,7 @@ export function SoilPrintReport({
                 </article>
               );
             })}
-            <p>{t("soil.result.seeFoliarDrench")}</p>
+            <p className="print-foliar-hint">{t("soil.result.seeFoliarDrench")}</p>
           </>
         )}
       </section>
