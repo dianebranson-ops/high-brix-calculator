@@ -821,6 +821,9 @@ export function SoilBalancer() {
                 </select>
               </label>
             </div>
+            <p className="text-xs text-[var(--ink-muted)]">
+              {t("soil.form.morganTargetsNote")}
+            </p>
 
             <label className="block">
               <span className="label">{t("soil.form.pkReportingForm")}</span>
