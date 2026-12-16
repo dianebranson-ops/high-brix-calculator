@@ -595,6 +595,8 @@ export const translations = {
         ergsElevated: "elevated",
         ergsSaltToxicity: "salt toxicity",
         targetPk: "Target P:K",
+        no3Nh4: "NO₃:NH₄",
+        targetNo3Nh4: "Target 1:1",
         dolomiticLime: "Dolomitic lime",
         allowed: "Allowed",
         allowedEpsomPreferred: "Allowed — Epsom salts preferred for Mg",
@@ -606,6 +608,8 @@ export const translations = {
         amendmentsUnitKgHa: "kg/ha",
         amendmentsUnitKg100: "kg/100 m²",
         noAmendments: "No mineral amendments recommended for this reading.",
+        seeFoliarDrench:
+          "For liquid drenches and foliar sprays, see the Foliar & Drench tab.",
         applyGarden: "Apply {amount} lbs / 1,000 sq ft",
         applyAcre: "Apply {amount} lbs/acre",
         applyKgHa: "Apply {amount} kg/ha",
@@ -1406,6 +1410,8 @@ export const translations = {
         ergsElevated: "elevado",
         ergsSaltToxicity: "toxicidad por sales",
         targetPk: "Objetivo P:K",
+        no3Nh4: "NO₃:NH₄",
+        targetNo3Nh4: "Objetivo 1:1",
         dolomiticLime: "Cal dolomítica",
         allowed: "Permitida",
         allowedEpsomPreferred:
@@ -1418,6 +1424,8 @@ export const translations = {
         amendmentsUnitKgHa: "kg/ha",
         amendmentsUnitKg100: "kg/100 m²",
         noAmendments: "No se recomiendan enmiendas minerales para esta lectura.",
+        seeFoliarDrench:
+          "Para riegos líquidos y aspersiones foliares, consulta la pestaña Foliar y Riego.",
         applyGarden: "Aplicar {amount} lbs / 1,000 sq ft",
         applyAcre: "Aplicar {amount} lbs/acre",
         applyKgHa: "Aplicar {amount} kg/ha",

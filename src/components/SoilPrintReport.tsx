@@ -15,6 +15,7 @@ import {
   type SoilBalanceResult,
   type SoilTestInput,
 } from "@/lib/soilCalculator";
+import { formatNo3ToNh4Ratio } from "@/lib/soilRatioDisplay";
 
 type InputMode = "lab" | "diy";
 type Translate = (key: string) => string;
@@ -341,6 +342,16 @@ export function SoilPrintReport({
               <td>{printedTargetPToK}:1</td>
             </tr>
             <tr>
+              <th>{t("soil.result.no3Nh4")}</th>
+              <td>
+                {formatNo3ToNh4Ratio(
+                  result.valuesLbsPerAcre.nitrateNo3,
+                  result.valuesLbsPerAcre.ammoniumNh4,
+                )}{" "}
+                ({t("soil.result.targetNo3Nh4")})
+              </td>
+            </tr>
+            <tr>
               <th>{t("soil.result.dolomiticLime")}</th>
               <td>
                 {result.dolomiticLimeAllowed
@@ -429,46 +440,49 @@ export function SoilPrintReport({
         {result.amendments.length === 0 ? (
           <p>{t("soil.print.noAmendments")}</p>
         ) : (
-          result.amendments.map((amendment) => {
-            const lbsAcre = amendment.thisSeasonLbsPerAcre;
-            const followAcre = amendment.followUpLbsPerAcre;
-            const season = formatPrintPrimary(lbsAcre, outputUnit, t);
-            const isEpsom = amendment.productId === "epsomSalts";
-            const follow =
-              followAcre > 0 && !isEpsom
-                ? formatPrintPrimary(followAcre, outputUnit, t)
-                : null;
-            const epsomRemaining =
-              followAcre > 0 && isEpsom
-                ? formatEpsomRemainingBalance(
-                    followAcre,
-                    outputUnit,
-                    t,
-                    "soil.print",
-                  )
-                : null;
-            return (
-              <article key={amendment.productId} className="print-amendment">
-                <h3>{amendment.product}</h3>
-                <p>
-                  {interpolate(t("soil.print.apply"), {
-                    primary: season.primary,
-                    alternate: season.alternate,
-                  })}
-                </p>
-                {follow ? (
+          <>
+            {result.amendments.map((amendment) => {
+              const lbsAcre = amendment.thisSeasonLbsPerAcre;
+              const followAcre = amendment.followUpLbsPerAcre;
+              const season = formatPrintPrimary(lbsAcre, outputUnit, t);
+              const isEpsom = amendment.productId === "epsomSalts";
+              const follow =
+                followAcre > 0 && !isEpsom
+                  ? formatPrintPrimary(followAcre, outputUnit, t)
+                  : null;
+              const epsomRemaining =
+                followAcre > 0 && isEpsom
+                  ? formatEpsomRemainingBalance(
+                      followAcre,
+                      outputUnit,
+                      t,
+                      "soil.print",
+                    )
+                  : null;
+              return (
+                <article key={amendment.productId} className="print-amendment">
+                  <h3>{amendment.product}</h3>
                   <p>
-                    {interpolate(t("soil.print.followUpApply"), {
-                      primary: follow.primary,
-                      alternate: follow.alternate,
+                    {interpolate(t("soil.print.apply"), {
+                      primary: season.primary,
+                      alternate: season.alternate,
                     })}
                   </p>
-                ) : null}
-                {epsomRemaining ? <p>{epsomRemaining}</p> : null}
-                <p>{amendment.reason}</p>
-              </article>
-            );
-          })
+                  {follow ? (
+                    <p>
+                      {interpolate(t("soil.print.followUpApply"), {
+                        primary: follow.primary,
+                        alternate: follow.alternate,
+                      })}
+                    </p>
+                  ) : null}
+                  {epsomRemaining ? <p>{epsomRemaining}</p> : null}
+                  <p>{amendment.reason}</p>
+                </article>
+              );
+            })}
+            <p className="print-foliar-hint">{t("soil.result.seeFoliarDrench")}</p>
+          </>
         )}
       </section>
 

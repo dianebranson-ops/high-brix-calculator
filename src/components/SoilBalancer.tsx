@@ -36,6 +36,7 @@ import {
   type SoilBalanceResult,
   type SoilTestInput,
 } from "@/lib/soilCalculator";
+import { formatNo3ToNh4Ratio } from "@/lib/soilRatioDisplay";
 import {
   clearActiveSoilPh,
   rememberActiveSoilPh,
@@ -1275,6 +1276,20 @@ export function SoilBalancer() {
                 </dd>
               </div>
               <div>
+                <dt className="text-[var(--ink-muted)]">
+                  {t("soil.result.no3Nh4")}
+                </dt>
+                <dd className="text-lg font-semibold">
+                  {formatNo3ToNh4Ratio(
+                    result.valuesLbsPerAcre.nitrateNo3,
+                    result.valuesLbsPerAcre.ammoniumNh4,
+                  )}
+                </dd>
+                <dd className="text-xs text-[var(--ink-muted)]">
+                  {t("soil.result.targetNo3Nh4")}
+                </dd>
+              </div>
+              <div>
                 <dt className="text-[var(--ink-muted)]">{t("soil.result.dolomiticLime")}</dt>
                 <dd className="text-lg font-semibold">
                   {result.dolomiticLimeAllowed
@@ -1317,94 +1332,99 @@ export function SoilBalancer() {
                 {t("soil.result.noAmendments")}
               </p>
             ) : (
-              <ul className="space-y-3">
-                {amendments.map((a) => {
-                  const isEpsom = a.productId === "epsomSalts";
-                  const primaryKey =
-                    outputUnit === "lbs_per_1000_sqft"
-                      ? "soil.result.applyGarden"
-                      : outputUnit === "kg_per_ha"
-                        ? "soil.result.applyKgHa"
-                        : outputUnit === "kg_per_100_m2"
-                          ? "soil.result.applyKg100"
-                          : "soil.result.applyAcre";
-                  const primary = interpolate(t(primaryKey), {
-                    amount: a.displayThisSeason.toFixed(1),
-                  });
-                  const followUp =
-                    !isEpsom && a.displayFollowUp > 0
-                      ? interpolate(t("soil.result.followUp"), {
-                          amount: a.displayFollowUp.toFixed(1),
-                        })
-                      : "";
-                  const altUnit: OutputUnit =
-                    outputUnit === "lbs_per_1000_sqft" ||
-                    outputUnit === "kg_per_ha" ||
-                    outputUnit === "kg_per_100_m2"
-                      ? outputUnit === "kg_per_100_m2"
-                        ? "kg_per_ha"
-                        : "lbs_per_acre"
-                      : "lbs_per_1000_sqft";
-                  const altFollowUp =
-                    !isEpsom && a.followUpLbsPerAcre > 0
-                      ? interpolate(t("soil.result.followUpAcre"), {
-                          amount: fromLbsPerAcre(
+              <>
+                <ul className="space-y-3">
+                  {amendments.map((a) => {
+                    const isEpsom = a.productId === "epsomSalts";
+                    const primaryKey =
+                      outputUnit === "lbs_per_1000_sqft"
+                        ? "soil.result.applyGarden"
+                        : outputUnit === "kg_per_ha"
+                          ? "soil.result.applyKgHa"
+                          : outputUnit === "kg_per_100_m2"
+                            ? "soil.result.applyKg100"
+                            : "soil.result.applyAcre";
+                    const primary = interpolate(t(primaryKey), {
+                      amount: a.displayThisSeason.toFixed(1),
+                    });
+                    const followUp =
+                      !isEpsom && a.displayFollowUp > 0
+                        ? interpolate(t("soil.result.followUp"), {
+                            amount: a.displayFollowUp.toFixed(1),
+                          })
+                        : "";
+                    const altUnit: OutputUnit =
+                      outputUnit === "lbs_per_1000_sqft" ||
+                      outputUnit === "kg_per_ha" ||
+                      outputUnit === "kg_per_100_m2"
+                        ? outputUnit === "kg_per_100_m2"
+                          ? "kg_per_ha"
+                          : "lbs_per_acre"
+                        : "lbs_per_1000_sqft";
+                    const altFollowUp =
+                      !isEpsom && a.followUpLbsPerAcre > 0
+                        ? interpolate(t("soil.result.followUpAcre"), {
+                            amount: fromLbsPerAcre(
+                              a.followUpLbsPerAcre,
+                              altUnit,
+                            ).toFixed(1),
+                          })
+                        : "";
+                    const altKey =
+                      altUnit === "lbs_per_acre"
+                        ? "soil.result.altAcre"
+                        : altUnit === "kg_per_ha"
+                          ? "soil.result.altKgHa"
+                          : "soil.result.altGarden";
+                    const alternate = interpolate(t(altKey), {
+                      amount: fromLbsPerAcre(
+                        a.thisSeasonLbsPerAcre,
+                        altUnit,
+                      ).toFixed(1),
+                      followUp: altFollowUp,
+                    });
+                    const epsomRemaining =
+                      isEpsom && a.followUpLbsPerAcre > 0
+                        ? formatEpsomRemainingBalance(
                             a.followUpLbsPerAcre,
-                            altUnit,
-                          ).toFixed(1),
-                        })
-                      : "";
-                  const altKey =
-                    altUnit === "lbs_per_acre"
-                      ? "soil.result.altAcre"
-                      : altUnit === "kg_per_ha"
-                        ? "soil.result.altKgHa"
-                        : "soil.result.altGarden";
-                  const alternate = interpolate(t(altKey), {
-                    amount: fromLbsPerAcre(
-                      a.thisSeasonLbsPerAcre,
-                      altUnit,
-                    ).toFixed(1),
-                    followUp: altFollowUp,
-                  });
-                  const epsomRemaining =
-                    isEpsom && a.followUpLbsPerAcre > 0
-                      ? formatEpsomRemainingBalance(
-                          a.followUpLbsPerAcre,
-                          outputUnit,
-                          t,
-                          "soil.result",
-                        )
-                      : null;
-                  return (
-                  <li
-                    key={a.product}
-                    className="border-t border-[var(--line)] pt-3 first:border-t-0 first:pt-0"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <strong>{a.product}</strong>
-                      <div className="text-right">
-                        <div className="text-lg font-semibold text-[var(--brand)]">
-                          {primary}
-                          {followUp}
-                        </div>
-                        <div className="mt-0.5 text-sm font-normal text-[var(--ink-muted)]">
-                          {alternate}
+                            outputUnit,
+                            t,
+                            "soil.result",
+                          )
+                        : null;
+                    return (
+                    <li
+                      key={a.product}
+                      className="border-t border-[var(--line)] pt-3 first:border-t-0 first:pt-0"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <strong>{a.product}</strong>
+                        <div className="text-right">
+                          <div className="text-lg font-semibold text-[var(--brand)]">
+                            {primary}
+                            {followUp}
+                          </div>
+                          <div className="mt-0.5 text-sm font-normal text-[var(--ink-muted)]">
+                            {alternate}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    {epsomRemaining ? (
+                      {epsomRemaining ? (
+                        <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                          {epsomRemaining}
+                        </p>
+                      ) : null}
                       <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                        {epsomRemaining}
+                        {a.reason}
                       </p>
-                    ) : null}
-                    <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                      {a.reason}
-                    </p>
-                  </li>
-                  );
-                })}
-              </ul>
+                    </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-3 text-sm text-[var(--ink-muted)]">
+                  {t("soil.result.seeFoliarDrench")}
+                </p>
+              </>
             )}
           </div>
 

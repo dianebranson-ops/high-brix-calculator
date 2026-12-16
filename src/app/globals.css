@@ -394,6 +394,10 @@ textarea {
     margin: 0 0 0.45rem;
   }
 
+  .print-foliar-hint {
+    margin: 0.55rem 0 0;
+  }
+
   .print-alerts {
     margin: 0;
     padding-left: 1.2rem;
