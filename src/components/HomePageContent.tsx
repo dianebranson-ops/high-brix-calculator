@@ -26,55 +26,45 @@ export function HomePageContent() {
 
   return (
     <main>
-      <section className="relative overflow-hidden">
-        <div
-          aria-hidden
-          className="drift pointer-events-none absolute -right-16 top-8 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(90,168,118,0.38),transparent_70%)] pulse-soft sm:h-80 sm:w-80"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(180deg,transparent,rgba(231,241,234,0.85))]"
-        />
-        <div className="relative mx-auto flex min-h-[78dvh] max-w-5xl flex-col justify-end px-4 pb-14 pt-16 sm:min-h-[72dvh] sm:justify-center sm:pb-20 sm:pt-20">
-          <p className="fade-up chip w-fit border-[rgba(31,107,69,0.28)] text-[var(--brand)]">
-            {t("home.chip")}
-          </p>
-          <h1 className="display fade-up-delay mt-4 max-w-3xl text-5xl leading-[0.95] text-[var(--ink)] sm:text-7xl">
-            {t("home.title")}
-          </h1>
-          <p className="fade-up-delay-2 mt-4 max-w-xl text-base text-[var(--ink-muted)] sm:text-lg">
-            {t("home.subtitle")}
-          </p>
-          <div className="fade-up-delay-2 mt-8 flex max-w-lg flex-col gap-3 sm:max-w-none sm:flex-row sm:gap-4">
-            <Link href="/soil" className="btn btn-primary w-full sm:w-auto sm:min-w-[10.5rem]">
-              {t("home.ctaSoil")}
-            </Link>
-            <Link href="/brix" className="btn btn-primary w-full sm:w-auto sm:min-w-[10.5rem]">
-              {t("home.ctaBrix")}
-            </Link>
-            <Link href="/foliar" className="btn btn-primary w-full sm:w-auto sm:min-w-[10.5rem]">
-              {t("home.ctaFoliar")}
-            </Link>
-          </div>
+      <section className="mx-auto max-w-5xl px-4 pb-16 pt-16 sm:pb-20 sm:pt-24">
+        <p className="fade-up chip w-fit text-[var(--brand)]">
+          {t("home.chip")}
+        </p>
+        <h1 className="display fade-up-delay mt-6 max-w-3xl text-5xl leading-[1.05] text-[var(--ink)] sm:text-6xl">
+          {t("home.title")}
+        </h1>
+        <p className="fade-up-delay-2 mt-5 max-w-xl text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
+          {t("home.subtitle")}
+        </p>
+        <div className="fade-up-delay-2 mt-10 flex max-w-lg flex-col gap-3 sm:max-w-none sm:flex-row sm:gap-4">
+          <Link href="/soil" className="btn btn-primary w-full sm:w-auto sm:min-w-[10.5rem]">
+            {t("home.ctaSoil")}
+          </Link>
+          <Link href="/brix" className="btn btn-primary w-full sm:w-auto sm:min-w-[10.5rem]">
+            {t("home.ctaBrix")}
+          </Link>
+          <Link href="/foliar" className="btn btn-primary w-full sm:w-auto sm:min-w-[10.5rem]">
+            {t("home.ctaFoliar")}
+          </Link>
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-4 pb-16">
-        <h2 className="display text-2xl sm:text-3xl">{t("home.toolsTitle")}</h2>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--ink-muted)]">
+      <section className="mx-auto max-w-5xl px-4 pb-20 sm:pb-28">
+        <h2 className="display text-3xl sm:text-4xl">{t("home.toolsTitle")}</h2>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-[var(--ink-muted)]">
           {t("home.toolsSubtitle")}
         </p>
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div className="mt-8 grid gap-6 sm:grid-cols-3">
           {TOOL_CARDS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="panel block p-4 transition-transform hover:-translate-y-0.5"
+              className="panel block p-6 transition-colors hover:border-[var(--brand)]"
             >
-              <h3 className="display text-xl text-[var(--brand)]">
+              <h3 className="display text-2xl text-[var(--brand)]">
                 {t(item.titleKey)}
               </h3>
-              <p className="mt-2 text-sm text-[var(--ink-muted)]">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
                 {t(item.bodyKey)}
               </p>
             </Link>

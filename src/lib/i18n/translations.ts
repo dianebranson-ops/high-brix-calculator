@@ -5,6 +5,10 @@ export const translations = {
       soil: "Soil",
       brix: "Brix",
       foliar: "Foliar & Drench",
+      backHome: "Back to Home",
+    },
+    footer: {
+      copyright: "© {year} High Brix Calc. All rights reserved.",
     },
     home: {
       chip: "Reams / Morgan Method",
@@ -814,6 +818,10 @@ export const translations = {
       soil: "Suelo",
       brix: "Brix",
       foliar: "Foliar y Riego",
+      backHome: "Volver al inicio",
+    },
+    footer: {
+      copyright: "© {year} High Brix Calc. Todos los derechos reservados.",
     },
     home: {
       chip: "Método Reams / Morgan",

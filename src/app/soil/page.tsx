@@ -12,7 +12,7 @@ export default function SoilPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
+      <main className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
         <SoilPageIntro />
         <div className="mt-6">
           <SoilBalancer />

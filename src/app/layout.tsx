@@ -1,17 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Manrope } from "next/font/google";
+import { Lato, Lora } from "next/font/google";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
+import { SiteFooter } from "@/components/SiteFooter";
 import "./globals.css";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const lora = Lora({
+  variable: "--font-lora",
   subsets: ["latin"],
   display: "swap",
 });
 
-const manrope = Manrope({
-  variable: "--font-manrope",
+const lato = Lato({
+  variable: "--font-lato",
   subsets: ["latin"],
+  weight: ["400", "700"],
   display: "swap",
 });
 
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#e7f1ea",
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({
@@ -34,10 +36,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={`${fraunces.variable} ${manrope.variable} antialiased`}>
+    <html lang="en" className={`${lora.variable} ${lato.variable}`}>
+      <body className="antialiased">
         <LanguageProvider>
-          <div className="atmosphere min-h-dvh">{children}</div>
+          <div className="atmosphere flex min-h-dvh flex-col">
+            {children}
+            <SiteFooter />
+          </div>
         </LanguageProvider>
       </body>
     </html>
