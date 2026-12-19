@@ -122,11 +122,11 @@ describe("fromLab elemental phosphorus", () => {
     expect(result.valuesLbsPerAcre.phosphateP2o5).toBe(
       Math.round(normalizedP2o5 * 10) / 10,
     );
-    // Elemental K 200 becomes 241 K₂O, which raises the row-crop P₂O₅ target
-    // to 241 × 2 = 482.
+    // Elemental K 200 becomes 241 K₂O; uncapped would be 482, Stage 1 caps at 400.
     expect(engineInput.potashK2o).toBe(200 * ELEMENTAL_K_TO_K2O);
-    expect(result.targetsLbsPerAcre.phosphateP2o5).toBe(482);
-    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(81.3);
+    expect(result.targetsLbsPerAcre.phosphateP2o5).toBe(400);
+    // Normalized P₂O₅ is 400.75 → no phosphate deficit against capped target.
+    expect(result.deficitsLbsPerAcre.phosphateP2o5).toBe(0);
   });
 
   it("leaves oxide lab phosphorus unchanged for the engine", () => {
