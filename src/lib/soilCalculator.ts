@@ -283,6 +283,10 @@ export const LBS_ACRE_TO_KG_HA = 1.12085;
 /** Max Epsom salts per application in lbs/acre (10 lbs/1,000 sq ft). */
 export const EPSOM_SALTS_APPLICATION_CAP =
   EPSOM_SALTS_CAP_LBS_PER_1000_SQFT * LBS_ACRE_TO_1000_SQFT;
+/** Max Epsom salts applications per season (Stage 1 seasonal split). */
+export const EPSOM_SALTS_SEASON_APPLICATIONS = 2;
+export const EPSOM_SALTS_SEASON_CAP =
+  EPSOM_SALTS_APPLICATION_CAP * EPSOM_SALTS_SEASON_APPLICATIONS;
 export const INSECT_IMMUNITY_BRIX = 12;
 
 /**
@@ -685,19 +689,21 @@ export function targetPToKRatio(cropType: CropType): number {
 }
 
 /**
- * Magnesium target from the 7:1 Ca:Mg ratio.
- * Calcium at or above 2,000 lbs/acre: Ca / 7.
+ * Magnesium target from the 7:1 Ca:Mg ratio, capped at MG_MAX (570).
+ * Calcium at or above 2,000 lbs/acre: min(Ca / 7, MG_MAX).
  * Calcium below 2,000 lbs/acre: fixed 428 lbs/acre.
  */
 export function magnesiumTarget(currentCa: number): number {
-  if (currentCa >= CA_MIN) return currentCa / CA_MG_RATIO_IDEAL;
+  if (currentCa >= CA_MIN) {
+    return Math.min(currentCa / CA_MG_RATIO_IDEAL, MG_MAX);
+  }
   return MG_TARGET_BELOW_CA_MIN;
 }
 
 /**
- * Phosphate target from oxide K₂O and crop type.
+ * Phosphate target from oxide K₂O and crop type, capped at P2O5_IDEAL (400).
  * K₂O at or below 200: 400 lbs/acre P₂O₅.
- * K₂O above 200: K₂O × 2 (row crops) or K₂O × 4 (forage).
+ * K₂O above 200: min(K₂O × ratio, P2O5_IDEAL).
  * Call only after P and K are in oxide form.
  */
 export function phosphateTarget(
@@ -705,7 +711,7 @@ export function phosphateTarget(
   cropType: CropType,
 ): number {
   if (currentK2o <= K2O_ROW_CROP) return P2O5_IDEAL;
-  return currentK2o * targetPToKRatio(cropType);
+  return Math.min(currentK2o * targetPToKRatio(cropType), P2O5_IDEAL);
 }
 
 function isMagnesiumAmendment(product: string): boolean {
@@ -993,12 +999,13 @@ export function calculateSoilBalance(
     softRockLbs = phosphateDeficit / purities.softRockPhosphateP2o5;
     softRockCaCredit = softRockLbs * purities.softRockPhosphateCa;
     calciumDeficit = Math.max(0, calciumDeficit - softRockCaCredit);
+    const srpSplit = splitSeasonCap(softRockLbs, LIME_GYPSUM_SEASON_CAP);
     amendments.push({
       productId: "softRockPhosphate",
       product: localizedProduct(lang, "softRockPhosphate"),
       lbsPerAcre: round1(softRockLbs),
-      thisSeasonLbsPerAcre: round1(softRockLbs),
-      followUpLbsPerAcre: 0,
+      thisSeasonLbsPerAcre: round1(srpSplit.thisSeason),
+      followUpLbsPerAcre: round1(srpSplit.followUp),
       reason: soilEngineMsg(lang, "soil.engine.reason.softRock", {
         deficit: String(round1(phosphateDeficit)),
         pct: String(Math.round(purities.softRockPhosphateP2o5 * 100)),
@@ -1296,7 +1303,7 @@ export function calculateSoilBalance(
     }
     if (mgToSupply > 0) {
       const epsomLbs = (mgToSupply / EPSOM_SALTS_MG) * solubleFactor;
-      const split = splitSeasonCap(epsomLbs, EPSOM_SALTS_APPLICATION_CAP);
+      const split = splitSeasonCap(epsomLbs, EPSOM_SALTS_SEASON_CAP);
       const epsomReason = soilEngineMsg(lang, "soil.engine.reason.epsomSalts", {
         deficit: String(round1(mgToSupply)),
         pct: String(EPSOM_SALTS_MG * 100),
@@ -1310,7 +1317,7 @@ export function calculateSoilBalance(
         followUpLbsPerAcre: round1(split.followUp),
         reason: unmeasuredSolubleReason(epsomReason, input.ergs, lang),
       });
-      if (epsomLbs > EPSOM_SALTS_APPLICATION_CAP) {
+      if (epsomLbs > EPSOM_SALTS_SEASON_CAP) {
         warnings.push({
           code: "epsom_salts_cap",
           severity: "warning",
