@@ -597,10 +597,6 @@ export const translations = {
         targetPk: "Target P:K",
         no3Nh4: "NO₃:NH₄",
         targetNo3Nh4: "Target 1:1",
-        dolomiticLime: "Dolomitic lime",
-        allowed: "Allowed",
-        allowedEpsomPreferred: "Allowed — Epsom salts preferred for Mg",
-        forbidden: "Forbidden",
         deficits: "Deficits (lbs/acre)",
         amendments: "Amendments ({unit})",
         amendmentsUnitAcre: "lbs/acre",
@@ -770,7 +766,7 @@ export const translations = {
           pkRatioLowExcessK:
             "P₂O₅:K₂O ratio is {ratio}:1 — below target. Phosphorus is adequate but Potassium is excessive. Do not add phosphate; reduce potassium inputs.",
           caMgTight:
-            "Ca:Mg is {ratio}:1, below the {ideal}:1 target. Magnesium amendments, including Epsom salt and dolomitic lime, are withheld. Raise calcium with high-calcium lime or gypsum to widen the ratio.",
+            "Ca:Mg is {ratio}:1, below the {ideal}:1 target. Magnesium amendments (Epsom salt) are withheld. Raise calcium with high-calcium lime or gypsum to widen the ratio.",
         },
         split: {
           seasonFollowUp:
@@ -1422,11 +1418,6 @@ export const translations = {
         targetPk: "Objetivo P:K",
         no3Nh4: "NO₃:NH₄",
         targetNo3Nh4: "Objetivo 1:1",
-        dolomiticLime: "Cal dolomítica",
-        allowed: "Permitida",
-        allowedEpsomPreferred:
-          "Permitida — se prefieren sales de Epsom para Mg",
-        forbidden: "Prohibida",
         deficits: "Déficits (lbs/acre)",
         amendments: "Enmiendas ({unit})",
         amendmentsUnitAcre: "lbs/acre",
@@ -1597,7 +1588,7 @@ export const translations = {
           pkRatioLowExcessK:
             "La proporción P₂O₅:K₂O es {ratio}:1 — bajo el objetivo. El fósforo es adecuado pero el potasio es excesivo. No agregues fosfato; reduce los aportes de potasio.",
           caMgTight:
-            "Ca:Mg es {ratio}:1, bajo el objetivo {ideal}:1. Se retienen las enmiendas de magnesio, incluida la sal de Epsom y la cal dolomítica. Eleva el calcio con caliza de alto calcio o yeso para ampliar la relación.",
+            "Ca:Mg es {ratio}:1, bajo el objetivo {ideal}:1. Se retienen las enmiendas de magnesio (sal de Epsom). Eleva el calcio con caliza de alto calcio o yeso para ampliar la relación.",
         },
         split: {
           seasonFollowUp:
