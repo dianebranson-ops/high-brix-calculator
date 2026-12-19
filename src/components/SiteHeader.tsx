@@ -18,35 +18,37 @@ export function SiteHeader() {
   const { lang, setLang, t } = useLanguage();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[rgba(247,251,248,0.82)] backdrop-blur-md">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3 py-3 sm:gap-x-3 sm:px-4">
-        <Link href="/" className="display shrink-0 text-lg leading-none text-[var(--brand)] sm:text-xl">
+    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-white">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-4 sm:py-5">
+        <Link href="/" className="display shrink-0 text-2xl leading-none text-[var(--ink)]">
           High Brix Calc
         </Link>
-        <div className="flex min-w-0 basis-full items-center justify-between gap-1 sm:basis-auto sm:justify-end sm:gap-2">
-          <nav className="flex min-w-0 flex-wrap items-center gap-0.5 text-[0.7rem] sm:gap-1 sm:text-sm" aria-label="Primary">
+        <div className="flex min-w-0 basis-full items-center justify-between gap-3 sm:basis-auto sm:justify-end">
+          <nav className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm" aria-label="Primary">
             {NAV.map((item) => {
               const active =
                 item.href === "/"
                   ? pathname === "/"
                   : pathname.startsWith(item.href);
+              const label =
+                item.href === "/" && !active ? t("nav.backHome") : t(item.key);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`whitespace-nowrap rounded-full px-1.5 py-1.5 transition-colors sm:px-3 ${
+                  className={`whitespace-nowrap transition-colors ${
                     active
-                      ? "bg-[rgba(31,107,69,0.12)] text-[var(--brand)]"
-                      : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                      ? "font-bold text-[var(--brand)]"
+                      : "text-[var(--ink-muted)] hover:text-[var(--brand)]"
                   }`}
                 >
-                  {t(item.key)}
+                  {label}
                 </Link>
               );
             })}
           </nav>
           <div
-            className="flex shrink-0 items-center gap-0.5 rounded-full border border-[var(--line)] bg-white/70 px-1 py-0.5 text-[0.65rem] font-semibold tracking-wide sm:text-xs"
+            className="flex shrink-0 items-center gap-0.5 rounded-[4px] border border-[var(--line)] bg-white px-1 py-0.5 text-xs font-bold tracking-wide"
             role="group"
             aria-label="Language"
           >
@@ -61,9 +63,9 @@ export function SiteHeader() {
                   type="button"
                   onClick={() => setLang(code)}
                   aria-pressed={lang === code}
-                  className={`rounded-full px-1.5 py-0.5 uppercase transition-colors ${
+                  className={`rounded-[4px] px-1.5 py-0.5 uppercase transition-colors ${
                     lang === code
-                      ? "bg-[rgba(31,107,69,0.14)] text-[var(--brand)]"
+                      ? "text-[var(--brand)]"
                       : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                   }`}
                 >

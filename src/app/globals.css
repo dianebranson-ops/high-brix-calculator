@@ -1,25 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  /* Light meadow / living-soil palette — airy greens, not cream+terracotta */
-  --bg-deep: #e7f1ea;
-  --bg-mid: #f3f8f4;
-  --bg-panel: rgba(255, 255, 255, 0.72);
+  /* BeHerbal-style botanical palette: white page, cream cards, leaf green accents */
+  --bg-deep: #ffffff;
+  --bg-mid: #ffffff;
+  --bg-panel: #f9f9f7;
   --bg-panel-solid: #ffffff;
-  --ink: #163024;
-  --ink-muted: #4a6356;
-  --brand: #1f6b45;
-  --brand-deep: #145536;
-  --leaf: #3f8f5a;
-  --leaf-bright: #2f7a48;
+  --ink: #3a3d3b;
+  --ink-muted: #7a7f7c;
+  --brand: #5e8c31;
+  --brand-deep: #4b7225;
+  --leaf: #5e8c31;
+  --leaf-bright: #5e8c31;
   --alert: #c45c45;
   --warn: #c49a2a;
-  --ok: #3d9a62;
-  --line: rgba(22, 48, 36, 0.12);
-  --shadow: 0 16px 40px rgba(22, 48, 36, 0.08);
-  --radius: 1rem;
-  --font-display: var(--font-fraunces), Georgia, serif;
-  --font-body: var(--font-manrope), "Segoe UI", sans-serif;
+  --ok: #5e8c31;
+  --line: #e6e8e5;
+  --shadow: none;
+  --radius: 8px;
+  --radius-btn: 4px;
+  --font-display: var(--font-lora), Georgia, serif;
+  --font-body: var(--font-lato), "Segoe UI", sans-serif;
   color-scheme: light;
 }
 
@@ -27,7 +28,7 @@
   --color-background: var(--bg-deep);
   --color-foreground: var(--ink);
   --font-sans: var(--font-body);
-  --font-display: var(--font-display);
+  --font-serif: var(--font-display);
 }
 
 * {
@@ -43,30 +44,17 @@ body {
   min-height: 100dvh;
   color: var(--ink);
   font-family: var(--font-body);
-  background:
-    radial-gradient(1100px 640px at 8% -8%, rgba(90, 168, 118, 0.28), transparent 58%),
-    radial-gradient(900px 520px at 100% 0%, rgba(120, 170, 140, 0.18), transparent 52%),
-    radial-gradient(760px 480px at 50% 110%, rgba(180, 210, 190, 0.55), transparent 62%),
-    linear-gradient(165deg, #f7fbf8 0%, #eaf4ed 45%, #dfece4 100%);
-  background-attachment: fixed;
+  background: #ffffff;
 }
 
-body::before {
-  content: "";
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  opacity: 0.045;
-  background-image:
-    repeating-linear-gradient(
-      -18deg,
-      transparent,
-      transparent 12px,
-      rgba(22, 48, 36, 0.55) 12px,
-      rgba(22, 48, 36, 0.55) 13px
-    );
-  mix-blend-mode: multiply;
-  z-index: 0;
+h1,
+h2,
+h3,
+h4,
+.display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--ink);
 }
 
 a {
@@ -88,8 +76,7 @@ textarea {
 
 .display {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 
 .fade-up {
@@ -143,28 +130,23 @@ textarea {
 }
 
 .panel {
-  background: linear-gradient(
-    160deg,
-    rgba(255, 255, 255, 0.9),
-    rgba(255, 255, 255, 0.68)
-  );
+  background: var(--bg-panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(10px);
+  box-shadow: none;
 }
 
 .field {
   width: 100%;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-btn);
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.92);
+  background: #ffffff;
   color: var(--ink);
-  padding: 0.7rem 0.85rem;
+  padding: 0.75rem 0.9rem;
 }
 
 .field:focus {
-  outline: 2px solid rgba(31, 107, 69, 0.45);
+  outline: 2px solid rgba(94, 140, 49, 0.45);
   outline-offset: 1px;
 }
 
@@ -182,12 +164,13 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  border: none;
-  border-radius: 999px;
-  padding: 0.75rem 1.2rem;
-  font-weight: 650;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  padding: 0.8rem 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: transform 160ms ease, background 160ms ease, color 160ms ease;
+  transition: transform 160ms ease, background 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
 .btn:active {
@@ -195,14 +178,23 @@ textarea {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--brand), var(--brand-deep));
-  color: #f4faf6;
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--brand-deep);
 }
 
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.55);
+  background: #ffffff;
   color: var(--ink);
   border: 1px solid var(--line);
+}
+
+.btn-ghost:hover {
+  border-color: var(--brand);
+  color: var(--brand);
 }
 
 .chip {
@@ -210,11 +202,11 @@ textarea {
   align-items: center;
   gap: 0.3rem;
   font-size: 0.75rem;
-  padding: 0.25rem 0.55rem;
-  border-radius: 999px;
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--radius-btn);
   border: 1px solid var(--line);
   color: var(--ink-muted);
-  background: rgba(255, 255, 255, 0.55);
+  background: #ffffff;
 }
 
 /* DIY LaMotte quick-picks: unlayered so button { font: inherit } cannot enlarge text. */
@@ -286,7 +278,7 @@ textarea {
     line-height: 1.4;
   }
 
-  body::before {
+  .site-footer {
     display: none !important;
   }
 
