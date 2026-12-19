@@ -1289,16 +1289,6 @@ export function SoilBalancer() {
                   {t("soil.result.targetNo3Nh4")}
                 </dd>
               </div>
-              <div>
-                <dt className="text-[var(--ink-muted)]">{t("soil.result.dolomiticLime")}</dt>
-                <dd className="text-lg font-semibold">
-                  {result.dolomiticLimeAllowed
-                    ? result.amendments.some((a) => a.productId === "epsomSalts")
-                      ? t("soil.result.allowedEpsomPreferred")
-                      : t("soil.result.allowed")
-                    : t("soil.result.forbidden")}
-                </dd>
-              </div>
             </dl>
           </div>
 

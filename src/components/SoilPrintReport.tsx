@@ -351,16 +351,6 @@ export function SoilPrintReport({
                 ({t("soil.result.targetNo3Nh4")})
               </td>
             </tr>
-            <tr>
-              <th>{t("soil.result.dolomiticLime")}</th>
-              <td>
-                {result.dolomiticLimeAllowed
-                  ? result.amendments.some((a) => a.productId === "epsomSalts")
-                    ? t("soil.result.allowedEpsomPreferred")
-                    : t("soil.result.allowed")
-                  : t("soil.result.forbidden")}
-              </td>
-            </tr>
           </tbody>
         </table>
       </section>
