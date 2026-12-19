@@ -738,6 +738,16 @@ function splitSeasonCap(totalLbs: number, cap: number): {
   return { thisSeason: cap, followUp: totalLbs - cap };
 }
 
+function followUpSeasons(followUpLbs: number, cap: number): number {
+  if (followUpLbs <= 0 || cap <= 0) return 0;
+  return Math.ceil(followUpLbs / cap);
+}
+
+function applicationCount(thisSeasonLbs: number, perAppCap: number): number {
+  if (thisSeasonLbs <= 0 || perAppCap <= 0) return 0;
+  return Math.ceil(thisSeasonLbs / perAppCap);
+}
+
 function isEnteredTrace(value: number | null | undefined): value is number {
   return value !== null && value !== undefined && Number.isFinite(value);
 }
@@ -903,19 +913,7 @@ export function calculateSoilBalance(
     caToMg !== Infinity &&
     caToMg < CA_MG_RATIO_IDEAL;
 
-  const dolomiticLimeAllowed = !(
-    magnesium >= MG_MIN ||
-    (caToMg !== null && caToMg !== Infinity && caToMg < CA_MG_RATIO_WARN) ||
-    caMgRatioTight
-  );
-
-  if (!dolomiticLimeAllowed) {
-    warnings.push({
-      code: "dolomitic_lime_forbidden",
-      severity: "warning",
-      message: soilEngineMsg(lang, "soil.engine.warn.dolomitic"),
-    });
-  }
+  const dolomiticLimeAllowed = false;
 
   if (caToMg !== null && caToMg !== Infinity && Math.abs(caToMg - CA_MG_RATIO_IDEAL) > 1.5) {
     warnings.push({
@@ -1000,17 +998,36 @@ export function calculateSoilBalance(
     softRockCaCredit = softRockLbs * purities.softRockPhosphateCa;
     calciumDeficit = Math.max(0, calciumDeficit - softRockCaCredit);
     const srpSplit = splitSeasonCap(softRockLbs, LIME_GYPSUM_SEASON_CAP);
+    let srpReason = soilEngineMsg(lang, "soil.engine.reason.softRock", {
+      deficit: String(round1(phosphateDeficit)),
+      pct: String(Math.round(purities.softRockPhosphateP2o5 * 100)),
+    });
+    if (srpSplit.followUp > 0) {
+      srpReason = `${srpReason} ${soilEngineMsg(lang, "soil.engine.split.seasonFollowUp", {
+        thisSeason: String(round1(srpSplit.thisSeason)),
+        followUp: String(round1(srpSplit.followUp)),
+        seasons: String(followUpSeasons(srpSplit.followUp, LIME_GYPSUM_SEASON_CAP)),
+        cap: String(LIME_GYPSUM_SEASON_CAP),
+      })}`;
+    }
     amendments.push({
       productId: "softRockPhosphate",
       product: localizedProduct(lang, "softRockPhosphate"),
       lbsPerAcre: round1(softRockLbs),
       thisSeasonLbsPerAcre: round1(srpSplit.thisSeason),
       followUpLbsPerAcre: round1(srpSplit.followUp),
-      reason: soilEngineMsg(lang, "soil.engine.reason.softRock", {
-        deficit: String(round1(phosphateDeficit)),
-        pct: String(Math.round(purities.softRockPhosphateP2o5 * 100)),
-      }),
+      reason: srpReason,
     });
+    if (softRockLbs > LIME_GYPSUM_SEASON_CAP) {
+      warnings.push({
+        code: "soft_rock_cap",
+        severity: "warning",
+        message: soilEngineMsg(lang, "soil.engine.warn.softRockCap", {
+          cap: String(LIME_GYPSUM_SEASON_CAP),
+          followUp: String(round1(srpSplit.followUp)),
+        }),
+      });
+    }
   } else if (phosphateDeficit > 0 && haltSoluble) {
     warnings.push({
       code: "halt_phosphate",
@@ -1042,6 +1059,13 @@ export function calculateSoilBalance(
       calciumNitrateLbs,
       CALCIUM_NITRATE_APPLICATION_CAP,
     );
+    let cnReason = unmeasuredSolubleReason(no3Reason, input.ergs, lang);
+    if (split.followUp > 0) {
+      cnReason = `${cnReason} ${soilEngineMsg(lang, "soil.engine.split.applicationFollowUp", {
+        cap: String(CALCIUM_NITRATE_APPLICATION_CAP),
+        followUp: String(round1(split.followUp)),
+      })}`;
+    }
     calciumNitrateAmendmentIndex = amendments.length;
     amendments.push({
       productId: "calciumNitrate",
@@ -1049,7 +1073,7 @@ export function calculateSoilBalance(
       lbsPerAcre: round1(calciumNitrateLbs),
       thisSeasonLbsPerAcre: round1(split.thisSeason),
       followUpLbsPerAcre: round1(split.followUp),
-      reason: unmeasuredSolubleReason(no3Reason, input.ergs, lang),
+      reason: cnReason,
     });
     if (calciumNitrateLbs > CALCIUM_NITRATE_APPLICATION_CAP) {
       warnings.push({
@@ -1071,50 +1095,68 @@ export function calculateSoilBalance(
     if (useLime) {
       const limeLbs = calciumDeficit / purities.calciticLimeCa;
       const split = splitSeasonCap(limeLbs, LIME_GYPSUM_SEASON_CAP);
+      let limeReason = caMgRatioTight
+        ? soilEngineMsg(lang, "soil.engine.reason.calciticTight", {
+            ratio: String(round1(caToMg ?? 0)),
+            ideal: String(CA_MG_RATIO_IDEAL),
+            target: String(round1(calciumAmendmentTarget)),
+            pct: String(Math.round(purities.calciticLimeCa * 100)),
+            cap: String(LIME_GYPSUM_SEASON_CAP),
+          })
+        : soilEngineMsg(lang, "soil.engine.reason.calciticPh", {
+            ph: String(input.pH),
+            ideal: String(IDEAL_PH),
+            pct: String(Math.round(purities.calciticLimeCa * 100)),
+            cap: String(LIME_GYPSUM_SEASON_CAP),
+          });
+      if (split.followUp > 0) {
+        limeReason = `${limeReason} ${soilEngineMsg(lang, "soil.engine.split.seasonFollowUp", {
+          thisSeason: String(round1(split.thisSeason)),
+          followUp: String(round1(split.followUp)),
+          seasons: String(followUpSeasons(split.followUp, LIME_GYPSUM_SEASON_CAP)),
+          cap: String(LIME_GYPSUM_SEASON_CAP),
+        })}`;
+      }
       amendments.push({
         productId: "calciticLime",
         product: localizedProduct(lang, "calciticLime"),
         lbsPerAcre: round1(limeLbs),
         thisSeasonLbsPerAcre: round1(split.thisSeason),
         followUpLbsPerAcre: round1(split.followUp),
-        reason: caMgRatioTight
-          ? soilEngineMsg(lang, "soil.engine.reason.calciticTight", {
-              ratio: String(round1(caToMg ?? 0)),
-              ideal: String(CA_MG_RATIO_IDEAL),
-              target: String(round1(calciumAmendmentTarget)),
-              pct: String(Math.round(purities.calciticLimeCa * 100)),
-              cap: String(LIME_GYPSUM_SEASON_CAP),
-            })
-          : soilEngineMsg(lang, "soil.engine.reason.calciticPh", {
-              ph: String(input.pH),
-              ideal: String(IDEAL_PH),
-              pct: String(Math.round(purities.calciticLimeCa * 100)),
-              cap: String(LIME_GYPSUM_SEASON_CAP),
-            }),
+        reason: limeReason,
       });
     } else {
       const gypsumLbs = calciumDeficit / purities.gypsumCa;
       const split = splitSeasonCap(gypsumLbs, LIME_GYPSUM_SEASON_CAP);
+      let gypsumReason = caMgRatioTight
+        ? soilEngineMsg(lang, "soil.engine.reason.gypsumTight", {
+            ratio: String(round1(caToMg ?? 0)),
+            ideal: String(CA_MG_RATIO_IDEAL),
+            target: String(round1(calciumAmendmentTarget)),
+            pct: String(Math.round(purities.gypsumCa * 100)),
+            cap: String(LIME_GYPSUM_SEASON_CAP),
+          })
+        : soilEngineMsg(lang, "soil.engine.reason.gypsumPh", {
+            ph: String(input.pH),
+            ideal: String(IDEAL_PH),
+            pct: String(Math.round(purities.gypsumCa * 100)),
+            cap: String(LIME_GYPSUM_SEASON_CAP),
+          });
+      if (split.followUp > 0) {
+        gypsumReason = `${gypsumReason} ${soilEngineMsg(lang, "soil.engine.split.seasonFollowUp", {
+          thisSeason: String(round1(split.thisSeason)),
+          followUp: String(round1(split.followUp)),
+          seasons: String(followUpSeasons(split.followUp, LIME_GYPSUM_SEASON_CAP)),
+          cap: String(LIME_GYPSUM_SEASON_CAP),
+        })}`;
+      }
       amendments.push({
         productId: "gypsum",
         product: localizedProduct(lang, "gypsum"),
         lbsPerAcre: round1(gypsumLbs),
         thisSeasonLbsPerAcre: round1(split.thisSeason),
         followUpLbsPerAcre: round1(split.followUp),
-        reason: caMgRatioTight
-          ? soilEngineMsg(lang, "soil.engine.reason.gypsumTight", {
-              ratio: String(round1(caToMg ?? 0)),
-              ideal: String(CA_MG_RATIO_IDEAL),
-              target: String(round1(calciumAmendmentTarget)),
-              pct: String(Math.round(purities.gypsumCa * 100)),
-              cap: String(LIME_GYPSUM_SEASON_CAP),
-            })
-          : soilEngineMsg(lang, "soil.engine.reason.gypsumPh", {
-              ph: String(input.pH),
-              ideal: String(IDEAL_PH),
-              pct: String(Math.round(purities.gypsumCa * 100)),
-              cap: String(LIME_GYPSUM_SEASON_CAP),
-            }),
+        reason: gypsumReason,
       });
     }
   } else if (calciumDeficit > 0 && haltSoluble) {
@@ -1198,11 +1240,17 @@ export function calculateSoilBalance(
         calciumNitrateLbs,
         CALCIUM_NITRATE_APPLICATION_CAP,
       );
-      const combinedReason = unmeasuredSolubleReason(
+      let combinedReason = unmeasuredSolubleReason(
         calciumNitrateReasons.join(" "),
         input.ergs,
         lang,
       );
+      if (split.followUp > 0) {
+        combinedReason = `${combinedReason} ${soilEngineMsg(lang, "soil.engine.split.applicationFollowUp", {
+          cap: String(CALCIUM_NITRATE_APPLICATION_CAP),
+          followUp: String(round1(split.followUp)),
+        })}`;
+      }
       if (calciumNitrateAmendmentIndex >= 0) {
         amendments[calciumNitrateAmendmentIndex] = {
           productId: "calciumNitrate",
@@ -1240,7 +1288,7 @@ export function calculateSoilBalance(
         ammoniumSulfateLbs,
         AMMONIUM_SULFATE_APPLICATION_CAP,
       );
-      const ammoniumReason = soilEngineMsg(
+      let ammoniumReason = soilEngineMsg(
         lang,
         "soil.engine.reason.ammoniumSulfate",
         {
@@ -1249,13 +1297,24 @@ export function calculateSoilBalance(
           cap: String(AMMONIUM_SULFATE_APPLICATION_CAP),
         },
       );
+      ammoniumReason = unmeasuredSolubleReason(
+        ammoniumReason,
+        input.ergs,
+        lang,
+      );
+      if (split.followUp > 0) {
+        ammoniumReason = `${ammoniumReason} ${soilEngineMsg(lang, "soil.engine.split.applicationFollowUp", {
+          cap: String(AMMONIUM_SULFATE_APPLICATION_CAP),
+          followUp: String(round1(split.followUp)),
+        })}`;
+      }
       amendments.push({
         productId: "ammoniumSulfate",
         product: localizedProduct(lang, "ammoniumSulfate"),
         lbsPerAcre: round1(ammoniumSulfateLbs),
         thisSeasonLbsPerAcre: round1(split.thisSeason),
         followUpLbsPerAcre: round1(split.followUp),
-        reason: unmeasuredSolubleReason(ammoniumReason, input.ergs, lang),
+        reason: ammoniumReason,
       });
       if (ammoniumSulfateLbs > AMMONIUM_SULFATE_APPLICATION_CAP) {
         warnings.push({
@@ -1304,26 +1363,37 @@ export function calculateSoilBalance(
     if (mgToSupply > 0) {
       const epsomLbs = (mgToSupply / EPSOM_SALTS_MG) * solubleFactor;
       const split = splitSeasonCap(epsomLbs, EPSOM_SALTS_SEASON_CAP);
-      const epsomReason = soilEngineMsg(lang, "soil.engine.reason.epsomSalts", {
+      let epsomReason = soilEngineMsg(lang, "soil.engine.reason.epsomSalts", {
         deficit: String(round1(mgToSupply)),
         pct: String(EPSOM_SALTS_MG * 100),
         ideal: String(CA_MG_RATIO_IDEAL),
       });
+      epsomReason = unmeasuredSolubleReason(epsomReason, input.ergs, lang);
+      if (split.followUp > 0) {
+        epsomReason = `${epsomReason} ${soilEngineMsg(lang, "soil.engine.split.epsomFollowUp", {
+          thisSeason: String(round1(split.thisSeason)),
+          applications: String(
+            applicationCount(split.thisSeason, EPSOM_SALTS_APPLICATION_CAP),
+          ),
+          perAppGarden: String(EPSOM_SALTS_CAP_LBS_PER_1000_SQFT),
+          followUp: String(round1(split.followUp)),
+        })}`;
+      }
       amendments.push({
         productId: "epsomSalts",
         product: localizedProduct(lang, "epsomSalts"),
         lbsPerAcre: round1(epsomLbs),
         thisSeasonLbsPerAcre: round1(split.thisSeason),
         followUpLbsPerAcre: round1(split.followUp),
-        reason: unmeasuredSolubleReason(epsomReason, input.ergs, lang),
+        reason: epsomReason,
       });
       if (epsomLbs > EPSOM_SALTS_SEASON_CAP) {
         warnings.push({
           code: "epsom_salts_cap",
           severity: "warning",
           message: soilEngineMsg(lang, "soil.engine.warn.epsomCap", {
+            capAcre: String(round1(EPSOM_SALTS_SEASON_CAP)),
             capGarden: String(EPSOM_SALTS_CAP_LBS_PER_1000_SQFT),
-            capAcre: String(round1(EPSOM_SALTS_APPLICATION_CAP)),
           }),
         });
       }
