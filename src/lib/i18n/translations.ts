@@ -757,8 +757,10 @@ export const translations = {
             "Calculated deficit exceeds safe limits. Apply in split doses over multiple weeks.",
           calciumNitrateCap:
             "Calculated calcium nitrate rate exceeds the safe per-application limit. Apply in split doses over multiple weeks.",
+          softRockCap:
+            "Soft rock phosphate exceeds the {cap} lbs/acre per-season cap. Apply the listed amount this season; spread the remainder over subsequent seasons.",
           epsomCap:
-            "Epsom salts capped at {capGarden} lbs/1,000 sq ft ({capAcre} lbs/acre) this application. Split the remainder into follow-up applications.",
+            "Epsom salts capped at {capAcre} lbs/acre per season ({capGarden} lbs/1,000 sq ft per application). Apply the listed amount this season in capped doses; carry the remainder to next season.",
           epsomSuppressedLowCa:
             "Calcium is below 2,000 lbs/acre. Epsom salts are withheld so Ca:Mg would not fall below {warn}:1 — raise calcium first.",
           epsomCappedLowCa:
@@ -769,6 +771,14 @@ export const translations = {
             "P₂O₅:K₂O ratio is {ratio}:1 — below target. Phosphorus is adequate but Potassium is excessive. Do not add phosphate; reduce potassium inputs.",
           caMgTight:
             "Ca:Mg is {ratio}:1, below the {ideal}:1 target. Magnesium amendments, including Epsom salt and dolomitic lime, are withheld. Raise calcium with high-calcium lime or gypsum to widen the ratio.",
+        },
+        split: {
+          seasonFollowUp:
+            "Apply {thisSeason} lbs/acre this season (cap {cap} lbs/acre per season); apply the remaining {followUp} lbs/acre over {seasons} subsequent seasons.",
+          applicationFollowUp:
+            "Apply {cap} lbs/acre per application; apply the remaining {followUp} lbs/acre as follow-up application(s), respecting the {cap} lbs/acre per-application cap.",
+          epsomFollowUp:
+            "Apply {thisSeason} lbs/acre this season as {applications} applications of max {perAppGarden} lbs/1,000 sq ft; carry the remaining {followUp} lbs/acre to next season.",
         },
         reason: {
           softRock:
@@ -1574,8 +1584,10 @@ export const translations = {
             "El déficit calculado supera los límites seguros. Aplica en dosis divididas durante varias semanas.",
           calciumNitrateCap:
             "La dosis calculada de nitrato de calcio supera el límite seguro por aplicación. Aplica en dosis divididas durante varias semanas.",
+          softRockCap:
+            "El fosfato de roca suave excede el límite de {cap} lbs/acre por temporada. Aplique la cantidad indicada esta temporada; distribuya el resto en temporadas posteriores.",
           epsomCap:
-            "Sales de Epsom limitadas a {capGarden} lbs/1,000 sq ft ({capAcre} lbs/acre) en esta aplicación. Divide el resto en aplicaciones de seguimiento.",
+            "Sales de Epsom limitadas a {capAcre} lbs/acre por temporada ({capGarden} lbs/1,000 pies cuadrados por aplicación). Aplique la cantidad indicada esta temporada en dosis limitadas; lleve el resto a la próxima temporada.",
           epsomSuppressedLowCa:
             "El calcio está bajo 2,000 lbs/acre. Se retienen las sales de Epsom para que Ca:Mg no caiga bajo {warn}:1 — eleva el calcio primero.",
           epsomCappedLowCa:
@@ -1586,6 +1598,14 @@ export const translations = {
             "La proporción P₂O₅:K₂O es {ratio}:1 — bajo el objetivo. El fósforo es adecuado pero el potasio es excesivo. No agregues fosfato; reduce los aportes de potasio.",
           caMgTight:
             "Ca:Mg es {ratio}:1, bajo el objetivo {ideal}:1. Se retienen las enmiendas de magnesio, incluida la sal de Epsom y la cal dolomítica. Eleva el calcio con caliza de alto calcio o yeso para ampliar la relación.",
+        },
+        split: {
+          seasonFollowUp:
+            "Aplique {thisSeason} lbs/acre esta temporada (límite {cap} lbs/acre por temporada); aplique los {followUp} lbs/acre restantes en {seasons} temporadas posteriores.",
+          applicationFollowUp:
+            "Aplique {cap} lbs/acre por aplicación; aplique los {followUp} lbs/acre restantes como aplicación(es) de seguimiento, respetando el límite de {cap} lbs/acre por aplicación.",
+          epsomFollowUp:
+            "Aplique {thisSeason} lbs/acre esta temporada como {applications} aplicaciones de máximo {perAppGarden} lbs/1,000 pies cuadrados; lleve los {followUp} lbs/acre restantes a la próxima temporada.",
         },
         reason: {
           softRock:

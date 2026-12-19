@@ -57,7 +57,6 @@ describe("sample case: low calcium", () => {
       baseInput({
         pH: 5.8,
         calcium: 800,
-        // Keep Mg low and Ca:Mg ≥ 6.5 so dolomitic is still allowed by rule
         magnesium: 100,
         phosphateP2o5: 400,
         potashK2o: 200,
@@ -73,7 +72,11 @@ describe("sample case: low calcium", () => {
     expect(lime!.lbsPerAcre).toBeCloseTo((4000 - 800) / 0.36, 0);
     expect(lime!.thisSeasonLbsPerAcre).toBe(2000);
     expect(lime!.followUpLbsPerAcre).toBeGreaterThan(0);
-    expect(result.dolomiticLimeAllowed).toBe(true);
+    // Stage 2a: dolomitic lime always disallowed
+    expect(result.dolomiticLimeAllowed).toBe(false);
+    expect(
+      result.warnings.some((w) => w.code === "dolomitic_lime_forbidden"),
+    ).toBe(false);
   });
 
   it("uses gypsum instead of lime when pH >= 6.4", () => {
@@ -92,7 +95,7 @@ describe("sample case: low calcium", () => {
     expect(result.dolomiticLimeAllowed).toBe(false);
     expect(
       result.warnings.some((w) => w.code === "dolomitic_lime_forbidden"),
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 
@@ -1322,6 +1325,8 @@ describe("Stage 1: cap dynamic targets at RBTI levels", () => {
     expect(as!.lbsPerAcre).toBeCloseTo(171.4, 1);
     expect(as!.thisSeasonLbsPerAcre).toBe(100);
     expect(as!.followUpLbsPerAcre).toBeCloseTo(71.4, 1);
+    expect(as!.reason).toMatch(/100/);
+    expect(as!.reason).toMatch(/71\.4/);
 
     const epsom = result.amendments.find((a) => a.productId === "epsomSalts");
     expect(epsom).toBeDefined();
@@ -1332,6 +1337,18 @@ describe("Stage 1: cap dynamic targets at RBTI levels", () => {
     // Diane: remainder ~1915 next season (2785.7 − 871.2 = 1914.5)
     expect(epsom!.followUpLbsPerAcre).toBeCloseTo(fullEpsom - seasonCap, 1);
     expect(epsom!.followUpLbsPerAcre).toBeCloseTo(1914.5, 1);
+    expect(epsom!.reason).toContain("2");
+    expect(epsom!.reason).toMatch(/next season/i);
+
+    const epsomCap = result.warnings.find((w) => w.code === "epsom_salts_cap");
+    expect(epsomCap).toBeDefined();
+    expect(epsomCap!.message).toContain("871.2");
+    expect(epsomCap!.message).toContain("10");
+
+    expect(result.dolomiticLimeAllowed).toBe(false);
+    expect(
+      result.warnings.some((w) => w.code === "dolomitic_lime_forbidden"),
+    ).toBe(false);
 
     expect(
       result.amendments.some(
@@ -1344,7 +1361,7 @@ describe("Stage 1: cap dynamic targets at RBTI levels", () => {
     ).toBe(false);
   });
 
-  it("silently splits soft rock phosphate at 2000 lbs/acre/season", () => {
+  it("warns and instructs when soft rock phosphate exceeds 2000 lbs/acre/season", () => {
     const result = calculateSoilBalance(
       baseInput({
         phosphateP2o5: 0,
@@ -1370,13 +1387,15 @@ describe("Stage 1: cap dynamic targets at RBTI levels", () => {
         },
       }),
     );
-    // 400 / 0.1 = 4000 SRP → 2000 this season, 2000 follow-up; no new warning key
+    // 400 / 0.1 = 4000 SRP → 2000 this season, 2000 follow-up; soft_rock_cap warning
     const srpOver = over.amendments.find(
       (a) => a.productId === "softRockPhosphate",
     );
     expect(srpOver!.lbsPerAcre).toBe(4000);
     expect(srpOver!.thisSeasonLbsPerAcre).toBe(2000);
     expect(srpOver!.followUpLbsPerAcre).toBe(2000);
-    expect(over.warnings.some((w) => w.code.includes("soft_rock"))).toBe(false);
+    expect(over.warnings.some((w) => w.code === "soft_rock_cap")).toBe(true);
+    // followUpSeasons(2000, 2000) = 1
+    expect(srpOver!.reason).toMatch(/over 1 subsequent season/);
   });
 });
